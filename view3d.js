@@ -93,7 +93,7 @@ const drop = o => o.traverse(q => { if (q.geometry) q.geometry.dispose(); if (q.
 const own = m => { m.userData.own = true; return m; };
 function lights(sc, warm) {
   sc.add(new T.HemisphereLight(warm ? '#fff3dc' : '#dcecff', '#4b4a55', 1.5)); const d = new T.DirectionalLight(warm ? '#fff0d0' : '#f2f6ff', 2.5); d.position.set(330, 620, 560); d.target.position.set(600, 0, 320);
-  d.castShadow = true; d.shadow.mapSize.set(2048, 1024); Object.assign(d.shadow.camera, { left: -720, right: 720, top: 430, bottom: -430, near: 50, far: 1700 }); d.shadow.bias = -.0012; d.shadow.normalBias = 1.5; sc.add(d, d.target); return d;
+  d.castShadow = true; d.shadow.mapSize.set(1024, 768); Object.assign(d.shadow.camera, { left: -720, right: 720, top: 430, bottom: -430, near: 50, far: 1700 }); d.shadow.bias = -.0012; d.shadow.normalBias = 1.5; sc.add(d, d.target); return d;
 }
 function ground(s, sol) {
   const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); g.fillStyle = sol ? '#a39472' : '#6f8791'; g.fillRect(0, 0, 512, 512);
@@ -126,7 +126,7 @@ const View3D = {
   start(cv, s, E) {
     this.stop();
     try { this.r ??= new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); } catch { this.ok = false; return false; }
-    this.E = E; this.s = s; this.cv = cv; this.r.shadowMap.enabled = true; this.r.shadowMap.type = T.PCFShadowMap; this.t = 0; this.cine = null; this.slowFrames = 0; this.pr = Math.min(2, devicePixelRatio || 1);
+    this.E = E; this.s = s; this.cv = cv; this.r.shadowMap.enabled = true; this.r.shadowMap.type = T.PCFShadowMap; this.t = 0; this.cine = null; this.load = []; this.tick = 0; this.r.shadowMap.autoUpdate = true; this.pr = Math.min(1.5, devicePixelRatio || 1);
     const sol = s.map.terrain === 'sol', sc = this.sc = new T.Scene(), sky = sol ? '#e2b98a' : '#2a3550'; sc.background = new T.Color(sky); sc.fog = new T.Fog(sky, 1700, 3600); this.sun = lights(sc, sol); sc.add(ground(s, sol), decor(s, sol));
     this.cam = new T.PerspectiveCamera(30, 1, 20, 9000); this.home = V(); this.look = V(600, 0, 320); this.fx = []; this.u = new Map();
     for (const u of s.units) {
@@ -170,6 +170,12 @@ const View3D = {
   focus(u, e) { this.cine = { u, e, t: 0, d: 1.7 }; },
   render(sel, dt, shake, live) {
     const s = this.s, c = this.cam; this.t += dt;
+    // Sous 54 images/s de moyenne sur 45 images : définition réduite, puis ombres
+    // actualisées une image sur trois (les couper forcerait une recompilation, donc un à-coup).
+    // Fait avant le dessin, car changer la taille efface l'image.
+    if (dt) this.load.push(dt);
+    if (this.load.length >= 45) { const m = this.load.reduce((a, b) => a + b, 0) / this.load.length; this.load = []; if (m > 1 / 54) { if (this.pr > 1) { this.pr = Math.max(1, this.pr - .25); this.r.setPixelRatio(this.pr); this.r.setSize(this.w, this.h, false); } else this.r.shadowMap.autoUpdate = false; } }
+    if (!this.r.shadowMap.autoUpdate && ++this.tick % 3 === 0) this.r.shadowMap.needsUpdate = true;
     for (const [u, v] of this.u) {
       const on = !u.dead; v.root.visible = v.ring.visible = v.pivot.visible = on; if (v.mark) { v.mark.visible = on; v.knob.visible = on && u.ctrl === 0; } if (!on) { v.px = u.x; v.py = u.y; continue; }
       const m = Math.hypot(u.x - v.px, u.y - v.py); v.px = u.x; v.py = u.y; if (live && dt) { v.phase += Math.min(m, 20) * .09; v.walk += (clamp(m / dt / 45, 0, 1) - v.walk) * Math.min(1, dt * 9); } v.recoil = Math.max(0, v.recoil - dt * 7); v.wind += ((u.wind ? 1 : 0) - v.wind) * Math.min(1, dt * 7);
@@ -185,8 +191,6 @@ const View3D = {
     const pos = this.home.clone(), look = this.look.clone(); let fov = 30;
     if (this.cine) { const q = this.cine; q.t += dt; if (q.t >= q.d || q.u.dead) this.cine = null; else { const e = clamp(Math.min(q.t / .4, (q.d - q.t) / .35), 0, 1), k = e * e * (3 - 2 * e), a = Math.atan2(q.e.y - q.u.y, q.e.x - q.u.x), side = q.u.y > 320 ? -1 : 1, h = q.u.boss ? 1.4 : 1; pos.lerp(V(q.u.x + Math.cos(a) * 95 - Math.sin(a) * 105 * side, 30 * h, q.u.y + Math.sin(a) * 95 + Math.cos(a) * 105 * side), k); look.lerp(V(q.u.x, 46 * h, q.u.y), k); fov = 30 + 12 * k; } }
     if (shake) pos.add(V((Math.random() - .5) * shake * 1.5, (Math.random() - .5) * shake * 1.5, 0)); c.position.copy(pos); if (c.fov !== fov) { c.fov = fov; c.updateProjectionMatrix(); } c.lookAt(look); c.updateMatrixWorld(); this.r.render(this.sc, c);
-    // Appareil trop lent : on baisse la définition plutôt que la fluidité
-    if (dt > .024 && dt < .1) this.slowFrames++; else this.slowFrames = Math.max(0, this.slowFrames - 1); if (this.slowFrames > 50 && this.pr > 1) { this.pr = Math.max(1, this.pr - .25); this.slowFrames = 0; this.r.setPixelRatio(this.pr); this.r.setSize(this.w, this.h, false); }
   },
   // Illustrations des cartes : une image par machine, rendue une seule fois
   thumbs(list) {

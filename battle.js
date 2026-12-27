@@ -13,7 +13,7 @@ const Battle = (() => {
   }
   function stop() { cancelAnimationFrame(raf); s = null; if (v3) v3.stop(); $('battle').hidden = true; document.body.classList.remove('fighting'); }
   function resize() {
-    if (!s) return; const b = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); cv.width = b.width * d; cv.height = b.height * d;
+    if (!s) return; const b = cv.getBoundingClientRect(), d = Math.min(v3 ? 1.5 : 2, devicePixelRatio || 1); cv.width = b.width * d; cv.height = b.height * d;
     k = Math.min(b.width / Engine.W, b.height / Engine.H); ox = (b.width - Engine.W * k) / 2; oy = (b.height - Engine.H * k) / 2; cv._d = d; if (v3) k = v3.resize(b.width, b.height);
   }
   function build() {
@@ -91,22 +91,29 @@ const Battle = (() => {
     }
     s.fx.length = 0;
   }
+  // Le moteur avance par pas de 1/30 s : on affiche une position intermédiaire à chaque image,
+  // sinon tout saccade, surtout au ralenti. Les vraies positions sont remises juste après le dessin.
+  function glide() {
+    const q = Math.min(1, acc / Engine.DT), real = s.units.map(u => [u, u.x, u.y, u.a]);
+    for (const u of s.units) if (u.lx !== undefined && !u.dead && Math.hypot(u.x - u.lx, u.y - u.ly) < 60) { const da = Math.atan2(Math.sin(u.a - u.la), Math.cos(u.a - u.la)); u.x = u.lx + (u.x - u.lx) * q; u.y = u.ly + (u.y - u.ly) * q; u.a = u.la + da * q; }
+    return real;
+  }
   // Fluidité réelle, mesurée par tranche d'une seconde (hors pause)
   const scale = () => (v3 ? v3.pr : cv._d).toFixed(2).replace(/\.?0+$/, '').replace('.', ',');
   function measure(ms) {
-    if (paused || ms <= 0) return; if (perf.time && ms > perf.worst) { perf.worst = ms; perf.during = performance.now() < perf.until ? perf.rup : ''; } perf.n++; perf.t += ms; if (perf.t < 1000) return;
-    const f = perf.n * 1000 / perf.t; perf.frames += perf.n; perf.time += perf.t; perf.low = Math.min(perf.low, f); perf.n = perf.t = 0;
-    $('fps').textContent = `${Math.round(f)} FPS · ${v3 ? '3D' : '2D'} ×${scale()}`;
+    if (paused || ms <= 0) return; if (perf.time && ms > perf.worst) { perf.worst = ms; perf.during = performance.now() < perf.until ? perf.rup : ''; } perf.n++; perf.t += ms; perf.sec = Math.max(perf.sec || 0, ms); if (ms > 34) perf.jerk = (perf.jerk || 0) + 1; if (perf.t < 1000) return;
+    const f = perf.n * 1000 / perf.t; perf.frames += perf.n; perf.time += perf.t; perf.low = Math.min(perf.low, f); perf.n = perf.t = 0; const top = Math.round(perf.sec); perf.sec = 0;
+    $('fps').textContent = `${Math.round(f)} FPS · pire image ${top} ms · ${v3 ? '3D' : '2D'} ×${scale()}`;
   }
-  const report = () => perf.time ? `${Math.round(perf.frames * 1000 / perf.time)} FPS en moyenne, ${Math.round(perf.low)} au plus bas, ${v3 ? '3D' : '2D'} ×${scale()}. Pire image : ${Math.round(perf.worst)} ms${perf.during ? ` (${perf.during})` : ''}` : '';
+  const report = () => perf.time ? `${Math.round(perf.frames * 1000 / perf.time)} FPS en moyenne, ${Math.round(perf.low)} au plus bas, ${v3 ? '3D' : '2D'} ×${scale()}. ${perf.jerk || 0} à-coups. Pire image : ${Math.round(perf.worst)} ms${perf.during ? ` (${perf.during})` : ''}` : '';
   function loop(now) {
     if (!s) return; raf = requestAnimationFrame(loop); if (!prev) prev = now; measure(now - prev); const dt = Math.min(.1, (now - prev) / 1000); prev = now;
     if (!paused) {
       if (aim) { slow -= dt; if (slow <= 0 || !Engine.canRupture(aim)) aim = null; }
-      cine = Math.max(0, cine - dt); acc += dt * (aim || cine ? .12 : 1); while (acc >= Engine.DT) { Engine.step(s); acc -= Engine.DT; }
+      cine = Math.max(0, cine - dt); acc += dt * (aim || cine ? .12 : 1); while (acc >= Engine.DT) { for (const u of s.units) { u.lx = u.x; u.ly = u.y; u.la = u.a; } Engine.step(s); acc -= Engine.DT; }
       fx(); parts = parts.filter(p => (p.t -= dt) > 0); shake = Math.max(0, shake - dt * 30); if (note && (note.t -= dt) <= 0) note = null;
     }
-    if (v3) draw3(dt); else draw(); hud();
+    const real = glide(); if (v3) draw3(dt); else draw(); real.forEach(([u, x, y, a]) => { u.x = x; u.y = y; u.a = a; }); hud();
     if (s.over !== null && !paused) { const r = s; r.perf = report(); cancelAnimationFrame(raf); s = null; setTimeout(() => { if (v3) v3.stop(); $('battle').hidden = true; document.body.classList.remove('fighting'); done(r); }, 900); }
   }
   function zone(u, color, a) {
