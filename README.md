@@ -32,6 +32,7 @@ HTML + JavaScript, sans dépendance ni build.
 python3 -m http.server 8000
 node tests/test.js          # moteur, tirage, import, cache hors ligne
 node tests/ui.js [dossier]  # parcours réel dans Chromium, captures facultatives
+node tests/ui.js [dossier] 3d  # vue 3D : fiches, combat, Rupture
 node tests/campaign.js      # difficulté de chaque mission, IA contre IA
 node tests/balance.js 2000  # IA contre IA, victoires par carte
 ```
@@ -43,6 +44,7 @@ node tests/balance.js 2000  # IA contre IA, victoires par carte
 | `gacha.js` | Tirage, garanties, sauvegarde |
 | `campaign.js` | Missions et étoiles |
 | `battle.js` | Terrain, tactile, tableau de bord |
+| `view3d.js` | Vue 3D : machines, terrain, effets, caméra (three.js, dans `vendor/`, licence MIT) |
 | `app.js` | Écrans |
 | `art.js`, `sound.js` | Dessins et sons procéduraux |
 

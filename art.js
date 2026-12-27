@@ -47,7 +47,8 @@ const Art = (() => {
   // Appuis : un porteur sur rails et son emblème
   const EMB = { heal: '<path d="M90 26h20v18h18v20h-18v18H90V64H72V44h18z"/>', energy: '<path d="M106 20L76 58h20l-6 30l34-42h-20z"/>', smoke: '<circle cx="78" cy="62" r="17"/><circle cx="104" cy="46" r="23"/><circle cx="130" cy="62" r="16"/>', slow: '<path d="M64 32h72M64 52h72M64 72h72M72 24v58M100 24v58M128 24v58" fill="none"/>', shield: '<path d="M68 26h64v28q0 24-32 36q-32-12-32-36z"/>', strike: '<path d="M70 28l12 36M100 20l0 48M130 28l-12 36" stroke-width="10"/><path d="M62 84h76" />', revive: '<path d="M100 86V34M78 54l22-24l22 24" fill="none" stroke-width="12"/>', lock: '<circle cx="100" cy="54" r="30"/><circle cx="100" cy="54" r="12"/>' };
   const supp = c => { const h = seedOf(c.id) % 360; return svg(`<path d="M0 134h200v16H0z" fill="hsl(${h} 16% 26%)"/><path d="M30 122V98h112l0-14h18l14 20v18z" fill="hsl(${h} 44% 42%)" stroke="${INK}" stroke-width="4"/><g fill="${INK}"><circle cx="52" cy="126" r="11"/><circle cx="92" cy="126" r="11"/><circle cx="152" cy="126" r="11"/></g><g fill="hsl(${h} 58% 60%)" stroke="${INK}" stroke-width="5" stroke-linejoin="round">${EMB[c.effect]}</g>`, `hsl(${h} 20% 78%)`); };
-  const card = c => (cache[c.id] ??= c.type === 'machine' ? machine(c) : c.type === 'pilote' ? pilot(c) : c.type === 'appui' ? supp(c) : equip(c));
+  let shots = null;
+  const card = c => c.type === 'machine' && shots && shots[c.id] ? `<img src="${shots[c.id]}" alt="" draggable="false">` : (cache[c.id] ??= c.type === 'machine' ? machine(c) : c.type === 'pilote' ? pilot(c) : c.type === 'appui' ? supp(c) : equip(c));
   // Vue de dessus, sur le terrain
   function top(g, u, color, r) {
     const l = u.m.look; g.strokeStyle = INK; g.lineWidth = r * .2;
@@ -57,5 +58,5 @@ const Art = (() => {
     g.fillStyle = color; g.fill(); g.lineWidth = r * .12; g.stroke();
     g.beginPath(); g.arc(r * .3, -r * .1, r * .24, 0, 7); g.fillStyle = '#f2ead6'; g.fill(); g.stroke();
   }
-  return { card, top, INK };
+  return { card, top, INK, use: s => { shots = s; } };
 })();

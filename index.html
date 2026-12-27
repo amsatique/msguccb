@@ -26,7 +26,7 @@
 <main id="screen"></main>
 <section id="battle" hidden aria-label="Combat">
   <div id="hud"></div>
-  <canvas id="field"></canvas>
+  <div id="arena"><canvas id="gl" hidden></canvas><canvas id="field"></canvas></div>
   <div id="units"></div>
 </section>
 <dialog id="dlg"></dialog>
@@ -38,5 +38,6 @@
 <script src="sound.js"></script>
 <script src="battle.js"></script>
 <script src="app.js"></script>
+<script type="module" src="view3d.js"></script>
 </body>
 </html>

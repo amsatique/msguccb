@@ -13,7 +13,7 @@ const s = G.fresh(), r = E.rng(1), n = [0, 0, 0, 0]; let p = 0, q = 0;
 for (let i = 0; i < 20000; i++) { const c = D.BY_ID[G.roll(s, r).id]; n[c.r]++; p = c.r >= 2 ? 0 : p + 1; q = c.r === 3 ? 0 : q + 1; assert(p < 10 && q < 50); }
 console.log('Tirages observés (garanties comprises) :', n.map(x => (x / 200).toFixed(1) + ' %').join(' / '));
 // Import hostile
-assert.equal(G.sanitize({ v: 2 }), null);
+assert.equal(G.sanitize({ v: 2 }), null); assert.equal(G.sanitize({ v: 1 }).view, '3d');
 // Anciennes parties : rien n'est perdu, la Dépanneuse est ajoutée
 const old = G.fresh(); old.scrap = 777; old.owned.vieillereine = 2; delete old.support; delete old.stars; delete old.owned.depanneuse;
 const up = G.sanitize(JSON.parse(JSON.stringify(old))); assert.equal(up.scrap, 777); assert.equal(up.owned.vieillereine, 2); assert.equal(up.owned.depanneuse, 1); assert.deepEqual(up.deck, old.deck);
