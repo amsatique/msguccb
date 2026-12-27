@@ -28,11 +28,12 @@
       scr.innerHTML = `<section class="home"><div class="lead"><h1>Trois machines.<br>Un câble à tenir.</h1><p>Glissez vos cartes sur le terrain, gardez l’ennemi dans votre zone de tir, puis déclenchez la Rupture.</p>
         <div class="row"><button class="main big" id="go">Partir en sortie</button><button class="big" id="camp">Campagne</button><button id="how">Comment jouer</button></div><p class="dim">Grade ${save.rank} sur 10 · ${save.wins} victoire${save.wins > 1 ? 's' : ''} en ${save.games} sortie${save.games > 1 ? 's' : ''}</p>${err ? `<p class="err">${err}</p>` : ''}</div>
         <div class="trio">${save.deck.map(s => (s[0] ? face(BY_ID[s[0]], save.owned[s[0]], 'button') : '')).join('')}</div></section>
-        <footer><button id="mute">${save.mute ? 'Activer le son' : 'Couper le son'}</button><button id="view">${save.view === '3d' ? 'Passer en vue 2D' : 'Passer en vue 3D'}</button><button id="exp">Exporter la sauvegarde</button><button id="imp">Importer</button><input id="file" type="file" accept=".json,application/json" hidden><span id="version" class="dim">Version ${VERSION.n} · ${VERSION.date}</span></footer>`;
+        <footer><button id="mute">${save.mute ? 'Activer le son' : 'Couper le son'}</button><button id="view">${save.view === '3d' ? 'Passer en vue 2D' : 'Passer en vue 3D'}</button><button id="fpsb">${save.fps ? 'Masquer les FPS' : 'Afficher les FPS'}</button><button id="exp">Exporter la sauvegarde</button><button id="imp">Importer</button><input id="file" type="file" accept=".json,application/json" hidden><span id="version" class="dim">Version ${VERSION.n} · ${VERSION.date}</span></footer>`;
       $('#go').onclick = () => (err ? go('deck') : save.help ? sortie() : help(sortie)); $('#how').onclick = () => help(); $('#camp').onclick = () => go('camp');
       $('.trio').onclick = e => e.target.closest('.card') && go('deck');
       $('#mute').onclick = () => { save.mute = !save.mute; store(); go('home'); };
       $('#view').onclick = () => { save.view = save.view === '3d' ? '2d' : '3d'; store(); look(); go('home'); };
+      $('#fpsb').onclick = () => { save.fps = !save.fps; store(); go('home'); };
       $('#exp').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(save)], { type: 'application/json' })); a.download = 'ligne-de-rupture.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
       $('#imp').onclick = () => $('#file').click();
       $('#file').onchange = async e => { let n = null; try { n = Gacha.sanitize(JSON.parse(await e.target.files[0].text())); } catch { /* fichier invalide */ } if (!n) return toast('Ce fichier n’est pas une sauvegarde valide.'); open('<h2>Remplacer votre partie ?</h2><p>La sauvegarde actuelle sera perdue.</p><div class="row"><button class="main" id="yes">Remplacer</button><button data-close>Annuler</button></div>'); $('#yes').onclick = () => { save = n; store(); dlg.close(); go('home'); }; };
@@ -77,14 +78,14 @@
   }
   function mission(i) {
     const c = Campaign.setup(i);
-    Battle.start({ decks: [save.deck.map(s => [...s]), c.foe], levels: [{ ...save.owned }, c.foeLevels], map: c.map, seed: Math.floor(rand() * 2 ** 32), view: save.view, skill: [.6, c.foeSkill], time: c.time, gauge: c.gauge, goal: c.goal, boost: c.boost, supports: [[...save.support], c.foeSup], title: GOALS[c.goal] }, s => endMission(i, s));
+    Battle.start({ decks: [save.deck.map(s => [...s]), c.foe], levels: [{ ...save.owned }, c.foeLevels], map: c.map, seed: Math.floor(rand() * 2 ** 32), view: save.view, fps: save.fps, skill: [.6, c.foeSkill], time: c.time, gauge: c.gauge, goal: c.goal, boost: c.boost, supports: [[...save.support], c.foeSup], title: GOALS[c.goal] }, s => endMission(i, s));
   }
   function endMission(i, s) {
     const r = Campaign.stars(i, s), old = save.stars[i] || 0, now = r.reduce((n, b, j) => n | (b ? 1 << j : 0), old), win = r[0], fresh = count(now) - count(old), scrap = (win ? 120 : 80) + fresh * 150;
     while (save.stars.length < i) save.stars.push(0); save.stars[i] = now; save.games++; if (win) save.wins++; save.scrap += scrap;
     let gift = null; if (now === 7 && old !== 7) { const pool = CARDS.filter(c => c.r === (i === 9 ? 3 : i >= 4 ? 2 : 1)); gift = Gacha.add(save, pool[Math.floor(rand() * pool.length)].id); }
     store(); go('camp'); const next = win && i < 9;
-    open(`<div class="${gift ? 'detail' : ''}">${gift ? face(BY_ID[gift.id], gift.level, 'div') : ''}<div><h2>${win ? (i === 9 ? 'La ligne est libre' : 'Mission réussie') : 'Mission échouée'}</h2>${win && i === 9 ? '<p class="say">Orvane coupe ses moteurs. Pour la première fois depuis trente ans, les lunes sont reliées sans rien devoir à personne.</p>' : ''}<ul class="done">${Campaign.starText(i).map((t, j) => `<li class="${r[j] ? 'got' : ''}">${t}</li>`).join('')}</ul><dl><dt>Ferraille</dt><dd>+${scrap}</dd>${gift ? `<dt>Trois étoiles</dt><dd>${BY_ID[gift.id].name}</dd>` : ''}</dl><div class="row">${next ? '<button class="main big" id="next">Mission suivante</button>' : ''}<button class="${next ? '' : 'main big'}" id="again">Rejouer</button><button data-close>Retour</button></div></div></div>`);
+    open(`<div class="${gift ? 'detail' : ''}">${gift ? face(BY_ID[gift.id], gift.level, 'div') : ''}<div><h2>${win ? (i === 9 ? 'La ligne est libre' : 'Mission réussie') : 'Mission échouée'}</h2>${win && i === 9 ? '<p class="say">Orvane coupe ses moteurs. Pour la première fois depuis trente ans, les lunes sont reliées sans rien devoir à personne.</p>' : ''}<ul class="done">${Campaign.starText(i).map((t, j) => `<li class="${r[j] ? 'got' : ''}">${t}</li>`).join('')}</ul><dl><dt>Ferraille</dt><dd>+${scrap}</dd>${gift ? `<dt>Trois étoiles</dt><dd>${BY_ID[gift.id].name}</dd>` : ''}${save.fps && s.perf ? `<dt>Fluidité</dt><dd>${s.perf}</dd>` : ''}</dl><div class="row">${next ? '<button class="main big" id="next">Mission suivante</button>' : ''}<button class="${next ? '' : 'main big'}" id="again">Rejouer</button><button data-close>Retour</button></div></div></div>`);
     $('#again').onclick = () => { dlg.close(); mission(i); }; if (next) $('#next').onclick = () => { dlg.close(); brief(i + 1); };
   }
   function pull(n, cost) {
@@ -104,12 +105,12 @@
   function sortie() {
     const seed = Math.floor(rand() * 2 ** 32), r = Engine.rng(seed), foe = Engine.enemyDeck(save.rank, r), lv = Object.fromEntries(foe.flat().filter(Boolean).map(id => [id, 1 + Math.floor(save.rank / 3)]));
     const foeSup = save.rank < 3 ? [] : SUPPORTS.filter(c => c.r <= save.rank / 3).sort(() => r() - .5).slice(0, save.rank < 6 ? 1 : 2).map(c => c.id);
-    Battle.start({ decks: [save.deck.map(s => [...s]), foe], levels: [{ ...save.owned }, lv], map: Math.floor(r() * MAPS.length), seed, view: save.view, skill: [.6, .1 + save.rank * .09], supports: [[...save.support], foeSup] }, end);
+    Battle.start({ decks: [save.deck.map(s => [...s]), foe], levels: [{ ...save.owned }, lv], map: Math.floor(r() * MAPS.length), seed, view: save.view, fps: save.fps, skill: [.6, .1 + save.rank * .09], supports: [[...save.support], foeSup] }, end);
   }
   function end(s) {
     const win = s.over === 0, scrap = win ? 250 + save.rank * 15 : 120; save.games++; save.scrap += scrap; const up = win && save.rank < 10; if (win) save.wins++; if (up) save.rank++;
     const pool = CARDS.filter(c => c.r <= (win ? 1 : 0)), gift = Gacha.add(save, pool[Math.floor(rand() * pool.length)].id), c = BY_ID[gift.id]; store(); go('home');
-    open(`<div class="detail">${face(c, gift.level, 'div')}<div><h2>${win ? 'Le câble tient' : s.over < 0 ? 'Égalité' : 'Repli général'}</h2><dl><dt>Votre jauge</dt><dd>${s.gauge[0]}</dd><dt>Jauge adverse</dt><dd>${s.gauge[1]}</dd><dt>Ferraille</dt><dd>+${scrap}</dd><dt>Carte de sortie</dt><dd>${c.name}${gift.isNew ? ', nouvelle' : ''}</dd>${up ? `<dt>Grade</dt><dd>${save.rank}</dd>` : ''}</dl><div class="row"><button class="main big" id="again">Rejouer</button><button data-close>Retour</button></div></div></div>`);
+    open(`<div class="detail">${face(c, gift.level, 'div')}<div><h2>${win ? 'Le câble tient' : s.over < 0 ? 'Égalité' : 'Repli général'}</h2><dl><dt>Votre jauge</dt><dd>${s.gauge[0]}</dd><dt>Jauge adverse</dt><dd>${s.gauge[1]}</dd><dt>Ferraille</dt><dd>+${scrap}</dd><dt>Carte de sortie</dt><dd>${c.name}${gift.isNew ? ', nouvelle' : ''}</dd>${up ? `<dt>Grade</dt><dd>${save.rank}</dd>` : ''}${save.fps && s.perf ? `<dt>Fluidité</dt><dd>${s.perf}</dd>` : ''}</dl><div class="row"><button class="main big" id="again">Rejouer</button><button data-close>Retour</button></div></div></div>`);
     $('#again').onclick = () => { dlg.close(); sortie(); };
   }
   let here = 'home', shots = null;

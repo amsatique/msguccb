@@ -3,13 +3,13 @@
 const Battle = (() => {
   const $ = id => document.getElementById(id), COL = ['#f0b429', '#b8477f'], CTRL = ['Manuel', 'Visée auto', 'Tout auto'], GRAB = 58;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  let s, cv, g, k = 1, ox = 0, oy = 0, sel = 0, touches = new Map(), parts = [], shake = 0, slow = 0, paused = false, raf = 0, prev = 0, acc = 0, done, aim = null, note = null, H = [], SUP = [], v3 = null, cine = 0;
+  let s, cv, g, k = 1, ox = 0, oy = 0, sel = 0, touches = new Map(), parts = [], shake = 0, slow = 0, paused = false, raf = 0, prev = 0, acc = 0, done, aim = null, note = null, H = [], SUP = [], v3 = null, cine = 0, perf = null;
   const handle = u => ({ x: u.tx + Math.cos(u.ta) * GRAB / Math.min(1, k * 1.1), y: u.ty + Math.sin(u.ta) * GRAB / Math.min(1, k * 1.1) });
   const inView = (x, y, h = 0) => v3 ? v3.project(x, y, h) : { x: ox + x * k, y: oy + y * k };
   const mine = () => s.units.filter(u => u.team === 0);
   function start(opts, onEnd) {
-    s = Engine.create(opts); done = onEnd; parts = []; touches.clear(); sel = 0; aim = null; note = { t: 2.5, text: opts.title || s.map.name + ' · ' + TERRAINS[s.map.terrain] }; paused = false; shake = slow = acc = cine = 0; prev = 0;
-    $('battle').hidden = false; document.body.classList.add('fighting'); cv = $('field'); g = cv.getContext('2d'); build(); v3 = opts.view !== '2d' && window.View3D && View3D.start($('gl'), s, Engine) ? View3D : null; if (v3) v3.handle = handle; $('gl').hidden = !v3; resize(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+    s = Engine.create(opts); done = onEnd; parts = []; touches.clear(); sel = 0; aim = null; note = { t: 2.5, text: opts.title || s.map.name + ' · ' + TERRAINS[s.map.terrain] }; paused = false; shake = slow = acc = cine = 0; perf = { n: 0, t: 0, frames: 0, time: 0, low: Infinity }; prev = 0;
+    $('battle').hidden = false; document.body.classList.add('fighting'); cv = $('field'); g = cv.getContext('2d'); build(); v3 = opts.view !== '2d' && window.View3D && View3D.start($('gl'), s, Engine) ? View3D : null; if (v3) v3.handle = handle; $('gl').hidden = !v3; $('fps').hidden = opts.fps === false; $('fps').textContent = '… FPS'; resize(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
   }
   function stop() { cancelAnimationFrame(raf); s = null; if (v3) v3.stop(); $('battle').hidden = true; document.body.classList.remove('fighting'); }
   function resize() {
@@ -91,15 +91,23 @@ const Battle = (() => {
     }
     s.fx.length = 0;
   }
+  // Fluidité réelle, mesurée par tranche d'une seconde (hors pause)
+  const scale = () => (v3 ? v3.pr : cv._d).toFixed(2).replace(/\.?0+$/, '').replace('.', ',');
+  function measure(ms) {
+    if (paused || ms <= 0) return; perf.n++; perf.t += ms; if (perf.t < 1000) return;
+    const f = perf.n * 1000 / perf.t; perf.frames += perf.n; perf.time += perf.t; perf.low = Math.min(perf.low, f); perf.n = perf.t = 0;
+    $('fps').textContent = `${Math.round(f)} FPS · ${v3 ? '3D' : '2D'} ×${scale()}`;
+  }
+  const report = () => perf.time ? `${Math.round(perf.frames * 1000 / perf.time)} FPS en moyenne, ${Math.round(perf.low)} au plus bas, ${v3 ? '3D' : '2D'} ×${scale()}` : '';
   function loop(now) {
-    if (!s) return; raf = requestAnimationFrame(loop); if (!prev) prev = now; const dt = Math.min(.1, (now - prev) / 1000); prev = now;
+    if (!s) return; raf = requestAnimationFrame(loop); if (!prev) prev = now; measure(now - prev); const dt = Math.min(.1, (now - prev) / 1000); prev = now;
     if (!paused) {
       if (aim) { slow -= dt; if (slow <= 0 || !Engine.canRupture(aim)) aim = null; }
       cine = Math.max(0, cine - dt); acc += dt * (aim || cine ? .12 : 1); while (acc >= Engine.DT) { Engine.step(s); acc -= Engine.DT; }
       fx(); parts = parts.filter(p => (p.t -= dt) > 0); shake = Math.max(0, shake - dt * 30); if (note && (note.t -= dt) <= 0) note = null;
     }
     if (v3) draw3(dt); else draw(); hud();
-    if (s.over !== null && !paused) { const r = s; cancelAnimationFrame(raf); s = null; setTimeout(() => { if (v3) v3.stop(); $('battle').hidden = true; document.body.classList.remove('fighting'); done(r); }, 900); }
+    if (s.over !== null && !paused) { const r = s; r.perf = report(); cancelAnimationFrame(raf); s = null; setTimeout(() => { if (v3) v3.stop(); $('battle').hidden = true; document.body.classList.remove('fighting'); done(r); }, 900); }
   }
   function zone(u, color, a) {
     const r = Engine.reach(u); g.save(); g.translate(u.x, u.y); g.rotate(u.a); g.globalAlpha = a; g.fillStyle = color; g.beginPath();
