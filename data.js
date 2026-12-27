@@ -1,7 +1,7 @@
 'use strict';
 // Données du jeu : tout l'univers (noms, machines, équipages) est original.
 // Affichée sur l'accueil ; même numéro que CACHE dans sw.js (un test le vérifie).
-const VERSION = { n: 5, date: '27/12/2026' };
+const VERSION = { n: 6, date: '27/12/2026' };
 const RARITIES = [
   { id: 0, name: 'Série', rate: 0.62, salvage: 20 },
   { id: 1, name: 'Renforcée', rate: 0.26, salvage: 45 },

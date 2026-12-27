@@ -140,6 +140,12 @@ const View3D = {
     this.bits = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), own(new T.MeshBasicMaterial()), 160); this.bits.frustumCulled = false; this.bit = [...Array(160)].map(() => ({ t: 0, p: V(), v: V(), s: 1, d: 1 })); this.bi = 0; for (let i = 0; i < 160; i++) this.bits.setColorAt(i, new T.Color('#fff')); sc.add(this.bits);
     return true;
   },
+  // Tout compiler et envoyer à la carte graphique avant le combat : sinon la première Rupture saccade
+  warm() {
+    const c = this.cam, seen = [], p = V(600, 30, 320); this.ball(p, 5, '#fff', 1); this.bolt(V(500, 30, 320), p, 2, '#fff', 1); this.sc.traverse(o => { if (o.isMesh && o.frustumCulled) { seen.push(o); o.frustumCulled = false; } });
+    c.position.set(600, 40, 500); c.lookAt(700, 60, 0); c.updateMatrixWorld(); this.r.compile(this.sc, c); this.r.render(this.sc, c); seen.forEach(o => { o.frustumCulled = true; });
+    this.fx.forEach(f => { this.sc.remove(f.m); drop(f.m); }); this.fx = [];
+  },
   stop() { if (this.sc) { drop(this.sc); this.sun.shadow.map?.dispose(); this.bits.dispose(); } this.sc = null; this.u = null; },
   resize(w, h) {
     if (!this.sc) return 1; this.w = w; this.h = h; this.r.setPixelRatio(this.pr); this.r.setSize(w, h, false); const c = this.cam; c.aspect = w / h; c.updateProjectionMatrix();

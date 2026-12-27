@@ -8,8 +8,8 @@ const Battle = (() => {
   const inView = (x, y, h = 0) => v3 ? v3.project(x, y, h) : { x: ox + x * k, y: oy + y * k };
   const mine = () => s.units.filter(u => u.team === 0);
   function start(opts, onEnd) {
-    s = Engine.create(opts); done = onEnd; parts = []; touches.clear(); sel = 0; aim = null; note = { t: 2.5, text: opts.title || s.map.name + ' · ' + TERRAINS[s.map.terrain] }; paused = false; shake = slow = acc = cine = 0; perf = { n: 0, t: 0, frames: 0, time: 0, low: Infinity }; prev = 0;
-    $('battle').hidden = false; document.body.classList.add('fighting'); cv = $('field'); g = cv.getContext('2d'); build(); v3 = opts.view !== '2d' && window.View3D && View3D.start($('gl'), s, Engine) ? View3D : null; if (v3) v3.handle = handle; $('gl').hidden = !v3; $('fps').hidden = opts.fps === false; $('fps').textContent = '… FPS'; resize(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+    s = Engine.create(opts); done = onEnd; parts = []; touches.clear(); sel = 0; aim = null; note = { t: 2.5, text: opts.title || s.map.name + ' · ' + TERRAINS[s.map.terrain] }; paused = false; shake = slow = acc = cine = 0; perf = { n: 0, t: 0, frames: 0, time: 0, low: Infinity, worst: 0, during: '', rup: '', until: 0 }; prev = 0;
+    $('battle').hidden = false; document.body.classList.add('fighting'); cv = $('field'); g = cv.getContext('2d'); build(); v3 = opts.view !== '2d' && window.View3D && View3D.start($('gl'), s, Engine) ? View3D : null; if (v3) v3.handle = handle; $('gl').hidden = !v3; $('fps').hidden = opts.fps === false; $('fps').textContent = '… FPS'; resize(); if (v3) v3.warm(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
   }
   function stop() { cancelAnimationFrame(raf); s = null; if (v3) v3.stop(); $('battle').hidden = true; document.body.classList.remove('fighting'); }
   function resize() {
@@ -81,7 +81,7 @@ const Battle = (() => {
     for (const f of s.fx) {
       if (v3) { v3.event(f); if (f.k === 'wind' && f.u.team === 0 && !calm.matches) { v3.focus(f.u, f.e); cine = 1.7; touches.clear(); } }
       if (f.k === 'shot') { Sound.shot(); parts.push({ k: 'line', x: f.x, y: f.y, ex: f.ex, ey: f.ey, w: f.u.m.weapon, hit: f.hit, t: .16, d: .16 }); if (f.hit) parts.push({ k: 'num', x: f.ex, y: f.ey - 30, text: f.dmg, big: f.aff > 1, t: .7, d: .7 }); }
-      else if (f.k === 'wind') { Sound.wind(); note = { t: 1.4, text: f.u.m.rupture, team: f.u.team }; }
+      else if (f.k === 'wind') { Sound.wind(); perf.rup = f.u.m.rupture; perf.until = performance.now() + 4000; note = { t: 1.4, text: f.u.m.rupture, team: f.u.team }; }
       else if (f.k === 'rupture') { Sound.rupture(); shake = 9; parts.push({ k: 'beam', x: f.u.x, y: f.u.y, ex: f.e.x, ey: f.e.y, team: f.u.team, t: .5, d: .5 }, { k: 'num', x: f.e.x, y: f.e.y - 44, text: f.dmg || 'Manqué', big: 2, t: 1.2, d: 1.2 }); }
       else if (f.k === 'evade') parts.push({ k: 'num', x: f.e.x, y: f.e.y - 40, text: 'Esquivé', big: 2, t: 1.2, d: 1.2 });
       else if (f.k === 'boom') { Sound.boom(); shake = 12; parts.push({ k: 'ring', x: f.x, y: f.y, t: .7, d: .7 }); note = { t: 1.6, text: `${f.e.m.name} détruite · −${f.e.cost}`, team: f.u.team }; }
@@ -94,11 +94,11 @@ const Battle = (() => {
   // Fluidité réelle, mesurée par tranche d'une seconde (hors pause)
   const scale = () => (v3 ? v3.pr : cv._d).toFixed(2).replace(/\.?0+$/, '').replace('.', ',');
   function measure(ms) {
-    if (paused || ms <= 0) return; perf.n++; perf.t += ms; if (perf.t < 1000) return;
+    if (paused || ms <= 0) return; if (perf.time && ms > perf.worst) { perf.worst = ms; perf.during = performance.now() < perf.until ? perf.rup : ''; } perf.n++; perf.t += ms; if (perf.t < 1000) return;
     const f = perf.n * 1000 / perf.t; perf.frames += perf.n; perf.time += perf.t; perf.low = Math.min(perf.low, f); perf.n = perf.t = 0;
     $('fps').textContent = `${Math.round(f)} FPS · ${v3 ? '3D' : '2D'} ×${scale()}`;
   }
-  const report = () => perf.time ? `${Math.round(perf.frames * 1000 / perf.time)} FPS en moyenne, ${Math.round(perf.low)} au plus bas, ${v3 ? '3D' : '2D'} ×${scale()}` : '';
+  const report = () => perf.time ? `${Math.round(perf.frames * 1000 / perf.time)} FPS en moyenne, ${Math.round(perf.low)} au plus bas, ${v3 ? '3D' : '2D'} ×${scale()}. Pire image : ${Math.round(perf.worst)} ms${perf.during ? ` (${perf.during})` : ''}` : '';
   function loop(now) {
     if (!s) return; raf = requestAnimationFrame(loop); if (!prev) prev = now; measure(now - prev); const dt = Math.min(.1, (now - prev) / 1000); prev = now;
     if (!paused) {
