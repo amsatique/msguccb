@@ -1,7 +1,7 @@
 'use strict';
 // Données du jeu : tout l'univers (noms, machines, équipages) est original.
 // Affichée sur l'accueil ; même numéro que CACHE dans sw.js (un test le vérifie).
-const VERSION = { n: 8, date: '27/12/2026' };
+const VERSION = { n: 9, date: '27/12/2026' };
 const RARITIES = [
   { id: 0, name: 'Série', rate: 0.62, salvage: 20 },
   { id: 1, name: 'Renforcée', rate: 0.26, salvage: 45 },
@@ -84,10 +84,10 @@ const SUPPORTS = [
 const CARDS = [...MACHINES, ...PILOTS, ...EQUIPS, ...SUPPORTS];
 const BY_ID = Object.fromEntries(CARDS.map(c => [c.id, c]));
 const MAPS = [
-  { name: 'Quai aux Épaves', terrain: 'sol', obs: [[600,320,62],[380,170,38],[820,470,38],[400,480,34],[800,160,34]] },
-  { name: 'Nœud de câbles', terrain: 'vide', obs: [[600,150,46],[600,490,46],[430,320,40],[770,320,40]] },
-  { name: 'Fosse de tri', terrain: 'sol', obs: [[480,250,50],[720,390,50],[330,470,30],[870,170,30],[600,560,28],[600,80,28]] },
-  { name: 'Anneau brisé', terrain: 'vide', obs: [[600,320,84],[330,320,30],[870,320,30]] },
+  { name: 'Quai aux Épaves', theme: 'quai', terrain: 'sol', obs: [[600,320,62],[380,170,38],[820,470,38],[400,480,34],[800,160,34]] },
+  { name: 'Nœud de câbles', theme: 'noeud', terrain: 'vide', obs: [[600,150,46],[600,490,46],[430,320,40],[770,320,40]] },
+  { name: 'Fosse de tri', theme: 'fosse', terrain: 'sol', obs: [[480,250,50],[720,390,50],[330,470,30],[870,170,30],[600,560,28],[600,80,28]] },
+  { name: 'Anneau brisé', theme: 'anneau', terrain: 'vide', obs: [[600,320,84],[330,320,30],[870,320,30]] },
 ];
 const COST_LIMIT = 1000, PULL_COST = 100, PULL10_COST = 900, MAX_LEVEL = 5;
 if (typeof module !== 'undefined') module.exports = { VERSION, RARITIES, WEAPONS, TERRAINS, MACHINES, PILOTS, EQUIPS, SUPPORTS, SKILLS, MODS, CARDS, BY_ID, MAPS, COST_LIMIT, PULL_COST, PULL10_COST, MAX_LEVEL };

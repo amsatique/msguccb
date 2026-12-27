@@ -89,14 +89,27 @@
     $('#again').onclick = () => { dlg.close(); mission(i); }; if (next) $('#next').onclick = () => { dlg.close(); brief(i + 1); };
   }
   function pull(n, cost) {
-    if (save.scrap < cost) return; save.scrap -= cost; const got = [...Array(n)].map(() => Gacha.roll(save, rand)); store(); reveal(got, () => go('pull'));
+    if (save.scrap < cost) return; save.scrap -= cost; const got = [...Array(n)].map(() => Gacha.roll(save, rand)); store();
+    const then = () => go('pull'), rank = g => BY_ID[g.id].r * 4 + (BY_ID[g.id].type === 'machine' ? 2 : 0) + (g.isNew ? 1 : 0), best = got.reduce((b, g, i) => (rank(g) > rank(got[b]) ? i : b), 0);
+    if (save.view !== '3d' || !window.View3D || matchMedia('(prefers-reduced-motion: reduce)').matches || !unbox(got, best, then)) reveal(got, then);
   }
-  function reveal(got, then) {
+  // La plus belle carte du tirage sort d'une caisse en 3D ; les autres suivent dans la grille
+  function unbox(got, best, then) {
+    const g = got[best], c = BY_ID[g.id], tone = ['#c3cfc6', '#6fd0b6', '#ff8a5c', '#ffd84f'][c.r], more = got.length > 1;
+    open(`<div class="unbox r${c.r}"><canvas aria-label="Ouverture de la caisse"></canvas>${c.type === 'machine' ? '' : `<div class="pop" hidden>${face(c, g.level, 'div')}</div>`}<div class="cap" hidden><i>${RARITIES[c.r].name}${g.isNew ? ', nouvelle' : g.salvage ? '' : `, niveau ${g.level}`}</i><h2>${c.name}</h2><p>${line(c)}</p></div><button id="skip">Passer</button></div>`);
+    const cap = dlg.querySelector('.cap'), pop = dlg.querySelector('.pop'), btn = $('#skip'); let done = false;
+    const run = View3D.crate(dlg.querySelector('canvas'), c, tone, k => { if (k === 'land') Sound.boom(); else if (k === 'charge') Sound.wind(); else if (k === 'open') { Sound.rupture(); if (pop) pop.hidden = false; } else { done = true; Sound.card(c.r); cap.hidden = false; btn.textContent = more ? 'Voir les autres cartes' : 'Continuer'; btn.className = 'main'; } });
+    if (!run) return false;
+    dlg.onclose = () => { run.stop(); then(); };
+    btn.onclick = () => { if (!done) return run.skip(); if (!more) return dlg.close(); run.stop(); reveal(got, then, best); };
+    return true;
+  }
+  function reveal(got, then, first) {
     open(`<div class="head"><h2>${got.length > 1 ? 'Dix caisses' : 'Une caisse'}</h2><button class="main" id="all">Tout ouvrir</button></div><div class="grid reveal">${got.map((g, i) => { const c = BY_ID[g.id]; return `<button class="flip r${c.r}" data-i="${i}" aria-label="Ouvrir la caisse ${i + 1}"><span class="back"></span></button>`; }).join('')}</div>`);
     let left = got.length; const all = $('#all');
     const flip = b => { if (!b || b.dataset.open) return; b.dataset.open = 1; const g = got[b.dataset.i], c = BY_ID[g.id]; Sound.card(c.r); b.removeAttribute('aria-label'); b.innerHTML = face(c, g.level, 'span') + `<em>${g.isNew ? 'Nouvelle' : g.salvage ? `+${g.salvage} ferraille` : `Niveau ${g.level}`}</em>`; if (!--left) all.textContent = 'Continuer'; };
     dlg.querySelector('.reveal').onclick = e => flip(e.target.closest('.flip'));
-    all.onclick = () => { if (!left) return dlg.close(); [...dlg.querySelectorAll('.flip:not([data-open])')].forEach((b, i) => setTimeout(() => flip(b), i * 110)); }; dlg.onclose = then;
+    all.onclick = () => { if (!left) return dlg.close(); [...dlg.querySelectorAll('.flip:not([data-open])')].forEach((b, i) => setTimeout(() => flip(b), i * 110)); }; dlg.onclose = then; if (first !== undefined) flip(dlg.querySelectorAll('.flip')[first]);
   }
   function help(then) {
     open(`<h2>Comment jouer</h2><ol><li><b>Déplacez</b> chaque unité en glissant sa carte. Plusieurs doigts, plusieurs unités.</li><li><b>Visez</b> : le tir part seul quand un ennemi est dans la zone colorée. En mode Manuel, tournez la poignée ronde.</li><li><b>Postures</b> : Assaut bat Tir, Tir bat Garde, Garde bat Assaut.</li><li><b>Rupture</b> : gardez la même cible en zone pour remplir Visée. Avec assez d’énergie, touchez le bouton, lisez les chiffres, confirmez.</li><li><b>Appuis</b> : vos dégâts font monter la cadence de l’équipe, qui débloque un appel par carte.</li><li><b>Esquivez</b> une Rupture adverse en passant derrière un obstacle ou hors de portée.</li><li>Une machine détruite retire son <b>coût</b> à votre jauge, puis revient. La première jauge vide perd.</li></ol><button class="main big" data-close>${then ? 'Au combat' : 'Fermer'}</button>`);

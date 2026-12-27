@@ -21,6 +21,7 @@ assert.deepEqual(G.sanitize({ ...G.fresh(), support: ['odile', '__proto__'], sta
 const bad = G.sanitize({ v: 1, scrap: 'x', owned: { bricole: 99 }, deck: [['__proto__', 'odile', 'plaque'], 0, null] });
 assert.equal(bad.owned.bricole, 5); assert.equal(bad.deck[0][0], null);
 for (let k = 1; k <= 10; k++) for (let i = 0; i < 30; i++) assert.equal(E.deckError(E.enemyDeck(k, E.rng(i * 31 + k))), null);
+const PR = require('../portraits.js'); D.PILOTS.forEach(c => assert(PR.draw(c.id).length > 800 && !/undefined|NaN/.test(PR.draw(c.id)), 'portrait ' + c.id));
 // Le service worker met en cache chaque fichier de la page
 const dir = path.join(__dirname, '..'), sw = fs.readFileSync(dir + '/sw.js', 'utf8'), html = fs.readFileSync(dir + '/index.html', 'utf8');
 for (const [, f] of html.matchAll(/(?:src|href)="([^"#]+)"/g)) { assert(sw.includes(`'${f}'`), f + ' absent de sw.js'); assert(fs.existsSync(dir + '/' + f), f); }
