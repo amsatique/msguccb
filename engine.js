@@ -1,0 +1,170 @@
+'use strict';
+// Moteur de combat : pas fixe, graine fixe, aucune dépendance à l'affichage.
+(function (root) {
+  const D = typeof module !== 'undefined' ? require('./data.js') : { WEAPONS, BY_ID, MAPS, MACHINES, PILOTS, EQUIPS, COST_LIMIT };
+  const W = 1200, H = 640, DT = 1 / 30, TIME = 180, GAUGE = 1500, RESPAWN = 7, WIND = 1.4, R = 24;
+  const STANCES = ['Assaut', 'Tir', 'Garde']; // chacun bat le suivant
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const norm = a => Math.atan2(Math.sin(a), Math.cos(a));
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  function rng(seed) { let t = seed >>> 0; return () => { t = (t + 0x6D2B79F5) | 0; let r = Math.imul(t ^ (t >>> 15), 1 | t); r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r; return ((r ^ (r >>> 14)) >>> 0) / 4294967296; }; }
+  const slotCost = s => s.reduce((n, id) => n + (id ? D.BY_ID[id].cost : 0), 0);
+  const deckCost = d => d.reduce((n, s) => n + slotCost(s), 0);
+  function deckError(deck) {
+    const ids = deck.flat().filter(Boolean);
+    if (deck.length !== 3 || deck.some(s => !s[0] || !s[1])) return 'Chaque unité a besoin d’une machine et d’un pilote.';
+    if (new Set(ids).size !== ids.length) return 'Une carte ne peut servir qu’une fois.';
+    if (deckCost(deck) > D.COST_LIMIT) return `Coût trop élevé : ${deckCost(deck)} sur ${D.COST_LIMIT}.`;
+    return null;
+  }
+  function makeUnit(slot, team, i, levels, terrain) {
+    const [m, p, e] = slot.map(id => D.BY_ID[id]);
+    const lv = id => 1 + 0.03 * ((levels[id] || 1) - 1);
+    const mod = k => (e && e.mod === k ? 1 + e.val * lv(e.id) : 1);
+    const sk = k => (p.skill === k ? p.val * lv(p.id) : 0);
+    const w = D.WEAPONS[m.weapon], fit = m.terrain === terrain;
+    const hp = Math.round(m.hp * 1.9 * lv(m.id) * mod('hp'));
+    return { team, i, m, p, e, w, fit, cost: slotCost(slot), maxhp: hp, hp,
+      speed: m.speed * mod('speed') * (1 + sk('speed')) * (fit ? 1 : 0.85), turn: m.turn,
+      power: m.power * lv(m.id) * mod('power') * (p.fav === m.weapon ? 1.12 : 1), range: w.range * mod('range'),
+      aim: p.aim - (fit ? 0 : 0.06), dodge: p.dodge, armor: 1 - sk('armor'), lockRate: mod('lock') * (1 + sk('lock')) / 4.2,
+      enRate: mod('energy') * (1 + sk('energy')), burst: m.burst * lv(m.id) * (1 + sk('burst')), lowhp: sk('lowhp'),
+      ctrl: 1, stance: 1, stanceCd: 0, cool: 0.5, lock: 0, lockOn: null, en: 20, wind: 0, windOn: null, dead: 0, target: null, think: 0, kills: 0 };
+  }
+  function place(u) {
+    u.x = u.tx = u.team ? W - 90 : 90; u.y = u.ty = 150 + u.i * 170; u.a = u.ta = u.team ? Math.PI : 0;
+  }
+  function create({ decks, levels = [{}, {}], map = 0, seed = 1, skill = [1, 1], time = TIME }) {
+    const mp = D.MAPS[map];
+    const s = { t: 0, time, map: mp, obs: mp.obs.map(([x, y, r]) => ({ x, y, r })), rand: rng(seed), skill, gauge: [GAUGE, GAUGE], xp: [0, 0], lvl: [1, 1], units: [], fx: [], over: null };
+    decks.forEach((d, team) => d.forEach((slot, i) => { const u = makeUnit(slot, team, i, levels[team], mp.terrain); place(u); s.units.push(u); }));
+    return s;
+  }
+  function blocked(s, a, b) {
+    const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy || 1;
+    return s.obs.some(o => { const k = clamp(((o.x - a.x) * dx + (o.y - a.y) * dy) / l2, 0, 1); return Math.hypot(a.x + k * dx - o.x, a.y + k * dy - o.y) < o.r - 3; });
+  }
+  const reach = u => u.range * (u.stance === 1 ? 1.1 : 1);
+  function inZone(s, u, e) {
+    const d = dist(u, e); if (d > reach(u) + R * 0.5) return false;
+    const da = norm(Math.atan2(e.y - u.y, e.x - u.x) - u.a);
+    if (u.w.shape === 'lane') { if (Math.abs(da) > 1.4 || Math.abs(Math.sin(da) * d) > u.w.width + R * 0.4) return false; }
+    else if (Math.abs(da) > u.w.half) return false;
+    return u.w.arc || !blocked(s, u, e);
+  }
+  const foes = (s, u) => s.units.filter(e => e.team !== u.team && !e.dead);
+  const nearest = (s, u) => foes(s, u).sort((a, b) => dist(u, a) - dist(u, b))[0];
+  const affinity = (a, b) => ((a + 1) % 3 === b ? 1.3 : (b + 1) % 3 === a ? 0.77 : 1);
+  function dmgMult(u, e) {
+    return u.power * affinity(u.stance, e.stance) * e.armor * (u.stance === 2 ? 0.82 : 1) * (e.stance === 2 ? 0.8 : 1) * (u.hp < u.maxhp * 0.4 ? 1 + u.lowhp : 1);
+  }
+  function estimate(s, u, e = u.lockOn) {
+    if (!e) return null;
+    const allies = s.units.filter(a => a.team === u.team && a !== u && !a.dead && inZone(s, a, e)).length;
+    return { dmg: Math.round(u.burst * dmgMult(u, e) / u.power * (1 + 0.2 * allies)), acc: clamp(0.84 + u.aim - e.dodge + 0.05 * allies, 0.4, 0.99), allies };
+  }
+  const canRupture = u => !u.dead && !u.wind && u.lock >= 1 && !!u.lockOn && !u.lockOn.dead && u.en >= u.m.energy;
+  function rupture(s, u) {
+    if (!canRupture(u)) return false;
+    u.en -= u.m.energy; u.wind = WIND; u.windOn = u.lockOn; u.lock = 0;
+    s.fx.push({ k: 'wind', u, e: u.windOn }); return true;
+  }
+  function setStance(u, st) { if (u.stance === st || u.stanceCd > 0) return false; u.stance = st; u.stanceCd = 1.5; return true; }
+  function hurt(s, u, e, dmg) {
+    e.hp -= dmg; u.en = Math.min(100, u.en + dmg * 0.045 * u.enRate); e.en = Math.min(100, e.en + dmg * 0.03 * e.enRate);
+    s.xp[u.team] += dmg;
+    if (s.xp[u.team] >= 500 * s.lvl[u.team]) {
+      s.xp[u.team] -= 500 * s.lvl[u.team]; s.lvl[u.team]++;
+      s.units.forEach(a => { if (a.team === u.team) a.en = Math.min(100, a.en + 18); });
+      s.fx.push({ k: 'level', team: u.team, lvl: s.lvl[u.team] });
+    }
+    if (e.hp <= 0 && !e.dead) {
+      e.hp = 0; e.dead = RESPAWN; e.lock = 0; e.wind = 0; e.lockOn = e.target = null; u.kills++;
+      s.gauge[e.team] = Math.max(0, s.gauge[e.team] - e.cost); s.fx.push({ k: 'boom', x: e.x, y: e.y, e, u });
+    }
+  }
+  function resolve(s, u) {
+    const e = u.windOn; u.windOn = null;
+    if (!e || e.dead) return;
+    const est = estimate(s, u, e);
+    if (dist(u, e) > reach(u) * 1.3 || (!u.w.arc && blocked(s, u, e))) { s.fx.push({ k: 'evade', u, e }); return; }
+    let total = 0; for (let i = 0; i < 5; i++) if (s.rand() < est.acc) total += est.dmg / 5;
+    s.fx.push({ k: 'rupture', u, e, dmg: Math.round(total) }); hurt(s, u, e, total);
+  }
+  // Pilotage automatique : adversaire, et unités du joueur en mode Auto.
+  function ai(s, u) {
+    const sk = s.skill[u.team]; u.think -= DT;
+    const threat = s.units.find(e => e.windOn === u && e.wind > 0);
+    const e = nearest(s, u); if (!e) return;
+    u.ta = Math.atan2(e.y - u.y, e.x - u.x);
+    if (u.think > 0) return;
+    u.think = 0.35 + (1 - sk) * 1.1 + s.rand() * 0.3;
+    if (threat && !threat.w.arc && s.rand() < sk * 0.8) {
+      const o = [...s.obs].sort((a, b) => dist(u, a) - dist(u, b))[0], a = Math.atan2(o.y - threat.y, o.x - threat.x);
+      u.tx = o.x + Math.cos(a) * (o.r + R + 6); u.ty = o.y + Math.sin(a) * (o.r + R + 6); u.think = 0.9; return;
+    }
+    const want = reach(u) * (u.hp < u.maxhp * 0.3 ? 0.95 : 0.72), back = Math.atan2(u.y - e.y, u.x - e.x) + (s.rand() - 0.5) * 1.1;
+    u.tx = clamp(e.x + Math.cos(back) * want, 40, W - 40); u.ty = clamp(e.y + Math.sin(back) * want, 40, H - 40);
+    if (!u.w.arc && blocked(s, u, e)) { u.tx = e.x; u.ty = e.y; }
+    if (s.rand() < 0.15 + sk * 0.35) setStance(u, (e.stance + 2) % 3);
+    if (canRupture(u) && s.rand() < 0.3 + sk * 0.5) rupture(s, u);
+  }
+  function step(s) {
+    if (s.over !== null) return;
+    s.t += DT;
+    for (const u of s.units) {
+      if (u.dead) { u.dead -= DT; if (u.dead <= 0) { u.dead = 0; u.hp = u.maxhp; u.en = Math.max(u.en, 20); place(u); s.fx.push({ k: 'spawn', u }); } continue; }
+      u.stanceCd = Math.max(0, u.stanceCd - DT);
+      if (u.team === 1 || u.ctrl === 2) ai(s, u);
+      else if (u.ctrl === 1) { const e = nearest(s, u); if (e) u.ta = Math.atan2(e.y - u.y, e.x - u.x); }
+      if (u.wind && u.windOn) u.ta = Math.atan2(u.windOn.y - u.y, u.windOn.x - u.x);
+      const d = Math.hypot(u.tx - u.x, u.ty - u.y);
+      if (d > 2) {
+        const v = Math.min(d, u.speed * (u.stance === 0 ? 1.15 : 1) * (u.wind ? 0.35 : 1) * DT);
+        let a = Math.atan2(u.ty - u.y, u.tx - u.x);
+        for (const o of s.obs) { // contournement
+          const od = dist(u, o), oa = norm(Math.atan2(o.y - u.y, o.x - u.x) - a);
+          if (od < o.r + R + 14 && Math.abs(oa) < 1.35 && d > od - o.r) a += (oa > 0 ? -1 : 1) * (1.45 - Math.abs(oa));
+        }
+        u.x += Math.cos(a) * v; u.y += Math.sin(a) * v;
+      }
+      for (const o of s.units) if (o !== u && !o.dead) { const q = dist(u, o); if (q < R * 2 && q > 0) { u.x += (u.x - o.x) / q * (R * 2 - q) * 0.3; u.y += (u.y - o.y) / q * (R * 2 - q) * 0.3; } }
+      for (const o of s.obs) { const q = dist(u, o) || 1, m = o.r + R; if (q < m) { u.x = o.x + (u.x - o.x) / q * m; u.y = o.y + (u.y - o.y) / q * m; } }
+      u.x = clamp(u.x, R, W - R); u.y = clamp(u.y, R, H - R);
+      u.a = norm(u.a + clamp(norm(u.ta - u.a), -u.turn * DT, u.turn * DT));
+      u.en = Math.min(100, u.en + 1.6 * u.enRate * DT);
+    }
+    for (const u of s.units) {
+      if (u.dead) continue;
+      const vis = foes(s, u).filter(e => inZone(s, u, e));
+      u.target = vis.includes(u.lockOn) ? u.lockOn : vis.sort((a, b) => dist(u, a) - dist(u, b))[0] || null;
+      if (u.target && u.target !== u.lockOn && (u.lock <= 0.05 || !u.lockOn || u.lockOn.dead)) { u.lockOn = u.target; u.lock = 0; }
+      if (u.target && u.target === u.lockOn && !u.wind) u.lock = Math.min(1, u.lock + u.lockRate * DT);
+      else if (!u.wind) { u.lock = Math.max(0, u.lock - 0.3 * DT); if (!u.lock) u.lockOn = null; }
+      u.cool -= DT;
+      if (u.wind) { u.wind -= DT; if (u.wind <= 0) { u.wind = 0; resolve(s, u); } }
+      else if (u.target && u.cool <= 0) {
+        const e = u.target; u.cool = u.w.cd * (0.92 + s.rand() * 0.16);
+        const hit = s.rand() < clamp(0.8 + u.aim - e.dodge, 0.3, 0.98), dmg = hit ? u.w.dmg * dmgMult(u, e) * (0.9 + s.rand() * 0.2) : 0;
+        s.fx.push({ k: 'shot', u, e, x: u.x, y: u.y, ex: e.x, ey: e.y, hit, dmg: Math.round(dmg), aff: affinity(u.stance, e.stance) });
+        if (hit) hurt(s, u, e, dmg);
+      }
+    }
+    const [a, b] = s.gauge;
+    if (!a || !b || s.t >= s.time) s.over = a === b ? -1 : a > b ? 0 : 1;
+  }
+  // Deck adverse légal selon le grade (1 à 10).
+  function enemyDeck(rank, rand) {
+    const maxR = rank < 2 ? 0 : rank < 4 ? 1 : rank < 7 ? 2 : 3, cap = Math.min(D.COST_LIMIT, 720 + rank * 32);
+    const pool = l => l.filter(c => c.r <= maxR), pick = l => l[Math.floor(rand() * l.length)];
+    let best = null;
+    for (let k = 0; k < 300; k++) {
+      const used = new Set(), one = l => { const c = pick(pool(l).filter(c => !used.has(c.id))); used.add(c.id); return c.id; };
+      const d = [0, 1, 2].map(() => [one(D.MACHINES), one(D.PILOTS), rand() < rank / 8 ? one(D.EQUIPS) : null]);
+      if (deckCost(d) <= cap && (!best || deckCost(d) > deckCost(best))) { best = d; if (deckCost(d) > cap - 50) break; }
+    }
+    return best || [['bricole', 'odile', null], ['palan', 'tiburce', null], ['chalumeau', 'yelda', null]];
+  }
+  const api = { W, H, DT, R, GAUGE, WIND, STANCES, rng, create, step, inZone, reach, estimate, canRupture, rupture, setStance, slotCost, deckCost, deckError, enemyDeck, affinity, blocked };
+  if (typeof module !== 'undefined') module.exports = api; else root.Engine = api;
+})(typeof window !== 'undefined' ? window : globalThis);

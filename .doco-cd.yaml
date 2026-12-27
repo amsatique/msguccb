@@ -1,0 +1,7 @@
+# Déployé sur dev-server par doco-cd à chaque commit sur main.
+name: rupture
+compose_files:
+  - docker-compose.yml
+git_depth: 1
+build:
+  force_image_pull: true

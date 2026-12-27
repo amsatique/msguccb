@@ -1,0 +1,79 @@
+'use strict';
+// Données du jeu : tout l'univers (noms, machines, équipages) est original.
+const RARITIES = [
+  { id: 0, name: 'Série', rate: 0.62, salvage: 20 },
+  { id: 1, name: 'Renforcée', rate: 0.26, salvage: 45 },
+  { id: 2, name: 'Prototype', rate: 0.09, salvage: 140 },
+  { id: 3, name: 'Relique', rate: 0.03, salvage: 400 },
+];
+// shape: cone (éventail) ou lane (couloir). arc: tire par-dessus les obstacles.
+const WEAPONS = {
+  rivet:   { name: 'Riveteuse', shape: 'cone', range: 275, half: 0.52, dmg: 20, cd: 0.62 },
+  harpon:  { name: 'Harpon', shape: 'lane', range: 430, width: 30, dmg: 54, cd: 2.1 },
+  torche:  { name: 'Torche', shape: 'cone', range: 190, half: 0.9, dmg: 19, cd: 0.32 },
+  mortier: { name: 'Mortier', shape: 'cone', range: 370, half: 0.3, dmg: 44, cd: 2.3, arc: true },
+};
+const TERRAINS = { vide: 'Vide', sol: 'Sol' };
+// look : pattes, coque, bras, teinte — sert au dessin procédural
+const M = (id, name, r, cost, hp, speed, turn, power, weapon, terrain, rupture, burst, energy, look, text) =>
+  ({ id, type: 'machine', name, r, cost, hp, speed, turn, power, weapon, terrain, rupture, burst, energy, look, text });
+const MACHINES = [
+  M('bricole','Bricole',0,190,620,88,2.6,1.00,'rivet','sol','Volée de rivets',230,45,{legs:4,hull:'box',w:.50,h:.26,boom:.30,hue:38},'Engin de chantier que tout le monde sait réparer.'),
+  M('palan','Palan',0,205,700,74,2.1,1.00,'harpon','vide','Câble tendu',250,50,{legs:3,hull:'tall',w:.34,h:.42,boom:.46,hue:196},'Treuil de quai, patient et précis.'),
+  M('chalumeau','Chalumeau',0,195,640,100,2.9,1.00,'torche','sol','Découpe franche',250,45,{legs:2,hull:'wedge',w:.44,h:.28,boom:.22,hue:14},'Découpeur d’épaves. Travaille au contact.'),
+  M('pelle','Pelle-Neuve',0,200,680,70,1.9,1.00,'mortier','sol','Tir en cloche',240,50,{legs:6,hull:'box',w:.56,h:.22,boom:.28,hue:78},'Lance des charges de terrassement.'),
+  M('cabestan','Cabestan',0,215,820,64,1.8,1.00,'rivet','vide','Grand serrage',240,50,{legs:4,hull:'round',w:.44,h:.38,boom:.24,hue:220},'Lourd, lent, difficile à déloger.'),
+  M('musaraigne','Musaraigne',1,235,680,122,3.5,1.10,'torche','sol','Morsure',285,45,{legs:6,hull:'wedge',w:.40,h:.20,boom:.18,hue:330},'Éclaireur de galerie. Toujours dans le dos.'),
+  M('crecelle','Crécelle',1,250,720,94,2.7,1.14,'rivet','vide','Rafale longue',285,50,{legs:2,hull:'tall',w:.32,h:.40,boom:.38,hue:52},'On l’entend avant de la voir.'),
+  M('longuevue','Longue-Vue',1,255,690,78,2.2,1.22,'harpon','sol','Trait lointain',310,55,{legs:3,hull:'wedge',w:.36,h:.30,boom:.62,hue:168},'Ancien théodolite, reconverti au tir.'),
+  M('etambot','Étambot',1,265,1030,66,1.9,1.06,'torche','vide','Mur de feu',290,50,{legs:4,hull:'box',w:.52,h:.36,boom:.22,hue:8},'La poupe d’un remorqueur, avec des pattes.'),
+  M('noctuelle','Noctuelle',2,300,760,118,3.3,1.24,'harpon','vide','Aile coupante',350,55,{legs:2,hull:'wedge',w:.52,h:.24,boom:.52,hue:276},'Prototype silencieux de la compagnie Orvane.'),
+  M('pilon','Marteau-Pilon',2,320,1010,66,1.9,1.18,'mortier','sol','Frappe de fond',370,60,{legs:6,hull:'round',w:.52,h:.40,boom:.32,hue:24},'Fait trembler le pont à chaque pas.'),
+  M('grandecrecelle','Double-Crécelle',2,310,880,98,2.8,1.28,'rivet','sol','Double rafale',350,55,{legs:4,hull:'tall',w:.42,h:.42,boom:.44,hue:60},'Deux tambours, un seul bouton d’arrêt. Cassé.'),
+  M('vieillereine','Vieille-Reine',3,385,1190,82,2.4,1.40,'harpon','vide','Dernier amarrage',450,65,{legs:6,hull:'tall',w:.46,h:.50,boom:.58,hue:348},'La première Haleuse. Personne ne sait qui l’a construite.'),
+  M('braisier','Grand Braisier',3,380,1090,98,2.9,1.36,'torche','sol','Coulée blanche',440,60,{legs:4,hull:'round',w:.50,h:.44,boom:.34,hue:18},'Un haut-fourneau qui a appris à courir.'),
+];
+const P = (id, name, r, cost, aim, dodge, fav, skill, val, text) => ({ id, type: 'pilote', name, r, cost, aim, dodge, fav, skill, val, text });
+// skill : lock (verrouillage), energy (énergie), armor (blindage), speed (vitesse), burst (Rupture), lowhp (rage)
+const SKILLS = {
+  lock: 'Verrouillage plus rapide', energy: 'Énergie gagnée', armor: 'Dégâts subis réduits',
+  speed: 'Vitesse', burst: 'Dégâts de Rupture', lowhp: 'Dégâts sous 40 % de coque',
+};
+const PILOTS = [
+  P('odile','Odile Mazerat',0,30,.02,.02,'rivet','armor',.06,'Cheffe d’équipe. A horreur du bruit inutile.'),
+  P('tiburce','Tiburce Lann',0,30,.03,.01,'harpon','lock',.12,'Compte les câbles pour s’endormir.'),
+  P('yelda','Yelda Corvo',0,30,.01,.04,'torche','speed',.06,'Livreuse, puis pilote, puis les deux.'),
+  P('anselme','Père Anselme',0,30,.03,.01,'mortier','burst',.08,'Aumônier de quai, artilleur le dimanche.'),
+  P('ismene','Ismène Tarr',0,30,.02,.03,'rivet','energy',.10,'Apprentie. Démonte ce qu’on lui prête.'),
+  P('sorel','Sorel Vantuyl',1,50,.06,.03,'harpon','lock',.22,'Géomètre renvoyé pour excès d’exactitude.'),
+  P('maud','Maud Quillebert',1,50,.03,.06,'torche','lowhp',.22,'Ne rentre jamais avant d’avoir fini.'),
+  P('ruben','Ruben Achterberg',1,50,.04,.03,'mortier','armor',.11,'Parle à sa machine. Elle répond, dit-il.'),
+  P('nadja','Nadja Orsk',1,50,.05,.05,'rivet','speed',.10,'Championne des courses de pont.'),
+  P('celeste','Céleste Ondoyer',2,75,.08,.07,'harpon','burst',.20,'Ne tire qu’une fois. Rarement deux.'),
+  P('ivo','Ivo Sans-Port',2,75,.06,.09,'torche','speed',.15,'Recherché sur quatre lunes, attendu sur la cinquième.'),
+  P('hermance','Hermance Doule',2,75,.08,.05,'mortier','energy',.24,'Ingénieure en chef d’Orvane, démissionnaire.'),
+  P('brume','La Commandante Brume',3,100,.11,.09,'rivet','lock',.40,'Trente ans de cordée, aucun équipier perdu.'),
+  P('zephyrin','Zéphyrin Aulne',3,100,.10,.12,'harpon','lowhp',.38,'Sourit seulement quand l’alarme sonne.'),
+];
+const Q = (id, name, r, cost, mod, val, text) => ({ id, type: 'equipement', name, r, cost, mod, val, text });
+const MODS = { hp: 'Coque', speed: 'Vitesse', range: 'Portée', power: 'Dégâts', lock: 'Verrouillage', energy: 'Énergie' };
+const EQUIPS = [
+  Q('plaque','Plaque soudée',0,15,'hp',.08,'Une porte de soute, en gros.'),
+  Q('graisse','Graisse de course',0,15,'speed',.08,'Sent très mauvais.'),
+  Q('lunette','Lunette d’arpenteur',0,15,'range',.06,'Graduée en unités oubliées.'),
+  Q('condensateur','Condensateur',1,28,'energy',.20,'Bourdonne quand il est content.'),
+  Q('double','Double blindage',1,30,'hp',.16,'Deux portes de soute.'),
+  Q('gyro','Gyroscope de quai',1,28,'lock',.25,'Garde le cap même quand vous le perdez.'),
+  Q('surpresseur','Surpresseur',2,45,'power',.17,'Interdit par trois règlements.'),
+  Q('oeil','Œil d’Orvane',3,60,'range',.17,'Regarde parfois ailleurs.'),
+];
+const CARDS = [...MACHINES, ...PILOTS, ...EQUIPS];
+const BY_ID = Object.fromEntries(CARDS.map(c => [c.id, c]));
+const MAPS = [
+  { name: 'Quai aux Épaves', terrain: 'sol', obs: [[600,320,62],[380,170,38],[820,470,38],[400,480,34],[800,160,34]] },
+  { name: 'Nœud de câbles', terrain: 'vide', obs: [[600,150,46],[600,490,46],[430,320,40],[770,320,40]] },
+  { name: 'Fosse de tri', terrain: 'sol', obs: [[480,250,50],[720,390,50],[330,470,30],[870,170,30],[600,560,28],[600,80,28]] },
+  { name: 'Anneau brisé', terrain: 'vide', obs: [[600,320,84],[330,320,30],[870,320,30]] },
+];
+const COST_LIMIT = 1000, PULL_COST = 100, PULL10_COST = 900, MAX_LEVEL = 5;
+if (typeof module !== 'undefined') module.exports = { RARITIES, WEAPONS, TERRAINS, MACHINES, PILOTS, EQUIPS, SKILLS, MODS, CARDS, BY_ID, MAPS, COST_LIMIT, PULL_COST, PULL10_COST, MAX_LEVEL };

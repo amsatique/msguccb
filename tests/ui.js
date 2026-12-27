@@ -1,0 +1,47 @@
+'use strict';
+// Parcours réel dans Chromium sans tête : node tests/ui.js [dossier des captures]. CHROME = chemin du navigateur.
+const { spawn } = require('child_process'), http = require('http'), fs = require('fs'), os = require('os'), path = require('path'), assert = require('assert');
+const ROOT = path.join(__dirname, '..'), OUT = process.argv[2], wait = ms => new Promise(r => setTimeout(r, ms));
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const base = path.join(os.homedir(), '.cache/ms-playwright');
+const found = fs.existsSync(base) ? fs.readdirSync(base).filter(d => d.startsWith('chromium_headless')).map(d => path.join(base, d, 'chrome-headless-shell-linux64/chrome-headless-shell'))[0] : null;
+const chrome = process.env.CHROME || found;
+if (!chrome) { console.log('Chromium absent, test ignoré'); process.exit(0); }
+(async () => {
+  const srv = http.createServer((q, r) => { const f = path.join(ROOT, path.normalize(q.url === '/' ? '/index.html' : q.url.split('?')[0])); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': MIME[path.extname(f)] || 'text/plain' }); r.end(e ? '' : b); }); }).listen(0, '127.0.0.1');
+  await new Promise(r => srv.on('listening', r)); const url = `http://127.0.0.1:${srv.address().port}/`, dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rupture-'));
+  const p = spawn(chrome, ['--no-sandbox', '--remote-debugging-port=0', '--user-data-dir=' + dir, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  try {
+    const port = await new Promise((ok, no) => { let t = ''; p.stderr.on('data', d => { t += d; const m = t.match(/127\.0\.0\.1:(\d+)\/devtools/); if (m) ok(m[1]); }); p.on('exit', () => no(new Error(t))); });
+    const page = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find(t => t.type === 'page'), ws = new WebSocket(page.webSocketDebuggerUrl); await new Promise(r => (ws.onopen = r));
+    let n = 0; const cb = {}, errs = []; ws.onmessage = m => { const d = JSON.parse(m.data); if (d.id) { cb[d.id](d); delete cb[d.id]; } else if (d.method === 'Runtime.exceptionThrown') errs.push(d.params.exceptionDetails.exception?.description); };
+    const send = (method, params = {}) => new Promise((ok, no) => { cb[++n] = d => (d.error ? no(new Error(method + ' ' + d.error.message)) : ok(d.result)); ws.send(JSON.stringify({ id: n, method, params })); });
+    const js = async e => { const r = await send('Runtime.evaluate', { expression: e, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(e + '\n' + r.exceptionDetails.exception?.description); return r.result.value; };
+    const click = q => js(`(()=>{const b=document.querySelector(${JSON.stringify(q)});if(!b)throw Error('absent '+${JSON.stringify(q)});b.click()})()`);
+    const size = (w, h) => send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: true });
+    const fit = async l => { const o = await js(`[...document.querySelectorAll('#bar,#screen,#units,#hud')].filter(e=>e.offsetParent&&e.scrollWidth>e.clientWidth+1).map(e=>e.id)`); assert.deepEqual(o, [], 'débordement ' + l); };
+    const shot = async name => { await fit(name); if (OUT) { fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(path.join(OUT, name + '.png'), Buffer.from((await send('Page.captureScreenshot')).data, 'base64')); } };
+    await send('Runtime.enable'); await send('Page.enable'); await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }); await size(1180, 820);
+    await send('Page.navigate', { url }); await wait(700); await shot('1-accueil');
+    await click('[data-go=pull]'); await shot('2-tirage'); await click('#p10'); await click('#all'); await wait(1900); assert.equal(await js(`document.querySelectorAll('.flip .card').length`), 10); await shot('3-caisses'); await click('#all'); await wait(100);
+    assert.equal(await js(`JSON.parse(localStorage['ligne-de-rupture']).scrap`) >= 100, true);
+    await click('[data-go=cards]'); await shot('4-collection'); await click('.grid .card'); await wait(100); await shot('5-detail'); await click('[data-close]');
+    await click('[data-go=deck]'); await shot('6-hangar'); await click('[data-s="0"][data-t="0"]'); await wait(100); await click('dialog .grid .card'); await wait(100); assert.equal(await js(`document.querySelectorAll('.slots .card').length`), 9);
+    await js(`localStorage['ligne-de-rupture']=JSON.stringify({...Gacha.fresh(),help:true})`); await send('Page.reload'); await wait(600); await click('#go'); await wait(500);
+    // Deux doigts, deux unités
+    const pos = await js(`(()=>{const b=document.querySelector('#field').getBoundingClientRect(),k=Math.min(b.width/1200,b.height/640),x=b.left+(b.width-1200*k)/2,y=b.top+(b.height-640*k)/2;return Battle.state.units.slice(0,2).map(u=>({x:x+u.tx*k,y:y+u.ty*k}))})()`);
+    const tp = dx => pos.map((q, id) => ({ x: q.x + dx, y: q.y, id }));
+    const x0 = await js(`Battle.state.units.slice(0,2).map(u=>u.tx)`); await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: tp(0) }); await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: tp(150) }); await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    const x1 = await js(`Battle.state.units.slice(0,2).map(u=>u.tx)`); assert(x1.every((v, i) => v > x0[i] + 100), 'deux doigts : ' + x0 + ' -> ' + x1);
+    await wait(3000); await shot('7-combat');
+    // Rupture : aperçu ralenti, puis confirmation
+    await js(`(()=>{const s=Battle.state,u=s.units[0],e=s.units[3];s.obs.length=0;u.x=u.tx=500;u.y=u.ty=300;e.x=600;e.y=300;e.hp=e.maxhp;u.a=0;u.lock=1;u.lockOn=e;u.en=100})()`); await wait(60); await click('#units .go'); await wait(120); await shot('8-rupture');
+    assert.match(await js(`document.querySelector('#units em').textContent`), /dégâts/); await click('#units .go'); assert(await js(`Battle.state.units[0].wind>0`), 'Rupture lancée');
+    await size(820, 1180); await wait(200); await shot('9-portrait'); await size(1180, 820);
+    await click('#pause'); await wait(80); const t = await js('Battle.state.t'); await wait(300); assert.equal(await js('Battle.state.t'), t); await click('dialog .main');
+    await js('Battle.state.gauge[1]=0'); await wait(1500); await shot('10-resultat'); assert.equal(await js(`JSON.parse(localStorage['ligne-de-rupture']).wins`), 1);
+    // Hors ligne
+    await js('navigator.serviceWorker.ready.then(()=>1)'); await wait(300); srv.closeAllConnections(); await new Promise(r => srv.close(r)); await send('Page.reload'); await wait(900); assert.equal(await js(`!!document.querySelector('#go')`), true, 'hors ligne');
+    assert.deepEqual(errs, []); console.log('Parcours OK (tactile, tirage, combat, pause, hors ligne)');
+  } finally { p.kill(); srv.close(); await wait(200); fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); }
+})().catch(e => { console.error(e); process.exit(1); });

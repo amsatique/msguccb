@@ -1,0 +1,134 @@
+'use strict';
+// Terrain, commandes tactiles et tableau de bord du combat.
+const Battle = (() => {
+  const $ = id => document.getElementById(id), COL = ['#f0b429', '#b8477f'], CTRL = ['Manuel', 'Visée auto', 'Tout auto'], GRAB = 58;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  let s, cv, g, k = 1, ox = 0, oy = 0, sel = 0, touches = new Map(), parts = [], shake = 0, slow = 0, paused = false, raf = 0, prev = 0, acc = 0, done, aim = null, note = null, H = [];
+  const handle = u => ({ x: u.tx + Math.cos(u.ta) * GRAB / Math.min(1, k * 1.1), y: u.ty + Math.sin(u.ta) * GRAB / Math.min(1, k * 1.1) });
+  const mine = () => s.units.filter(u => u.team === 0);
+  function start(opts, onEnd) {
+    s = Engine.create(opts); done = onEnd; parts = []; touches.clear(); sel = 0; aim = null; note = { t: 2.5, text: s.map.name + ' · ' + TERRAINS[s.map.terrain] }; paused = false; shake = slow = acc = 0; prev = 0;
+    $('battle').hidden = false; document.body.classList.add('fighting'); cv = $('field'); g = cv.getContext('2d'); build(); resize(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+  }
+  function stop() { cancelAnimationFrame(raf); s = null; $('battle').hidden = true; document.body.classList.remove('fighting'); }
+  function resize() {
+    if (!s) return; const b = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); cv.width = b.width * d; cv.height = b.height * d;
+    k = Math.min(b.width / Engine.W, b.height / Engine.H); ox = (b.width - Engine.W * k) / 2; oy = (b.height - Engine.H * k) / 2; cv._d = d;
+  }
+  function build() {
+    $('hud').innerHTML = `<div class="g me"><b>Vous</b><i><u></u></i><span></span></div><time></time><div class="g foe"><span></span><i><u></u></i><b>Adverse</b></div><button id="pause">Pause</button>`;
+    $('pause').onclick = () => pause();
+    $('units').innerHTML = mine().map((u, i) => `<article data-u="${i}" class="r${u.m.r}"><button class="pic" aria-label="Sélectionner ${u.m.name}">${Art.card(u.m)}<strong>${u.m.name}</strong><small>${u.p.name}</small></button>
+      <div class="gauges"><label>Coque<i><u class="hp"></u></i></label><label>Visée<i><u class="lk"></u></i></label><label>Énergie<i><u class="en"></u><s style="left:${u.m.energy}%"></s></i></label></div>
+      <div class="st" role="group" aria-label="Posture">${Engine.STANCES.map((n, j) => `<button data-st="${j}">${n}</button>`).join('')}</div>
+      <button class="ct"></button><button class="go">${u.m.rupture}</button><em></em></article>`).join('');
+    H = mine().map((u, i) => {
+      const a = $('units').children[i], q = c => a.querySelector(c);
+      q('.pic').onclick = () => { sel = i; Sound.tap(); };
+      a.querySelectorAll('[data-st]').forEach(b => (b.onclick = () => { sel = i; if (Engine.setStance(u, +b.dataset.st)) Sound.tap(); }));
+      q('.ct').onclick = () => { u.ctrl = (u.ctrl + 1) % 3; u.tx = u.x; u.ty = u.y; Sound.tap(); };
+      q('.go').onclick = () => { sel = i; if (aim === u) { aim = null; Engine.rupture(s, u); } else if (Engine.canRupture(u)) { aim = u; slow = 4; Sound.tap(); } };
+      return { a, hp: q('.hp'), lk: q('.lk'), en: q('.en'), ct: q('.ct'), go: q('.go'), em: q('em'), st: a.querySelectorAll('[data-st]') };
+    });
+  }
+  const set = (el, p, v) => { if (el['_' + p] !== v) { el['_' + p] = v; if (p === 'w') el.style.transform = `scaleX(${v})`; else if (p === 'text') el.textContent = v; else el.className = v; } };
+  function hud() {
+    const h = $('hud'), us = h.querySelectorAll('u'), sp = h.querySelectorAll('span'), left = Math.max(0, Math.ceil(s.time - s.t));
+    s.gauge.forEach((v, i) => { set(us[i], 'w', v / Engine.GAUGE); set(sp[i], 'text', String(v)); });
+    set(h.querySelector('time'), 'text', `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`);
+    mine().forEach((u, i) => {
+      const e = H[i], can = Engine.canRupture(u);
+      set(e.hp, 'w', (u.hp / u.maxhp).toFixed(3)); set(e.lk, 'w', u.lock.toFixed(2)); set(e.en, 'w', (u.en / 100).toFixed(2)); set(e.ct, 'text', CTRL[u.ctrl]);
+      e.st.forEach((b, j) => set(b, 'cls', j === u.stance ? 'on' : ''));
+      set(e.a, 'cls', `r${u.m.r}${sel === i ? ' sel' : ''}${u.dead ? ' dead' : ''}`); if (e.go.disabled === can) e.go.disabled = !can;
+      set(e.go, 'cls', aim === u ? 'go confirm' : 'go'); set(e.go, 'text', aim === u ? 'Confirmer' : u.m.rupture);
+      const q = aim === u && Engine.estimate(s, u);
+      set(e.em, 'text', u.dead ? `Retour dans ${Math.ceil(u.dead)} s` : q ? `${q.dmg} dégâts · ${Math.round(q.acc * 100)} %${q.allies ? ` · ${q.allies} en appui` : ''}` : u.wind ? 'Rupture en cours' : can ? 'Prête' : u.lock < 1 ? 'Gardez la cible dans la zone' : 'Énergie insuffisante');
+    });
+  }
+  function pause() {
+    if (!s || paused || s.over !== null) return; paused = true; const d = $('dlg');
+    d.innerHTML = '<h2>Pause</h2><p>Glissez une carte pour déplacer l’unité, tournez sa poignée pour l’orienter.</p><div class="row"><button class="main" value="1">Reprendre</button><button value="2">Abandonner</button></div>';
+    d.onclose = null; const [a, b] = d.querySelectorAll('button'); const resume = () => { paused = false; prev = 0; };
+    a.onclick = () => d.close(); b.onclick = () => { d.onclose = null; d.close(); s.over = 1; paused = false; };
+    d.onclose = resume; d.showModal();
+  }
+  // --- Tactile : chaque doigt pilote une unité ---
+  const pt = e => { const b = cv.getBoundingClientRect(); return { x: (e.clientX - b.left - ox) / k, y: (e.clientY - b.top - oy) / k }; };
+  function down(e) {
+    if (!s || paused) return; const p = pt(e), rad = Math.max(40, 30 / k), us = mine().filter(u => !u.dead); let best = null;
+    for (const u of us) {
+      const h = handle(u), a = Math.hypot(p.x - h.x, p.y - h.y), b = Math.min(Math.hypot(p.x - u.tx, p.y - u.ty), Math.hypot(p.x - u.x, p.y - u.y));
+      if (u.ctrl === 0 && a < rad * .8 && (!best || a < best.d)) best = { u, d: a, mode: 'turn' };
+      if (b < rad && (!best || b < best.d)) best = { u, d: b, mode: 'move', dx: 0, dy: 0 };
+    }
+    if (!best) { const u = mine()[sel]; if (u.dead) return; best = { u, mode: 'move' }; }
+    if (best.u.ctrl === 2) best.u.ctrl = 1;
+    sel = best.u.i; touches.set(e.pointerId, best); cv.setPointerCapture(e.pointerId); move(e);
+  }
+  function move(e) {
+    const t = touches.get(e.pointerId); if (!t || !s) return; const p = pt(e), u = t.u; if (u.dead) { touches.delete(e.pointerId); return; }
+    if (t.mode === 'turn') u.ta = Math.atan2(p.y - u.ty, p.x - u.tx);
+    else { u.tx = Math.max(26, Math.min(Engine.W - 26, p.x)); u.ty = Math.max(26, Math.min(Engine.H - 26, p.y)); for (const o of s.obs) { const d = Math.hypot(u.tx - o.x, u.ty - o.y) || 1, m = o.r + 26; if (d < m) { u.tx = o.x + (u.tx - o.x) / d * m; u.ty = o.y + (u.ty - o.y) / d * m; } } }
+  }
+  const up = e => touches.delete(e.pointerId);
+  function fx() {
+    for (const f of s.fx) {
+      if (f.k === 'shot') { Sound.shot(); parts.push({ k: 'line', x: f.x, y: f.y, ex: f.ex, ey: f.ey, w: f.u.m.weapon, hit: f.hit, t: .16, d: .16 }); if (f.hit) parts.push({ k: 'num', x: f.ex, y: f.ey - 30, text: f.dmg, big: f.aff > 1, t: .7, d: .7 }); }
+      else if (f.k === 'wind') { Sound.wind(); note = { t: 1.4, text: f.u.m.rupture, team: f.u.team }; }
+      else if (f.k === 'rupture') { Sound.rupture(); shake = 9; parts.push({ k: 'beam', x: f.u.x, y: f.u.y, ex: f.e.x, ey: f.e.y, team: f.u.team, t: .5, d: .5 }, { k: 'num', x: f.e.x, y: f.e.y - 44, text: f.dmg || 'Manqué', big: 2, t: 1.2, d: 1.2 }); }
+      else if (f.k === 'evade') parts.push({ k: 'num', x: f.e.x, y: f.e.y - 40, text: 'Esquivé', big: 2, t: 1.2, d: 1.2 });
+      else if (f.k === 'boom') { Sound.boom(); shake = 12; parts.push({ k: 'ring', x: f.x, y: f.y, t: .7, d: .7 }); note = { t: 1.6, text: `${f.e.m.name} détruite · −${f.e.cost}`, team: f.u.team }; }
+      else if (f.k === 'level' && f.team === 0) note = { t: 1.4, text: `Cadence ${f.lvl} : énergie pour toute l’équipe`, team: 0 };
+    }
+    s.fx.length = 0;
+  }
+  function loop(now) {
+    if (!s) return; raf = requestAnimationFrame(loop); if (!prev) prev = now; const dt = Math.min(.1, (now - prev) / 1000); prev = now;
+    if (!paused) {
+      if (aim) { slow -= dt; if (slow <= 0 || !Engine.canRupture(aim)) aim = null; }
+      acc += dt * (aim ? .12 : 1); while (acc >= Engine.DT) { Engine.step(s); acc -= Engine.DT; }
+      fx(); parts = parts.filter(p => (p.t -= dt) > 0); shake = Math.max(0, shake - dt * 30); if (note && (note.t -= dt) <= 0) note = null;
+    }
+    draw(); hud();
+    if (s.over !== null && !paused) { const r = s; cancelAnimationFrame(raf); s = null; setTimeout(() => { $('battle').hidden = true; document.body.classList.remove('fighting'); done(r); }, 900); }
+  }
+  function zone(u, color, a) {
+    const r = Engine.reach(u); g.save(); g.translate(u.x, u.y); g.rotate(u.a); g.globalAlpha = a; g.fillStyle = color; g.beginPath();
+    if (u.w.shape === 'lane') g.rect(0, -u.w.width, r, u.w.width * 2); else { g.moveTo(0, 0); g.arc(0, 0, r, -u.w.half, u.w.half); g.closePath(); }
+    g.fill(); g.globalAlpha = Math.min(1, a * 3); g.strokeStyle = color; g.lineWidth = 1.5; g.stroke(); g.restore();
+  }
+  function draw() {
+    const d = cv._d, sol = s.map.terrain === 'sol'; g.setTransform(d, 0, 0, d, 0, 0); g.fillStyle = sol ? '#6d7f6c' : '#4f6a70'; g.fillRect(0, 0, cv.width, cv.height);
+    const q = calm.matches ? 0 : shake; g.translate(ox + (Math.random() - .5) * q, oy + (Math.random() - .5) * q); g.scale(k, k);
+    g.strokeStyle = sol ? '#7c8f79' : '#5e7b81'; g.lineWidth = 2; g.beginPath(); for (let i = -4; i < 12; i++) { g.moveTo(i * 150, 0); g.lineTo(i * 150 + 420, 640); } g.stroke(); g.strokeStyle = '#18211e55'; g.strokeRect(0, 0, 1200, 640);
+    g.strokeStyle = '#18211e88'; g.lineWidth = 3; g.beginPath(); s.obs.forEach((o, i) => { const n = s.obs[(i + 1) % s.obs.length]; g.moveTo(o.x, o.y); g.quadraticCurveTo((o.x + n.x) / 2, (o.y + n.y) / 2 + 26, n.x, n.y); }); g.stroke();
+    for (const o of s.obs) { g.fillStyle = '#2b3733'; g.beginPath(); g.arc(o.x, o.y, o.r, 0, 7); g.fill(); g.strokeStyle = '#a7b09a'; g.lineWidth = 4; g.beginPath(); g.arc(o.x, o.y, o.r * .7, 0, 7); g.moveTo(o.x - o.r * .45, o.y); g.lineTo(o.x + o.r * .45, o.y); g.moveTo(o.x, o.y - o.r * .45); g.lineTo(o.x, o.y + o.r * .45); g.stroke(); }
+    const live = s.units.filter(u => !u.dead);
+    for (const u of live) if (u.team === 0) zone(u, COL[0], u.i === sel ? .2 : .08); else if (u.target || u.wind) zone(u, COL[1], u.wind ? .32 : .1);
+    for (const u of live) if (u.team === 0) {
+      g.strokeStyle = COL[0]; g.lineWidth = 2; if (Math.hypot(u.tx - u.x, u.ty - u.y) > 12) { g.setLineDash([7, 7]); g.beginPath(); g.moveTo(u.x, u.y); g.lineTo(u.tx, u.ty); g.stroke(); g.setLineDash([]); }
+      g.save(); g.translate(u.tx, u.ty); g.rotate(u.ta); g.globalAlpha = u.i === sel ? 1 : .55; g.lineWidth = 3; g.strokeRect(-36, -28, 72, 56); g.restore();
+      if (u.ctrl === 0) { const h = handle(u); g.fillStyle = COL[0]; g.strokeStyle = Art.INK; g.beginPath(); g.arc(h.x, h.y, 13, 0, 7); g.fill(); g.stroke(); }
+    }
+    for (const u of live) {
+      g.save(); g.translate(u.x, u.y); g.rotate(u.a); Art.top(g, u, COL[u.team], Engine.R); g.restore();
+      g.fillStyle = Art.INK; g.fillRect(u.x - 28, u.y + 34, 56, 8); g.fillStyle = COL[u.team]; g.fillRect(u.x - 27, u.y + 35, 54 * u.hp / u.maxhp, 6);
+      g.fillStyle = '#f7f1e0'; g.font = '700 15px system-ui'; g.textAlign = 'center'; g.fillText(Engine.STANCES[u.stance], u.x, u.y + 58);
+      if (u.lock > .02 && u.lockOn && !u.lockOn.dead) { const e = u.lockOn, r = 34 + u.team * 7; g.strokeStyle = u.lock >= 1 ? '#fff' : COL[u.team]; g.lineWidth = 4; g.beginPath(); g.arc(e.x, e.y, r, -1.57, -1.57 + 6.283 * u.lock); g.stroke(); }
+      if (u.wind && u.windOn) { const e = u.windOn; g.strokeStyle = COL[u.team]; g.lineWidth = 3 + 9 * (1 - u.wind / Engine.WIND); g.setLineDash([16, 10]); g.beginPath(); g.moveTo(u.x, u.y); g.lineTo(e.x, e.y); g.stroke(); g.setLineDash([]); }
+    }
+    for (const p of parts) {
+      const a = p.t / p.d; g.globalAlpha = Math.min(1, a * 1.6);
+      if (p.k === 'line') { const c = 1 - a, off = p.hit ? 0 : 26, ex = p.ex + off, ey = p.ey - off; g.strokeStyle = p.w === 'torche' ? '#ffd27a' : '#fff6dc'; g.lineWidth = p.w === 'torche' ? 9 : p.w === 'mortier' ? 8 : 4; const f = t => { const x = p.x + (ex - p.x) * t, y = p.y + (ey - p.y) * t; return [x, p.w === 'mortier' ? y - Math.sin(t * 3.14) * 70 : y]; }; g.beginPath(); g.moveTo(...f(Math.max(0, c - .3))); g.lineTo(...f(Math.min(1, c + .1))); g.stroke(); }
+      else if (p.k === 'beam') { g.strokeStyle = '#fff6dc'; g.lineWidth = 34 * a; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.ex, p.ey); g.stroke(); g.strokeStyle = COL[p.team]; g.lineWidth = 14 * a; g.stroke(); }
+      else if (p.k === 'ring') { g.strokeStyle = '#fff6dc'; g.lineWidth = 16 * a; g.beginPath(); g.arc(p.x, p.y, 20 + 90 * (1 - a), 0, 7); g.stroke(); }
+      else { g.fillStyle = p.big ? '#fff' : '#f7e6bd'; g.strokeStyle = Art.INK; g.lineWidth = 4; g.font = `800 ${p.big === 2 ? 34 : p.big ? 23 : 17}px system-ui`; g.textAlign = 'center'; const y = p.y - 30 * (1 - a); g.strokeText(p.text, p.x, y); g.fillText(p.text, p.x, y); }
+      g.globalAlpha = 1;
+    }
+    if (note) { g.font = '800 26px system-ui'; g.textAlign = 'center'; const w = g.measureText(note.text).width + 44; g.fillStyle = Art.INK; g.fillRect(600 - w / 2, 14, w, 44); g.fillStyle = note.team === undefined ? '#f7f1e0' : note.team ? '#ee8fbd' : COL[0]; g.fillText(note.text, 600, 45); }
+  }
+  const f = $('field'); f.addEventListener('pointerdown', down); f.addEventListener('pointermove', move); f.addEventListener('pointerup', up); f.addEventListener('pointercancel', up);
+  addEventListener('resize', resize); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+  return { start, stop, get state() { return s; } };
+})();

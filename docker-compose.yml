@@ -1,0 +1,7 @@
+services:
+  rupture:
+    build: .
+    container_name: rupture
+    ports:
+      - "${RUPTURE_PORT:-8134}:80"
+    restart: unless-stopped

@@ -1,0 +1,50 @@
+# Ligne de Rupture
+
+Jeu de cartes et d'action en temps réel, 3 contre 3, pensé pour l'iPad. Jouable hors ligne, en solo contre une IA.
+Le principe s'inspire des bornes d'arcade où l'on glisse des cartes sur un écran ; l'univers, les noms, les machines,
+les dessins et les sons sont originaux.
+
+## Règles en bref
+
+- Une unité = une machine + un pilote + un équipement facultatif. Trois unités, 1 000 points au plus.
+- Glisser la carte déplace l'unité ; elle tire seule quand un ennemi est dans sa zone.
+- Assaut bat Tir, Tir bat Garde, Garde bat Assaut.
+- Garder la cible en zone remplit la visée. Visée pleine + énergie = Rupture, à confirmer après lecture des chiffres.
+- Une machine détruite retire son coût à la jauge de son camp (1 500), puis revient. Trois minutes au plus.
+- Trois pilotages par unité : manuel, visée auto, tout auto.
+
+## Cartes
+
+36 cartes, quatre raretés : Série 62 %, Renforcée 26 %, Prototype 9 %, Relique 3 %. Prototype ou mieux garanti en
+10 caisses, Relique en 50. La ferraille se gagne en jouant, aucun achat n'existe. Un doublon améliore la carte (niveau 5 max).
+
+## Lancer et tester
+
+HTML + JavaScript, sans dépendance ni build.
+
+```bash
+python3 -m http.server 8000
+node tests/test.js          # moteur, tirage, import, cache hors ligne
+node tests/ui.js [dossier]  # parcours réel dans Chromium, captures facultatives
+node tests/balance.js 2000  # IA contre IA, victoires par carte
+```
+
+| Fichier | Rôle |
+|---|---|
+| `data.js` | Cartes, armes, terrains, raretés |
+| `engine.js` | Combat à pas et graine fixes, IA |
+| `gacha.js` | Tirage, garanties, sauvegarde |
+| `battle.js` | Terrain, tactile, tableau de bord |
+| `app.js` | Écrans |
+| `art.js`, `sound.js` | Dessins et sons procéduraux |
+
+## Déploiement
+
+doco-cd déploie chaque commit de `main` (port 8134, `RUPTURE_PORT` pour en changer). Premier branchement
+(doco-cd, Caddy, Prometheus, homepage), à lancer une fois :
+
+```bash
+scp deploy/setup-dev-server.sh dev-server: && ssh -t dev-server sudo bash setup-dev-server.sh
+```
+
+En ajoutant un fichier au jeu, l'ajouter aussi à `FILES` dans `sw.js` et y augmenter le numéro de `CACHE`.

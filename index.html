@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ligne de Rupture</title>
+<meta name="theme-color" content="#202a26">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rupture">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header id="bar">
+  <button id="brand" data-go="home">Ligne de Rupture</button>
+  <nav aria-label="Menu principal">
+    <button data-go="deck">Hangar</button>
+    <button data-go="pull">Tirage</button>
+    <button data-go="cards">Collection</button>
+  </nav>
+  <span id="scrap" title="Ferraille : monnaie gagnée en combat"></span>
+</header>
+<main id="screen"></main>
+<section id="battle" hidden aria-label="Combat">
+  <div id="hud"></div>
+  <canvas id="field"></canvas>
+  <div id="units"></div>
+</section>
+<dialog id="dlg"></dialog>
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="gacha.js"></script>
+<script src="art.js"></script>
+<script src="sound.js"></script>
+<script src="battle.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

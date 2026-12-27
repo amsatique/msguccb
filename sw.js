@@ -1,0 +1,10 @@
+'use strict';
+// Réseau d'abord (mises à jour immédiates), cache hors ligne.
+const CACHE = 'rupture-1';
+const FILES = ['./', 'index.html', 'styles.css', 'data.js', 'engine.js', 'gacha.js', 'art.js', 'sound.js', 'battle.js', 'app.js', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-512.png'];
+self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k.startsWith('rupture-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  e.respondWith(fetch(e.request).then(r => { if (!r.ok) throw new Error(r.status); const c = r.clone(); e.waitUntil(caches.open(CACHE).then(h => h.put(e.request, c))); return r; }).catch(async () => (await caches.match(e.request, { ignoreSearch: true })) || Response.error()));
+});
