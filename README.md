@@ -35,6 +35,7 @@ node tests/ui.js [dossier]  # parcours réel dans Chromium, captures facultative
 node tests/ui.js [dossier] 3d  # vue 3D : fiches, combat, Rupture
 node tests/ui.js [dossier] lieux   # les 4 terrains et les portraits
 node tests/ui.js [dossier] caisse  # l'ouverture de caisse
+node tests/ui.js [dossier] mesure  # coût du rendu 3D : appels de dessin, tampons créés
 node tests/campaign.js      # difficulté de chaque mission, IA contre IA
 node tests/balance.js 2000  # IA contre IA, victoires par carte
 ```

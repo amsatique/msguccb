@@ -22,7 +22,15 @@ class Kit {
     return this;
   }
   tube(r, len, x, y, z, color, o = {}) { return this.add(r * 2, len, r * 2, x, y, z, color, { ...o, ch: r * .58, rz: (o.rz ?? -Math.PI / 2) }); }
-  build(shadow = true) {
+  // 'unit' : contour et volume dans un seul dessin (contour = coque retournée), sans ombre propre.
+  build(mode = 'unit') {
+    if (mode === 'unit') {
+      const g = new T.Group(), n = this.p.length / 3, pos = this.p.slice(), col = this.c.slice(), k = new T.Color('#090c0b');
+      for (let i = 0; i < this.o.length; i += 9) { const o = this.o; pos.push(o[i], o[i + 1], o[i + 2], o[i + 6], o[i + 7], o[i + 8], o[i + 3], o[i + 4], o[i + 5]); for (let j = 0; j < 3; j++) col.push(k.r, k.g, k.b); }
+      for (const [p, c, mat] of [[pos, col, toon], [this.lp, this.lc, glow]]) if (p.length) { const b = new T.BufferGeometry(); b.setAttribute('position', new T.Float32BufferAttribute(p, 3)); b.setAttribute('color', new T.Float32BufferAttribute(c, 3)); b.computeVertexNormals(); const m = new T.Mesh(b, mat); if (mat === toon) m.userData.solid = n; g.add(m); }
+      return g;
+    }
+    const shadow = mode === 'decor';
     const g = new T.Group(), mk = (p, c, mat, sh) => { if (!p.length) return; const b = new T.BufferGeometry(); b.setAttribute('position', new T.Float32BufferAttribute(p, 3)); if (c) b.setAttribute('color', new T.Float32BufferAttribute(c, 3)); b.computeVertexNormals(); const m = new T.Mesh(b, mat); m.castShadow = sh; m.receiveShadow = sh; g.add(m); };
     mk(this.p, this.c, toon, shadow); mk(this.o, null, line, false); mk(this.lp, this.lc, glow, false); return g;
   }
@@ -131,7 +139,16 @@ function pose(v, t, walk, recoil, wind) {
 }
 // Encombrement réel, pour cadrer les machines plus grandes que les autres
 const extent = v => { v.root.updateMatrixWorld(true); const b = new T.Box3().setFromObject(v.root); return { top: b.max.y, wide: Math.max(-b.min.x, b.max.x, -b.min.z, b.max.z) }; };
-const drop = o => o.traverse(q => { if (q.geometry) q.geometry.dispose(); if (q.material && q.material.userData.own) { q.material.map?.dispose(); q.material.dispose(); } });
+// Ombre portée : une seule forme simplifiée par machine au lieu de toutes ses pièces
+const ghost = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+function caster(v) {
+  v.root.updateMatrixWorld(true); const inv = v.root.matrixWorld.clone().invert(), out = [], q = V(), M = new T.Matrix4();
+  v.root.traverse(o => { if (!o.userData.solid) return; const p = o.geometry.attributes.position; M.multiplyMatrices(inv, o.matrixWorld); for (let i = 0; i < o.userData.solid; i++) { q.fromBufferAttribute(p, i).applyMatrix4(M); out.push(q.x, q.y, q.z); } });
+  const b = new T.BufferGeometry(); b.setAttribute('position', new T.Float32BufferAttribute(out, 3)); const m = new T.Mesh(b, ghost); m.castShadow = true; v.root.add(m);
+}
+// Formes partagées par tous les tirs : rien à créer ni à envoyer à la carte graphique en plein combat
+const ROD = new T.CylinderGeometry(1, 1, 1, 8), ORB = new T.IcosahedronGeometry(1, 2); ROD.userData.keep = ORB.userData.keep = true;
+const drop = o => o.traverse(q => { if (q.geometry && !q.geometry.userData.keep) q.geometry.dispose(); if (q.material && q.material.userData.own) { q.material.map?.dispose(); q.material.dispose(); } });
 const own = m => { m.userData.own = true; return m; };
 // --- Lieux : ciel, lumière, sol, obstacles et décor propres à chaque terrain ---
 const THEME = {
@@ -199,8 +216,8 @@ function decor(s, kind, q) {
   const g = new T.Group(), k = new Kit(1.6); let r = 7; const R = () => (r = (r * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 5; i++) R();
   s.obs.forEach(o => OBST[kind](k, o)); SCENE[kind](k, R);
   for (const [x, z, w, d] of [[600, -4, 1212, 5], [600, 644, 1212, 5], [-4, 320, 5, 648], [1204, 320, 5, 648]]) k.add(w, 3, d, x, 1.5, z, CREAM, { thin: 1 });
-  g.add(k.build());
-  if (q.area) { const [w, h, x, z] = q.area, e = new Kit(1.6).add(w + 8, 44, h + 8, x, -23, z, STEEL).build(); g.add(e); }
+  g.add(k.build('decor'));
+  if (q.area) { const [w, h, x, z] = q.area, e = new Kit(1.6).add(w + 8, 44, h + 8, x, -23, z, STEEL).build('decor'); g.add(e); }
   if (q.under) { const w = new T.Mesh(new T.PlaneGeometry(6000, 5000), own(new T.MeshToonMaterial({ color: q.under, gradientMap: ramp }))); w.rotation.x = -Math.PI / 2; w.position.set(600, -30, 0); g.add(w); const f = new Kit(0); for (let i = 0; i < 70; i++) f.add(30 + R() * 90, 1, 3, -500 + R() * 2200, -29, -720 + R() * 620, '#8cc0b6', { thin: 1 }); g.add(f.build(false)); }
   if (kind === 'anneau') { const p = []; for (let i = 0; i < 700; i++) { const a = R() * 6.283, h = -.75 + R() * 1.5, d = Math.sqrt(1 - h * h); p.push(600 + Math.cos(a) * d * 5200, h * 5200, 320 + Math.sin(a) * d * 5200); } const b = new T.BufferGeometry(); b.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.add(new T.Points(b, own(new T.PointsMaterial({ color: '#fff', size: 2.4, sizeAttenuation: false, fog: false })))); }
   if (q.planet) { const m = new T.Mesh(new T.SphereGeometry(900, 40, 24), own(new T.MeshBasicMaterial({ color: q.planet[0], fog: false }))); m.position.set(1500, 500, -4200); g.add(m); if (q.planet[1]) { const o = new T.Mesh(new T.RingGeometry(1150, 1700, 72), own(new T.MeshBasicMaterial({ color: '#efdcb8', side: T.DoubleSide, transparent: true, opacity: .75, fog: false }))); o.position.copy(m.position); o.rotation.set(1.25, .35, 0); g.add(o); } }
@@ -213,7 +230,7 @@ const View3D = {
   start(cv, s, E) {
     this.stop();
     try { this.r ??= new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); } catch { this.ok = false; return false; }
-    this.E = E; this.s = s; this.cv = cv; this.r.shadowMap.enabled = true; this.r.shadowMap.type = T.PCFShadowMap; this.t = 0; this.cine = null; this.load = []; this.tick = 0; this.r.shadowMap.autoUpdate = true; this.pr = Math.min(1.5, devicePixelRatio || 1);
+    this.E = E; this.s = s; this.cv = cv; this.r.shadowMap.enabled = true; this.r.shadowMap.type = T.PCFShadowMap; this.t = 0; this.cine = null; this.load = []; this.tick = 0; this.r.shadowMap.autoUpdate = !this.lite; this.pr = this.best || Math.min(1.5, devicePixelRatio || 1);
     const kind = s.map.theme, q = THEME[kind], sc = this.sc = new T.Scene(); sc.background = new T.Color(q.sky); sc.fog = new T.Fog(q.sky, 1700, 3600); this.sun = lights(sc, q); sc.add(ground(kind, q), decor(s, kind, q));
     this.cam = new T.PerspectiveCamera(30, 1, 20, 9000); this.home = V(); this.look = V(600, 0, 320); this.fx = []; this.u = new Map();
     for (const u of s.units) {
@@ -222,7 +239,7 @@ const View3D = {
       v.zone = new T.Mesh(new T.ShapeGeometry(sh, 28), flat(TEAM[u.team], .15)); v.zone.rotation.x = Math.PI / 2; v.pivot = new T.Group(); v.pivot.add(v.zone); v.pivot.position.y = 1.5 + u.i * .3 + u.team; sc.add(v.pivot, v.root);
       v.ring = new T.Mesh(new T.RingGeometry(27, 32, 32), flat(TEAM[u.team], .95)); v.ring.rotation.x = -Math.PI / 2; v.ring.position.y = 4; sc.add(v.ring);
       if (!u.team) { v.mark = new T.Group(); const f = flat(TEAM[0], .9); for (const [x, z, w, d] of [[0, -28, 76, 4], [0, 28, 76, 4], [-36, 0, 4, 56], [36, 0, 4, 56]]) { const q = new T.Mesh(new T.PlaneGeometry(w, d), f); q.rotation.x = -Math.PI / 2; q.position.set(x, 5, z); v.mark.add(q); } v.knob = new T.Mesh(new T.CylinderGeometry(15, 15, 7, 20), own(new T.MeshToonMaterial({ color: TEAM[0], gradientMap: ramp }))); sc.add(v.mark, v.knob); }
-      this.u.set(u, v);
+      if (!u.boss) pose(v, 0, 0, 0, 0); caster(v); this.u.set(u, v);
     }
     this.bits = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), own(new T.MeshBasicMaterial()), 160); this.bits.frustumCulled = false; this.bit = [...Array(160)].map(() => ({ t: 0, p: V(), v: V(), s: 1, d: 1 })); this.bi = 0; for (let i = 0; i < 160; i++) this.bits.setColorAt(i, new T.Color('#fff')); sc.add(this.bits);
     return true;
@@ -244,8 +261,8 @@ const View3D = {
   pick(px, py) { const r = new T.Raycaster(); r.setFromCamera(new T.Vector2(px / this.w * 2 - 1, 1 - py / this.h * 2), this.cam); const o = V(); return r.ray.intersectPlane(new T.Plane(V(0, 1, 0), 0), o) ? { x: o.x, y: o.z } : { x: 600, y: 320 }; },
   spark(x, y, z, n, sp, c, size = 4) { for (let i = 0; i < n; i++) { const k = this.bi = (this.bi + 1) % 160, b = this.bit[k]; b.p.set(x, y, z); b.v.set((Math.random() - .5) * sp, Math.random() * sp * .8, (Math.random() - .5) * sp); b.t = b.d = .35 + Math.random() * .5; b.s = size * (.5 + Math.random()); this.bits.setColorAt(k, new T.Color(c)); } this.bits.instanceColor.needsUpdate = true; },
   muzzle(u) { const v = this.u.get(u); v.root.updateMatrixWorld(true); return v.gm.localToWorld(V(v.tip, u.m.weapon === 'mortier' ? 12 : 0, 0)); },
-  bolt(a, b, w, c, d) { const m = new T.Mesh(new T.CylinderGeometry(w, w, 1, 8), flat(c, 1)); this.sc.add(m); this.fx.push({ k: 'bolt', m, a, b, t: d, d, w }); return this.fx.at(-1); },
-  ball(p, r, c, d) { const m = new T.Mesh(new T.IcosahedronGeometry(1, 2), flat(c, .95)); m.position.copy(p); this.sc.add(m); this.fx.push({ k: 'ball', m, r, t: d, d }); },
+  bolt(a, b, w, c, d) { const m = new T.Mesh(ROD, flat(c, 1)); this.sc.add(m); this.fx.push({ k: 'bolt', m, a, b, t: d, d, w }); return this.fx.at(-1); },
+  ball(p, r, c, d) { const m = new T.Mesh(ORB, flat(c, .95)); m.position.copy(p); this.sc.add(m); this.fx.push({ k: 'ball', m, r, t: d, d }); },
   event(f) {
     if (!this.sc) return; const hit = e => V(e.x, 34, e.y);
     if (f.k === 'shot') { const v = this.u.get(f.u), a = this.muzzle(f.u), b = hit({ x: f.ex + (f.hit ? 0 : 34), y: f.ey + (f.hit ? 0 : 26) }), w = f.u.m.weapon; v.recoil = 1; this.ball(a, 6, '#ffe9a6', .09); if (w === 'torche') { const d = b.clone().sub(a); for (let i = 0; i < 5; i++) { const p = a.clone().addScaledVector(d, .15 + i * .18); this.spark(p.x, p.y, p.z, 1, 30, i % 2 ? '#ffb14a' : '#ffe9a6', 12); } } else Object.assign(this.bolt(a, b, w === 'rivet' ? 1.6 : w === 'harpon' ? 2.4 : 6, w === 'mortier' ? '#ffb14a' : '#fff6dc', w === 'mortier' ? .4 : .16), { arc: w === 'mortier' ? 120 : 0 }); if (f.hit) this.spark(b.x, b.y, b.z, 3, 130, '#ffd27a', 4); }
@@ -254,14 +271,21 @@ const View3D = {
     else if (f.k === 'strike') { const b = hit(f.e); this.bolt(V(b.x - 60, 500, b.z - 90), b, 7, '#fff3cf', .3).full = true; this.ball(b, 46, '#ffb14a', .4); }
     else if (f.k === 'spawn') this.ball(V(f.u.x, 30, f.u.y), 50, '#fff6dc', .4);
   },
-  focus(u, e) { this.cine = { u, e, t: 0, d: 1.7 }; },
+  // Point de vue rapproché : le premier d'où aucun obstacle ne cache la machine, sinon en hauteur
+  clear(p, u) { return this.s.obs.every(o => { const dx = u.x - p.x, dz = u.y - p.z, k = clamp(((o.x - p.x) * dx + (o.y - p.z) * dz) / (dx * dx + dz * dz), 0, 1); return Math.hypot(p.x + dx * k - o.x, p.z + dz * k - o.y) > o.r + 14 || (k > .8 && Math.hypot(p.x - o.x, p.z - o.y) > o.r + 60); }); },
+  spot(u, e) {
+    const h = clamp(this.u.get(u).top / 88, 1, 1.9), a = Math.atan2(e.y - u.y, e.x - u.x), s = u.y > 320 ? -1 : 1, at = (f, d, y) => V(u.x + (Math.cos(a) * f - Math.sin(a) * d) * h, y * h, u.y + (Math.sin(a) * f + Math.cos(a) * d) * h);
+    for (const [f, d] of [[95, 105], [95, -105], [135, 45], [135, -45], [20, 140], [20, -140], [-70, 125], [-70, -125]]) { const p = at(f, d * s, 30); if (this.clear(p, u)) return p; }
+    return at(70, 80 * s, 165);
+  },
+  focus(u, e) { this.cine = { u, e, t: 0, d: 1.7, p: this.spot(u, e) }; },
   render(sel, dt, shake, live) {
     const s = this.s, c = this.cam; this.t += dt;
     // Sous 54 images/s de moyenne sur 45 images : définition réduite, puis ombres
     // actualisées une image sur trois (les couper forcerait une recompilation, donc un à-coup).
     // Fait avant le dessin, car changer la taille efface l'image.
     if (dt) this.load.push(dt);
-    if (this.load.length >= 45) { const m = this.load.reduce((a, b) => a + b, 0) / this.load.length; this.load = []; if (m > 1 / 54) { if (this.pr > 1) { this.pr = Math.max(1, this.pr - .25); this.r.setPixelRatio(this.pr); this.r.setSize(this.w, this.h, false); } else this.r.shadowMap.autoUpdate = false; } }
+    if (this.load.length >= 45) { const m = this.load.reduce((a, b) => a + b, 0) / this.load.length; this.load = []; if (m > 1 / 54) { if (this.pr > 1) { this.best = this.pr = Math.max(1, this.pr - .25); this.r.setPixelRatio(this.pr); this.r.setSize(this.w, this.h, false); } else { this.lite = true; this.r.shadowMap.autoUpdate = false; } } }
     if (!this.r.shadowMap.autoUpdate && ++this.tick % 3 === 0) this.r.shadowMap.needsUpdate = true;
     for (const [u, v] of this.u) {
       const on = !u.dead; v.root.visible = v.ring.visible = v.pivot.visible = on; if (v.mark) { v.mark.visible = on; v.knob.visible = on && u.ctrl === 0; } if (!on) { v.px = u.x; v.py = u.y; continue; }
@@ -272,12 +296,12 @@ const View3D = {
       if (v.smoke && live && dt && Math.random() < dt * 9) { const p = v.body.localToWorld(v.smoke.clone()); this.spark(p.x, p.y, p.z, 1, 40, Math.random() < .35 ? '#ff9a3c' : '#59635f', 7); }
       if (u.wind && live) { const p = this.muzzle(u); this.spark(p.x, p.y, p.z, 1, 60, TEAM[u.team], 5); }
     }
-    const up = V(0, 1, 0), M = new T.Matrix4(), Q = new T.Quaternion();
-    this.fx = this.fx.filter(f => { f.t -= dt; if (f.t <= 0) { this.sc.remove(f.m); drop(f.m); return false; } const q = 1 - f.t / f.d; if (f.k === 'ball') { f.m.scale.setScalar(f.r * (.25 + .75 * Math.sqrt(q))); f.m.material.opacity = 1 - q * q; } else { const at = t => f.a.clone().lerp(f.b, t).add(V(0, Math.sin(t * Math.PI) * (f.arc || 0), 0)), a = f.full ? f.a : at(Math.max(0, q - .25)), b = f.full ? f.b : at(Math.min(1, q + .1)), d = b.clone().sub(a), w = f.full ? 1 - q : 1; f.m.position.copy(a).addScaledVector(d, .5); f.m.quaternion.setFromUnitVectors(up, d.clone().normalize()); f.m.scale.set(w, d.length(), w); } return true; });
-    this.bit.forEach((b, i) => { if (b.t > 0) { b.t -= dt; b.v.y -= 420 * dt; b.p.addScaledVector(b.v, dt); if (b.p.y < 2) { b.p.y = 2; b.v.multiplyScalar(.5); b.v.y *= -.4; } } const z = b.t > 0 ? b.s * b.t / b.d : 0; M.compose(b.p, Q, V(z, z, z)); this.bits.setMatrixAt(i, M); }); this.bits.instanceMatrix.needsUpdate = true;
+    const up = V(0, 1, 0), M = this.M ??= new T.Matrix4(), Q = this.Q ??= new T.Quaternion(), Z = this.Z ??= V(); let alive = false;
+    this.fx = this.fx.filter(f => { f.t -= dt; if (f.t <= 0) { this.sc.remove(f.m); drop(f.m); return false; } const q = 1 - f.t / f.d; if (f.k === 'ball') { f.m.scale.setScalar(f.r * (.25 + .75 * Math.sqrt(q))); f.m.material.opacity = 1 - q * q; } else { const at = t => f.a.clone().lerp(f.b, t).add(V(0, Math.sin(t * Math.PI) * (f.arc || 0), 0)), a = f.full ? f.a : at(Math.max(0, q - .25)), b = f.full ? f.b : at(Math.min(1, q + .1)), d = b.clone().sub(a), w = f.w * (f.full ? 1 - q : 1); f.m.position.copy(a).addScaledVector(d, .5); f.m.quaternion.setFromUnitVectors(up, d.clone().normalize()); f.m.scale.set(w, d.length(), w); } return true; });
+    this.bit.forEach((b, i) => { if (b.t > 0) { alive = true; b.t -= dt; b.v.y -= 420 * dt; b.p.addScaledVector(b.v, dt); if (b.p.y < 2) { b.p.y = 2; b.v.multiplyScalar(.5); b.v.y *= -.4; } } const z = b.t > 0 ? b.s * b.t / b.d : 0; M.compose(b.p, Q, Z.setScalar(z)); this.bits.setMatrixAt(i, M); }); this.bits.visible = alive; if (alive) this.bits.instanceMatrix.needsUpdate = true;
     // Caméra : plan large, ou rapprochée au départ d'une Rupture
     const pos = this.home.clone(), look = this.look.clone(); let fov = 30;
-    if (this.cine) { const q = this.cine; q.t += dt; if (q.t >= q.d || q.u.dead) this.cine = null; else { const e = clamp(Math.min(q.t / .4, (q.d - q.t) / .35), 0, 1), k = e * e * (3 - 2 * e), a = Math.atan2(q.e.y - q.u.y, q.e.x - q.u.x), side = q.u.y > 320 ? -1 : 1, h = clamp(this.u.get(q.u).top / 88, 1, 1.9); pos.lerp(V(q.u.x + Math.cos(a) * 95 * h - Math.sin(a) * 105 * h * side, 30 * h, q.u.y + Math.sin(a) * 95 * h + Math.cos(a) * 105 * h * side), k); look.lerp(V(q.u.x, 46 * h, q.u.y), k); fov = 30 + 12 * k; } }
+    if (this.cine) { const q = this.cine; q.t += dt; if (q.t >= q.d || q.u.dead) this.cine = null; else { const e = clamp(Math.min(q.t / .4, (q.d - q.t) / .35), 0, 1), k = e * e * (3 - 2 * e), h = clamp(this.u.get(q.u).top / 88, 1, 1.9); pos.lerp(q.p, k); look.lerp(V(q.u.x, 46 * h, q.u.y), k); fov = 30 + 12 * k; } }
     if (this.cine) for (const [u, v] of this.u) if (u !== this.cine.u && !u.dead) { const dx = this.cine.u.x - pos.x, dz = this.cine.u.y - pos.z, k = clamp(((u.x - pos.x) * dx + (u.y - pos.z) * dz) / (dx * dx + dz * dz), 0, 1); if (k < .97 && Math.hypot(pos.x + dx * k - u.x, pos.z + dz * k - u.y) < 62) v.root.visible = false; }
     if (shake) pos.add(V((Math.random() - .5) * shake * 1.5, (Math.random() - .5) * shake * 1.5, 0)); c.position.copy(pos); if (c.fov !== fov) { c.fov = fov; c.updateProjectionMatrix(); } c.lookAt(look); c.updateMatrixWorld(); this.r.render(this.sc, c);
   },
