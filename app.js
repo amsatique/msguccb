@@ -1,28 +1,34 @@
 'use strict';
 (() => {
-  const $ = q => document.querySelector(q), KEY = 'ligne-de-rupture', scr = $('#screen'), dlg = $('#dlg'), TYPES = ['machine', 'pilote', 'equipement'], LABEL = { machine: 'Machine', pilote: 'Pilote', equipement: 'Équipement' };
+  const $ = q => document.querySelector(q), KEY = 'ligne-de-rupture', scr = $('#screen'), dlg = $('#dlg'), TYPES = ['machine', 'pilote', 'equipement'], LABEL = { machine: 'Machine', pilote: 'Pilote', equipement: 'Équipement', appui: 'Appui' }, ALL = [...TYPES, 'appui'];
+  const count = n => (n ? [1, 2, 4].filter(b => n & b).length : 0), stars = n => `<span class="stars" aria-label="${count(n)} étoiles sur 3">${[1, 2, 4].map(b => `<svg viewBox="0 0 20 20" class="${n & b ? 'got' : ''}"><path d="M10 1l2.7 6 6.3.7-4.7 4.3 1.3 6.300L10 15l-5.6 3.3 1.3-6.300L1 7.7 7.3 7z"/></svg>`).join('')}</span>`;
   const rand = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
   let save; try { save = Gacha.sanitize(JSON.parse(localStorage.getItem(KEY))); } catch { /* sauvegarde illisible */ } save ??= Gacha.fresh();
   const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { toast('Sauvegarde impossible sur cet appareil.'); } $('#scrap').textContent = `${save.scrap} ferraille`; Sound.mute(save.mute); };
   function toast(t) { const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 2600); }
   const pct = v => '+' + Math.round(v * 100) + ' %';
-  const line = c => c.type === 'machine' ? `${WEAPONS[c.weapon].name} · ${TERRAINS[c.terrain]}` : c.type === 'pilote' ? `${WEAPONS[c.fav].name} · ${SKILLS[c.skill]} ${pct(c.val)}` : `${MODS[c.mod]} ${pct(c.val)}`;
-  const face = (c, lv, tag = 'button', extra = '') => `<${tag} class="card r${c.r}${lv ? '' : ' missing'}" data-id="${c.id}" ${extra}><span class="art">${Art.card(c)}</span><b>${c.name}</b><small>${lv ? line(c) : 'À découvrir'}</small><span class="foot"><i>${RARITIES[c.r].name}</i><i>${lv ? 'Niv. ' + lv : ''}</i><strong>${c.cost}</strong></span></${tag}>`;
+  const line = c => c.type === 'machine' ? `${WEAPONS[c.weapon].name} · ${TERRAINS[c.terrain]}` : c.type === 'pilote' ? `${WEAPONS[c.fav].name} · ${SKILLS[c.skill]} ${pct(c.val)}` : c.type === 'appui' ? c.desc : `${MODS[c.mod]} ${pct(c.val)}`;
+  const face = (c, lv, tag = 'button', extra = '') => `<${tag} class="card r${c.r}${lv ? '' : ' missing'}" data-id="${c.id}" ${extra}><span class="art">${Art.card(c)}</span><b>${c.name}</b><small>${lv ? line(c) : 'À découvrir'}</small><span class="foot"><i>${RARITIES[c.r].name}</i><i>${lv ? 'Niv. ' + lv : ''}</i><strong>${c.cost ?? ''}</strong></span></${tag}>`;
   function open(html) { dlg.onclose = null; dlg.innerHTML = html; dlg.querySelectorAll('[data-close]').forEach(b => (b.onclick = () => dlg.close())); if (!dlg.open) dlg.showModal(); dlg.scrollTop = 0; }
   function detail(c) {
     const lv = save.owned[c.id] || 0, row = (a, b) => `<dt>${a}</dt><dd>${b}</dd>`;
     const st = c.type === 'machine' ? row('Coque', Math.round(c.hp * 1.9)) + row('Vitesse', c.speed) + row('Rotation', c.turn) + row('Puissance', c.power.toFixed(2)) + row('Arme', `${WEAPONS[c.weapon].name}, portée ${WEAPONS[c.weapon].range}${WEAPONS[c.weapon].arc ? ', passe les obstacles' : ''}`) + row('Terrain', TERRAINS[c.terrain]) + row('Rupture', `${c.rupture}, ${c.burst} dégâts, ${c.energy} énergie`)
-      : c.type === 'pilote' ? row('Précision', pct(c.aim)) + row('Esquive', pct(c.dodge)) + row('Arme favorite', WEAPONS[c.fav].name + ' (+12 % de dégâts)') + row(SKILLS[c.skill], pct(c.val)) : row(MODS[c.mod], pct(c.val));
-    open(`<div class="detail">${face(c, lv, 'div')}<div><h2>${c.name}</h2><p>${c.text}</p><dl>${row('Coût', c.cost)}${st}</dl><p class="dim">${lv ? `Niveau ${lv} sur ${MAX_LEVEL}. Chaque doublon ajoute 3 %.` : 'Carte pas encore obtenue.'}</p><button class="main" data-close>Fermer</button></div></div>`);
+      : c.type === 'pilote' ? row('Précision', pct(c.aim)) + row('Esquive', pct(c.dodge)) + row('Arme favorite', WEAPONS[c.fav].name + ' (+12 % de dégâts)') + row(SKILLS[c.skill], pct(c.val)) : c.type === 'appui' ? row('Effet', c.desc) + row('Valeur', { heal: '28 % de la coque', energy: '30 énergie', slow: '−45 % de vitesse', shield: '−35 % de dégâts', strike: '190 dégâts' }[c.effect] || 'Immédiat') + (c.dur ? row('Durée', c.dur + ' s') : '') + row('Disponible', `Cadence ${c.need}, une fois par combat`) : row(MODS[c.mod], pct(c.val));
+    open(`<div class="detail">${face(c, lv, 'div')}<div><h2>${c.name}</h2><p>${c.text}</p><dl>${c.cost ? row('Coût', c.cost) : ''}${st}</dl><p class="dim">${lv ? `Niveau ${lv} sur ${MAX_LEVEL}. Chaque doublon ajoute 3 %.` : 'Carte pas encore obtenue.'}</p><button class="main" data-close>Fermer</button></div></div>`);
   }
   const SCREENS = {
+    camp() {
+      const open9 = i => i === 0 || (save.stars[i - 1] & 1);
+      scr.innerHTML = `<div class="head"><h1>Campagne</h1><span class="dim">${save.stars.reduce((n, s) => n + count(s), 0)} étoiles sur 30</span></div><ol class="missions">${MISSIONS.map((m, i) => `<li><button data-m="${i}" ${open9(i) ? '' : 'disabled'}><b>${i + 1}</b><span><strong>${m.name}</strong><small>${open9(i) ? GOALS[m.goal] : 'Réussissez la mission précédente'}</small></span>${stars(save.stars[i] || 0)}</button></li>`).join('')}</ol>`;
+      $('.missions').onclick = e => { const b = e.target.closest('[data-m]'); if (b && !b.disabled) brief(+b.dataset.m); };
+    },
     home() {
       const err = Engine.deckError(save.deck);
       scr.innerHTML = `<section class="home"><div class="lead"><h1>Trois machines.<br>Un câble à tenir.</h1><p>Glissez vos cartes sur le terrain, gardez l’ennemi dans votre zone de tir, puis déclenchez la Rupture.</p>
-        <div class="row"><button class="main big" id="go">Partir en sortie</button><button id="how">Comment jouer</button></div><p class="dim">Grade ${save.rank} sur 10 · ${save.wins} victoire${save.wins > 1 ? 's' : ''} en ${save.games} sortie${save.games > 1 ? 's' : ''}</p>${err ? `<p class="err">${err}</p>` : ''}</div>
+        <div class="row"><button class="main big" id="go">Partir en sortie</button><button class="big" id="camp">Campagne</button><button id="how">Comment jouer</button></div><p class="dim">Grade ${save.rank} sur 10 · ${save.wins} victoire${save.wins > 1 ? 's' : ''} en ${save.games} sortie${save.games > 1 ? 's' : ''}</p>${err ? `<p class="err">${err}</p>` : ''}</div>
         <div class="trio">${save.deck.map(s => (s[0] ? face(BY_ID[s[0]], save.owned[s[0]], 'button') : '')).join('')}</div></section>
         <footer><button id="mute">${save.mute ? 'Activer le son' : 'Couper le son'}</button><button id="exp">Exporter la sauvegarde</button><button id="imp">Importer</button><input id="file" type="file" accept=".json,application/json" hidden></footer>`;
-      $('#go').onclick = () => (err ? go('deck') : save.help ? sortie() : help(sortie)); $('#how').onclick = () => help();
+      $('#go').onclick = () => (err ? go('deck') : save.help ? sortie() : help(sortie)); $('#how').onclick = () => help(); $('#camp').onclick = () => go('camp');
       $('.trio').onclick = e => e.target.closest('.card') && go('deck');
       $('#mute').onclick = () => { save.mute = !save.mute; store(); go('home'); };
       $('#exp').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(save)], { type: 'application/json' })); a.download = 'ligne-de-rupture.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
@@ -32,8 +38,8 @@
     deck() {
       const cost = Engine.deckCost(save.deck), err = Engine.deckError(save.deck);
       scr.innerHTML = `<div class="head"><h1>Hangar</h1><div class="cost ${cost > COST_LIMIT ? 'over' : ''}"><b>${cost}</b> / ${COST_LIMIT}<i><u style="transform:scaleX(${Math.min(1, cost / COST_LIMIT)})"></u></i></div></div>${err ? `<p class="err">${err}</p>` : ''}
-        <div class="slots">${save.deck.map((s, i) => `<section><h2>Unité ${i + 1}<span>${Engine.slotCost(s)}</span></h2>${TYPES.map((t, j) => s[j] ? face(BY_ID[s[j]], save.owned[s[j]], 'button', `data-s="${i}" data-t="${j}"`) : `<button class="card empty" data-s="${i}" data-t="${j}">Ajouter : ${LABEL[t].toLowerCase()}</button>`).join('')}</section>`).join('')}</div>`;
-      scr.querySelector('.slots').onclick = e => { const b = e.target.closest('[data-s]'); if (b) choose(+b.dataset.s, +b.dataset.t); };
+        <div class="slots">${save.deck.map((s, i) => `<section><h2>Unité ${i + 1}<span>${Engine.slotCost(s)}</span></h2>${TYPES.map((t, j) => s[j] ? face(BY_ID[s[j]], save.owned[s[j]], 'button', `data-s="${i}" data-t="${j}"`) : `<button class="card empty" data-s="${i}" data-t="${j}">Ajouter : ${LABEL[t].toLowerCase()}</button>`).join('')}</section>`).join('')}</div><h2 class="sub">Appuis <small class="dim">un appel chacun par combat, sans coût</small></h2><div class="slots sups">${save.support.map((id, i) => id ? face(BY_ID[id], save.owned[id], 'button', `data-a="${i}"`) : `<button class="card empty" data-a="${i}">Ajouter : appui</button>`).join('')}</div>`;
+      scr.onclick = e => { const b = e.target.closest('[data-s]'), a = e.target.closest('[data-a]'); if (b) choose(+b.dataset.s, +b.dataset.t); else if (a) chooseSup(+a.dataset.a); };
     },
     pull() {
       scr.innerHTML = `<div class="head"><h1>Tirage</h1></div><section class="pull"><div class="crate" aria-hidden="true"><i></i><i></i><i></i></div><div><p>Chaque caisse contient une carte. La ferraille se gagne en combat ; il n’y a rien à acheter.</p>
@@ -44,7 +50,7 @@
     },
     cards(type = 'machine') {
       const l = CARDS.filter(c => c.type === type), n = CARDS.filter(c => save.owned[c.id]).length;
-      scr.innerHTML = `<div class="head"><h1>Collection</h1><span class="dim">${n} cartes sur ${CARDS.length}</span></div><div class="tabs">${TYPES.map(t => `<button data-ty="${t}" aria-pressed="${t === type}">${LABEL[t]}s</button>`).join('')}</div><div class="grid">${l.map(c => face(c, save.owned[c.id])).join('')}</div>`;
+      scr.innerHTML = `<div class="head"><h1>Collection</h1><span class="dim">${n} cartes sur ${CARDS.length}</span></div><div class="tabs">${ALL.map(t => `<button data-ty="${t}" aria-pressed="${t === type}">${LABEL[t]}s</button>`).join('')}</div><div class="grid">${l.map(c => face(c, save.owned[c.id])).join('')}</div>`;
       scr.querySelector('.tabs').onclick = e => e.target.dataset.ty && SCREENS.cards(e.target.dataset.ty); scr.querySelector('.grid').onclick = e => { const b = e.target.closest('.card'); if (b) detail(BY_ID[b.dataset.id]); };
     },
   };
@@ -54,6 +60,30 @@
     const put = id => { save.deck.forEach(s => { if (id && s[j] === id) s[j] = cur; }); save.deck[i][j] = id; store(); dlg.close(); go('deck'); };
     if ($('#rm')) $('#rm').onclick = () => put(null);
     const g = dlg.querySelector('.grid'); if (g) g.onclick = e => { const b = e.target.closest('.card'); if (b) put(b.dataset.id); };
+  }
+  function chooseSup(i) {
+    const cur = save.support[i], l = CARDS.filter(c => c.type === 'appui' && save.owned[c.id]);
+    open(`<div class="head"><h2>Appui ${i + 1}</h2><div class="row">${cur ? '<button id="rm">Retirer</button>' : ''}<button data-close>Fermer</button></div></div><div class="grid">${l.map(c => face(c, save.owned[c.id], 'button', c.id === cur ? 'aria-current="true"' : '')).join('')}</div>`);
+    const put = id => { if (id && save.support[1 - i] === id) save.support[1 - i] = cur; save.support[i] = id; store(); dlg.close(); go('deck'); };
+    if ($('#rm')) $('#rm').onclick = () => put(null);
+    dlg.querySelector('.grid').onclick = e => { const b = e.target.closest('.card'); if (b) put(b.dataset.id); };
+  }
+  function brief(i) {
+    const m = MISSIONS[i], p = BY_ID[m.who], got = save.stars[i] || 0, err = Engine.deckError(save.deck);
+    open(`<div class="brief"><figure>${Art.card(p)}<figcaption>${p.name}</figcaption></figure><div><h2>${i + 1}. ${m.name}</h2><p class="say">${m.text}</p><p><b>${GOALS[m.goal]}</b> · ${MAPS[m.map].name}, ${TERRAINS[MAPS[m.map].terrain].toLowerCase()}</p><ul>${Campaign.starText(i).map((t, j) => `<li class="${got & (1 << j) ? 'got' : ''}">${t}</li>`).join('')}</ul>${err ? `<p class="err">${err}</p>` : ''}<div class="row"><button class="main big" id="fight" ${err ? 'disabled' : ''}>Lancer la mission</button><button id="hang">Hangar</button><button data-close>Fermer</button></div></div></div>`);
+    $('#fight').onclick = () => { dlg.close(); if (save.help) mission(i); else help(() => mission(i)); }; $('#hang').onclick = () => { dlg.close(); go('deck'); };
+  }
+  function mission(i) {
+    const c = Campaign.setup(i);
+    Battle.start({ decks: [save.deck.map(s => [...s]), c.foe], levels: [{ ...save.owned }, c.foeLevels], map: c.map, seed: Math.floor(rand() * 2 ** 32), skill: [.6, c.foeSkill], time: c.time, gauge: c.gauge, goal: c.goal, boost: c.boost, supports: [[...save.support], c.foeSup], title: GOALS[c.goal] }, s => endMission(i, s));
+  }
+  function endMission(i, s) {
+    const r = Campaign.stars(i, s), old = save.stars[i] || 0, now = r.reduce((n, b, j) => n | (b ? 1 << j : 0), old), win = r[0], fresh = count(now) - count(old), scrap = (win ? 120 : 80) + fresh * 150;
+    while (save.stars.length < i) save.stars.push(0); save.stars[i] = now; save.games++; if (win) save.wins++; save.scrap += scrap;
+    let gift = null; if (now === 7 && old !== 7) { const pool = CARDS.filter(c => c.r === (i === 9 ? 3 : i >= 4 ? 2 : 1)); gift = Gacha.add(save, pool[Math.floor(rand() * pool.length)].id); }
+    store(); go('camp'); const next = win && i < 9;
+    open(`<div class="${gift ? 'detail' : ''}">${gift ? face(BY_ID[gift.id], gift.level, 'div') : ''}<div><h2>${win ? (i === 9 ? 'La ligne est libre' : 'Mission réussie') : 'Mission échouée'}</h2>${win && i === 9 ? '<p class="say">Orvane coupe ses moteurs. Pour la première fois depuis trente ans, les lunes sont reliées sans rien devoir à personne.</p>' : ''}<ul class="done">${Campaign.starText(i).map((t, j) => `<li class="${r[j] ? 'got' : ''}">${t}</li>`).join('')}</ul><dl><dt>Ferraille</dt><dd>+${scrap}</dd>${gift ? `<dt>Trois étoiles</dt><dd>${BY_ID[gift.id].name}</dd>` : ''}</dl><div class="row">${next ? '<button class="main big" id="next">Mission suivante</button>' : ''}<button class="${next ? '' : 'main big'}" id="again">Rejouer</button><button data-close>Retour</button></div></div></div>`);
+    $('#again').onclick = () => { dlg.close(); mission(i); }; if (next) $('#next').onclick = () => { dlg.close(); brief(i + 1); };
   }
   function pull(n, cost) {
     if (save.scrap < cost) return; save.scrap -= cost; const got = [...Array(n)].map(() => Gacha.roll(save, rand)); store(); reveal(got, () => go('pull'));
@@ -66,12 +96,13 @@
     all.onclick = () => { if (!left) return dlg.close(); [...dlg.querySelectorAll('.flip:not([data-open])')].forEach((b, i) => setTimeout(() => flip(b), i * 110)); }; dlg.onclose = then;
   }
   function help(then) {
-    open(`<h2>Comment jouer</h2><ol><li><b>Déplacez</b> chaque unité en glissant sa carte. Plusieurs doigts, plusieurs unités.</li><li><b>Visez</b> : le tir part seul quand un ennemi est dans la zone colorée. En mode Manuel, tournez la poignée ronde.</li><li><b>Postures</b> : Assaut bat Tir, Tir bat Garde, Garde bat Assaut.</li><li><b>Rupture</b> : gardez la même cible en zone pour remplir Visée. Avec assez d’énergie, touchez le bouton, lisez les chiffres, confirmez.</li><li><b>Esquivez</b> une Rupture adverse en passant derrière un obstacle ou hors de portée.</li><li>Une machine détruite retire son <b>coût</b> à votre jauge, puis revient. La première jauge vide perd.</li></ol><button class="main big" data-close>${then ? 'Au combat' : 'Fermer'}</button>`);
+    open(`<h2>Comment jouer</h2><ol><li><b>Déplacez</b> chaque unité en glissant sa carte. Plusieurs doigts, plusieurs unités.</li><li><b>Visez</b> : le tir part seul quand un ennemi est dans la zone colorée. En mode Manuel, tournez la poignée ronde.</li><li><b>Postures</b> : Assaut bat Tir, Tir bat Garde, Garde bat Assaut.</li><li><b>Rupture</b> : gardez la même cible en zone pour remplir Visée. Avec assez d’énergie, touchez le bouton, lisez les chiffres, confirmez.</li><li><b>Appuis</b> : vos dégâts font monter la cadence de l’équipe, qui débloque un appel par carte.</li><li><b>Esquivez</b> une Rupture adverse en passant derrière un obstacle ou hors de portée.</li><li>Une machine détruite retire son <b>coût</b> à votre jauge, puis revient. La première jauge vide perd.</li></ol><button class="main big" data-close>${then ? 'Au combat' : 'Fermer'}</button>`);
     dlg.onclose = () => { save.help = true; store(); if (then) then(); };
   }
   function sortie() {
     const seed = Math.floor(rand() * 2 ** 32), r = Engine.rng(seed), foe = Engine.enemyDeck(save.rank, r), lv = Object.fromEntries(foe.flat().filter(Boolean).map(id => [id, 1 + Math.floor(save.rank / 3)]));
-    Battle.start({ decks: [save.deck.map(s => [...s]), foe], levels: [{ ...save.owned }, lv], map: Math.floor(r() * MAPS.length), seed, skill: [.6, .1 + save.rank * .09] }, end);
+    const foeSup = save.rank < 3 ? [] : SUPPORTS.filter(c => c.r <= save.rank / 3).sort(() => r() - .5).slice(0, save.rank < 6 ? 1 : 2).map(c => c.id);
+    Battle.start({ decks: [save.deck.map(s => [...s]), foe], levels: [{ ...save.owned }, lv], map: Math.floor(r() * MAPS.length), seed, skill: [.6, .1 + save.rank * .09], supports: [[...save.support], foeSup] }, end);
   }
   function end(s) {
     const win = s.over === 0, scrap = win ? 250 + save.rank * 15 : 120; save.games++; save.scrap += scrap; const up = win && save.rank < 10; if (win) save.wins++; if (up) save.rank++;
@@ -79,7 +110,7 @@
     open(`<div class="detail">${face(c, gift.level, 'div')}<div><h2>${win ? 'Le câble tient' : s.over < 0 ? 'Égalité' : 'Repli général'}</h2><dl><dt>Votre jauge</dt><dd>${s.gauge[0]}</dd><dt>Jauge adverse</dt><dd>${s.gauge[1]}</dd><dt>Ferraille</dt><dd>+${scrap}</dd><dt>Carte de sortie</dt><dd>${c.name}${gift.isNew ? ', nouvelle' : ''}</dd>${up ? `<dt>Grade</dt><dd>${save.rank}</dd>` : ''}</dl><div class="row"><button class="main big" id="again">Rejouer</button><button data-close>Retour</button></div></div></div>`);
     $('#again').onclick = () => { dlg.close(); sortie(); };
   }
-  function go(n) { document.querySelectorAll('[data-go]').forEach(b => (b.dataset.go === n ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'))); SCREENS[n](); scr.scrollTop = 0; }
+  function go(n) { scr.onclick = null; document.querySelectorAll('[data-go]').forEach(b => (b.dataset.go === n ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'))); SCREENS[n](); scr.scrollTop = 0; }
   $('#bar').onclick = e => { const b = e.target.closest('[data-go]'); if (b) { Sound.tap(); go(b.dataset.go); } };
   store(); go('home');
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});

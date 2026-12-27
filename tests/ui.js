@@ -26,7 +26,7 @@ if (!chrome) { console.log('Chromium absent, test ignoré'); process.exit(0); }
     await click('[data-go=pull]'); await shot('2-tirage'); await click('#p10'); await click('#all'); await wait(1900); assert.equal(await js(`document.querySelectorAll('.flip .card').length`), 10); await shot('3-caisses'); await click('#all'); await wait(100);
     assert.equal(await js(`JSON.parse(localStorage['ligne-de-rupture']).scrap`) >= 100, true);
     await click('[data-go=cards]'); await shot('4-collection'); await click('.grid .card'); await wait(100); await shot('5-detail'); await click('[data-close]');
-    await click('[data-go=deck]'); await shot('6-hangar'); await click('[data-s="0"][data-t="0"]'); await wait(100); await click('dialog .grid .card'); await wait(100); assert.equal(await js(`document.querySelectorAll('.slots .card').length`), 9);
+    await click('[data-go=deck]'); await shot('6-hangar'); await click('[data-s="0"][data-t="0"]'); await wait(100); await click('dialog .grid .card'); await wait(100); assert.equal(await js(`document.querySelectorAll('.slots:not(.sups) .card').length`), 9);
     await js(`localStorage['ligne-de-rupture']=JSON.stringify({...Gacha.fresh(),help:true})`); await send('Page.reload'); await wait(600); await click('#go'); await wait(500);
     // Deux doigts, deux unités
     const pos = await js(`(()=>{const b=document.querySelector('#field').getBoundingClientRect(),k=Math.min(b.width/1200,b.height/640),x=b.left+(b.width-1200*k)/2,y=b.top+(b.height-640*k)/2;return Battle.state.units.slice(0,2).map(u=>({x:x+u.tx*k,y:y+u.ty*k}))})()`);
@@ -40,6 +40,10 @@ if (!chrome) { console.log('Chromium absent, test ignoré'); process.exit(0); }
     await size(820, 1180); await wait(200); await shot('9-portrait'); await size(1180, 820);
     await click('#pause'); await wait(80); const t = await js('Battle.state.t'); await wait(300); assert.equal(await js('Battle.state.t'), t); await click('dialog .main');
     await js('Battle.state.gauge[1]=0'); await wait(1500); await shot('10-resultat'); assert.equal(await js(`JSON.parse(localStorage['ligne-de-rupture']).wins`), 1);
+    // Campagne : mission 1, appui, victoire, étoiles
+    await click('[data-close]'); await click('[data-go=deck]'); assert.equal(await js(`document.querySelectorAll('.sups [data-a]').length`), 2); await shot('11-appuis'); await click('[data-go=camp]'); await shot('12-campagne'); await click('[data-m="0"]'); await wait(80); await shot('13-briefing'); await click('#fight'); await wait(400);
+    await js(`Battle.state.lvl[0]=5;Battle.state.units[0].hp=200`); await wait(80); await click('[data-sup="0"]'); assert(await js('Battle.state.units[0].hp>300'), 'dépanneuse'); await wait(200); await shot('14-mission'); await size(820, 1180); await wait(150); await shot('15-mission-portrait'); await size(1180, 820);
+    await js('Battle.state.gauge[1]=0'); await wait(1500); await shot('16-etoiles'); assert.equal(await js(`JSON.parse(localStorage['ligne-de-rupture']).stars[0]`), 7);
     // Hors ligne
     await js('navigator.serviceWorker.ready.then(()=>1)'); await wait(300); srv.closeAllConnections(); await new Promise(r => srv.close(r)); await send('Page.reload'); await wait(900); assert.equal(await js(`!!document.querySelector('#go')`), true, 'hors ligne');
     assert.deepEqual(errs, []); console.log('Parcours OK (tactile, tirage, combat, pause, hors ligne)');

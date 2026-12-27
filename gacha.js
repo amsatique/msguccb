@@ -3,7 +3,7 @@
 (function (root) {
   const D = typeof module !== 'undefined' ? require('./data.js') : { RARITIES, CARDS, BY_ID, MAX_LEVEL };
   const PITY_PROTO = 10, PITY_RELIC = 50;
-  const fresh = () => ({ v: 1, scrap: 1000, owned: { bricole: 1, palan: 1, chalumeau: 1, odile: 1, tiburce: 1, yelda: 1 }, deck: [['bricole', 'odile', null], ['palan', 'tiburce', null], ['chalumeau', 'yelda', null]], pityP: 0, pityR: 0, rank: 1, wins: 0, games: 0, mute: false, help: false });
+  const fresh = () => ({ v: 1, scrap: 1000, owned: { bricole: 1, palan: 1, chalumeau: 1, odile: 1, tiburce: 1, yelda: 1, depanneuse: 1 }, support: ['depanneuse', null], stars: [], deck: [['bricole', 'odile', null], ['palan', 'tiburce', null], ['chalumeau', 'yelda', null]], pityP: 0, pityR: 0, rank: 1, wins: 0, games: 0, mute: false, help: false });
   function roll(save, rand) {
     save.pityP++; save.pityR++;
     let r = 0, x = rand();
@@ -24,7 +24,11 @@
     const int = (v, d, a, b) => (Number.isInteger(v) ? Math.max(a, Math.min(b, v)) : d);
     f.scrap = int(o.scrap, 0, 0, 1e9); f.pityP = int(o.pityP, 0, 0, 9); f.pityR = int(o.pityR, 0, 0, 49);
     f.rank = int(o.rank, 1, 1, 10); f.wins = int(o.wins, 0, 0, 1e9); f.games = int(o.games, 0, 0, 1e9); f.mute = !!o.mute; f.help = !!o.help;
-    for (const c of D.CARDS) { const n = int(o.owned && o.owned[c.id], 0, 0, D.MAX_LEVEL); if (n) f.owned[c.id] = n; }
+    for (const c of D.CARDS) { const n = int(o.owned && o.owned[c.id], 0, 0, D.MAX_LEVEL); if (n) f.owned[c.id] = n; else delete f.owned[c.id]; }
+    // Parties d'avant les appuis : la Dépanneuse de départ est offerte.
+    if (!Array.isArray(o.support)) f.owned.depanneuse ??= 1;
+    else { const l = [0, 1].map(i => { const c = typeof o.support[i] === 'string' && Object.hasOwn(D.BY_ID, o.support[i]) ? D.BY_ID[o.support[i]] : null; return c && c.type === 'appui' && f.owned[c.id] ? c.id : null; }); if (l[1] === l[0]) l[1] = null; f.support = l; }
+    f.stars = Array.isArray(o.stars) ? o.stars.slice(0, 10).map(n => int(n, 0, 0, 7)) : [];
     const types = ['machine', 'pilote', 'equipement'];
     if (Array.isArray(o.deck) && o.deck.length === 3) f.deck = o.deck.map(s => types.map((t, i) => { const c = Array.isArray(s) && typeof s[i] === 'string' && Object.hasOwn(D.BY_ID, s[i]) ? D.BY_ID[s[i]] : null; return c && c.type === t && f.owned[c.id] ? c.id : null; }));
     return f;

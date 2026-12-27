@@ -67,7 +67,19 @@ const EQUIPS = [
   Q('surpresseur','Surpresseur',2,45,'power',.17,'Interdit par trois règlements.'),
   Q('oeil','Œil d’Orvane',3,60,'range',.17,'Regarde parfois ailleurs.'),
 ];
-const CARDS = [...MACHINES, ...PILOTS, ...EQUIPS];
+// Appuis : un seul appel par combat, disponible à partir d'une cadence d'équipe.
+const S = (id, name, r, need, effect, val, dur, desc, text) => ({ id, type: 'appui', name, r, need, effect, val, dur, desc, text });
+const SUPPORTS = [
+  S('depanneuse','Dépanneuse',0,2,'heal',.28,0,'Répare une part de la coque de l’équipe','Arrive toujours en retard, repart toujours en avance.'),
+  S('batterie','Chariot de batteries',0,2,'energy',30,0,'Donne de l’énergie à toute l’équipe','Ne pas renverser.'),
+  S('vapeur','Rideau de vapeur',1,2,'smoke',1,6,'Vide la visée adverse et la bloque','Une chaudière, une fuite, une idée.'),
+  S('filet','Filet de halage',1,3,'slow',.45,7,'Ralentit les machines adverses','Conçu pour les conteneurs. Marche aussi sur le reste.'),
+  S('blindage','Rempart mobile',1,3,'shield',.35,7,'Réduit les dégâts subis','Quatre plaques et beaucoup de courage.'),
+  S('barrage','Tir de barrage',2,3,'strike',190,0,'Frappe toutes les machines adverses','La batterie du quai 4 répond enfin.'),
+  S('remorqueur','Remorqueur d’urgence',2,4,'revive',1,0,'Ramène aussitôt vos machines détruites','Personne ne reste sur la ligne.'),
+  S('signal','Grand Signal',3,4,'lock',1,0,'Remplit la visée des machines qui ont une cible','Toutes les cornes de brume, en même temps.'),
+];
+const CARDS = [...MACHINES, ...PILOTS, ...EQUIPS, ...SUPPORTS];
 const BY_ID = Object.fromEntries(CARDS.map(c => [c.id, c]));
 const MAPS = [
   { name: 'Quai aux Épaves', terrain: 'sol', obs: [[600,320,62],[380,170,38],[820,470,38],[400,480,34],[800,160,34]] },
@@ -76,4 +88,4 @@ const MAPS = [
   { name: 'Anneau brisé', terrain: 'vide', obs: [[600,320,84],[330,320,30],[870,320,30]] },
 ];
 const COST_LIMIT = 1000, PULL_COST = 100, PULL10_COST = 900, MAX_LEVEL = 5;
-if (typeof module !== 'undefined') module.exports = { RARITIES, WEAPONS, TERRAINS, MACHINES, PILOTS, EQUIPS, SKILLS, MODS, CARDS, BY_ID, MAPS, COST_LIMIT, PULL_COST, PULL10_COST, MAX_LEVEL };
+if (typeof module !== 'undefined') module.exports = { RARITIES, WEAPONS, TERRAINS, MACHINES, PILOTS, EQUIPS, SUPPORTS, SKILLS, MODS, CARDS, BY_ID, MAPS, COST_LIMIT, PULL_COST, PULL10_COST, MAX_LEVEL };

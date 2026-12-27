@@ -14,10 +14,24 @@ for (let i = 0; i < 20000; i++) { const c = D.BY_ID[G.roll(s, r).id]; n[c.r]++; 
 console.log('Tirages observés (garanties comprises) :', n.map(x => (x / 200).toFixed(1) + ' %').join(' / '));
 // Import hostile
 assert.equal(G.sanitize({ v: 2 }), null);
+// Anciennes parties : rien n'est perdu, la Dépanneuse est ajoutée
+const old = G.fresh(); old.scrap = 777; old.owned.vieillereine = 2; delete old.support; delete old.stars; delete old.owned.depanneuse;
+const up = G.sanitize(JSON.parse(JSON.stringify(old))); assert.equal(up.scrap, 777); assert.equal(up.owned.vieillereine, 2); assert.equal(up.owned.depanneuse, 1); assert.deepEqual(up.deck, old.deck);
+assert.deepEqual(G.sanitize({ ...G.fresh(), support: ['odile', '__proto__'], stars: [9, 'x'] }).support, [null, null]);
 const bad = G.sanitize({ v: 1, scrap: 'x', owned: { bricole: 99 }, deck: [['__proto__', 'odile', 'plaque'], 0, null] });
 assert.equal(bad.owned.bricole, 5); assert.equal(bad.deck[0][0], null);
 for (let k = 1; k <= 10; k++) for (let i = 0; i < 30; i++) assert.equal(E.deckError(E.enemyDeck(k, E.rng(i * 31 + k))), null);
 // Le service worker met en cache chaque fichier de la page
 const dir = path.join(__dirname, '..'), sw = fs.readFileSync(dir + '/sw.js', 'utf8'), html = fs.readFileSync(dir + '/index.html', 'utf8');
 for (const [, f] of html.matchAll(/(?:src|href)="([^"#]+)"/g)) { assert(sw.includes(`'${f}'`), f + ' absent de sw.js'); assert(fs.existsSync(dir + '/' + f), f); }
+// Appuis : cadence exigée, un seul appel, chaque effet fonctionne
+for (const c of D.SUPPORTS) {
+  const s = E.create({ decks: [G.fresh().deck, G.fresh().deck], supports: [[c.id], []] }), [a, b] = [s.units[0], s.units[3]];
+  assert.equal(E.support(s, 0, 0), false, 'cadence ' + c.id); s.lvl[0] = 5; a.hp = 100; b.lock = 1; a.target = b; if (c.effect === 'revive') a.dead = 5;
+  const en = a.en, hp = b.hp; assert(E.support(s, 0, 0), c.id); assert.equal(E.support(s, 0, 0), false);
+  assert({ heal: a.hp > 100, energy: a.en > en, smoke: b.lock === 0 && E.on(s, 1, 'smoke'), slow: E.on(s, 1, 'slow'), shield: E.on(s, 0, 'shield'), strike: b.hp < hp, revive: a.dead < 1, lock: a.lock === 1 }[c.effect], c.id);
+}
+const { MISSIONS, Campaign } = require('../campaign.js'); assert.equal(MISSIONS.length, 10);
+for (const m of MISSIONS) { assert(m.foe.every(s => s[0] && s[1])); [...m.foe.flat(), ...m.sup, m.who].forEach(id => assert(!id || D.BY_ID[id], id)); }
+{ const c = Campaign.setup(2), s = E.create({ decks: [G.fresh().deck, c.foe], goal: 'hold', time: .1, gauge: c.gauge }); while (s.over === null) E.step(s); assert.equal(s.over, 0, 'tenir'); }
 console.log('Tests OK');

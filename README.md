@@ -15,8 +15,14 @@ les dessins et les sons sont originaux.
 
 ## Cartes
 
-36 cartes, quatre raretés : Série 62 %, Renforcée 26 %, Prototype 9 %, Relique 3 %. Prototype ou mieux garanti en
+44 cartes (14 machines, 14 pilotes, 8 équipements, 8 appuis), quatre raretés : Série 62 %, Renforcée 26 %, Prototype 9 %, Relique 3 %. Prototype ou mieux garanti en
 10 caisses, Relique en 50. La ferraille se gagne en jouant, aucun achat n'existe. Un doublon améliore la carte (niveau 5 max).
+
+Deux appuis par deck, sans coût : les dégâts infligés font monter la cadence de l'équipe, qui débloque un appel par carte.
+
+## Campagne
+
+Dix missions (`campaign.js`) : vider la jauge, tenir le temps, ou détruire une machine renforcée. Trois étoiles chacune.
 
 ## Lancer et tester
 
@@ -26,6 +32,7 @@ HTML + JavaScript, sans dépendance ni build.
 python3 -m http.server 8000
 node tests/test.js          # moteur, tirage, import, cache hors ligne
 node tests/ui.js [dossier]  # parcours réel dans Chromium, captures facultatives
+node tests/campaign.js      # difficulté de chaque mission, IA contre IA
 node tests/balance.js 2000  # IA contre IA, victoires par carte
 ```
 
@@ -34,6 +41,7 @@ node tests/balance.js 2000  # IA contre IA, victoires par carte
 | `data.js` | Cartes, armes, terrains, raretés |
 | `engine.js` | Combat à pas et graine fixes, IA |
 | `gacha.js` | Tirage, garanties, sauvegarde |
+| `campaign.js` | Missions et étoiles |
 | `battle.js` | Terrain, tactile, tableau de bord |
 | `app.js` | Écrans |
 | `art.js`, `sound.js` | Dessins et sons procéduraux |

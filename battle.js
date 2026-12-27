@@ -3,11 +3,11 @@
 const Battle = (() => {
   const $ = id => document.getElementById(id), COL = ['#f0b429', '#b8477f'], CTRL = ['Manuel', 'Visée auto', 'Tout auto'], GRAB = 58;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  let s, cv, g, k = 1, ox = 0, oy = 0, sel = 0, touches = new Map(), parts = [], shake = 0, slow = 0, paused = false, raf = 0, prev = 0, acc = 0, done, aim = null, note = null, H = [];
+  let s, cv, g, k = 1, ox = 0, oy = 0, sel = 0, touches = new Map(), parts = [], shake = 0, slow = 0, paused = false, raf = 0, prev = 0, acc = 0, done, aim = null, note = null, H = [], SUP = [];
   const handle = u => ({ x: u.tx + Math.cos(u.ta) * GRAB / Math.min(1, k * 1.1), y: u.ty + Math.sin(u.ta) * GRAB / Math.min(1, k * 1.1) });
   const mine = () => s.units.filter(u => u.team === 0);
   function start(opts, onEnd) {
-    s = Engine.create(opts); done = onEnd; parts = []; touches.clear(); sel = 0; aim = null; note = { t: 2.5, text: s.map.name + ' · ' + TERRAINS[s.map.terrain] }; paused = false; shake = slow = acc = 0; prev = 0;
+    s = Engine.create(opts); done = onEnd; parts = []; touches.clear(); sel = 0; aim = null; note = { t: 2.5, text: opts.title || s.map.name + ' · ' + TERRAINS[s.map.terrain] }; paused = false; shake = slow = acc = 0; prev = 0;
     $('battle').hidden = false; document.body.classList.add('fighting'); cv = $('field'); g = cv.getContext('2d'); build(); resize(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
   }
   function stop() { cancelAnimationFrame(raf); s = null; $('battle').hidden = true; document.body.classList.remove('fighting'); }
@@ -21,7 +21,9 @@ const Battle = (() => {
     $('units').innerHTML = mine().map((u, i) => `<article data-u="${i}" class="r${u.m.r}"><button class="pic" aria-label="Sélectionner ${u.m.name}">${Art.card(u.m)}<strong>${u.m.name}</strong><small>${u.p.name}</small></button>
       <div class="gauges"><label>Coque<i><u class="hp"></u></i></label><label>Visée<i><u class="lk"></u></i></label><label>Énergie<i><u class="en"></u><s style="left:${u.m.energy}%"></s></i></label></div>
       <div class="st" role="group" aria-label="Posture">${Engine.STANCES.map((n, j) => `<button data-st="${j}">${n}</button>`).join('')}</div>
-      <button class="ct"></button><button class="go">${u.m.rupture}</button><em></em></article>`).join('');
+      <button class="ct"></button><button class="go">${u.m.rupture}</button><em></em></article>`).join('') + (s.sup[0].length ? `<aside aria-label="Appuis">${s.sup[0].map((q, i) => `<button data-sup="${i}"><strong>${q.c.name}</strong><small></small></button>`).join('')}</aside>` : '');
+    $('units').classList.toggle('sup', !!s.sup[0].length);
+    SUP = [...$('units').querySelectorAll('[data-sup]')]; SUP.forEach((b, i) => (b.onclick = () => Engine.support(s, 0, i)));
     H = mine().map((u, i) => {
       const a = $('units').children[i], q = c => a.querySelector(c);
       q('.pic').onclick = () => { sel = i; Sound.tap(); };
@@ -34,7 +36,9 @@ const Battle = (() => {
   const set = (el, p, v) => { if (el['_' + p] !== v) { el['_' + p] = v; if (p === 'w') el.style.transform = `scaleX(${v})`; else if (p === 'text') el.textContent = v; else el.className = v; } };
   function hud() {
     const h = $('hud'), us = h.querySelectorAll('u'), sp = h.querySelectorAll('span'), left = Math.max(0, Math.ceil(s.time - s.t));
-    s.gauge.forEach((v, i) => { set(us[i], 'w', v / Engine.GAUGE); set(sp[i], 'text', String(v)); });
+    s.gauge.forEach((v, i) => { set(us[i], 'w', v / s.max[i]); set(sp[i], 'text', s.goal === 'hold' && i ? 'Tenez' : String(v)); });
+    if (s.goal === 'boss') set(us[1], 'w', (s.units[3].hp / s.units[3].maxhp).toFixed(3));
+    SUP.forEach((b, i) => { const q = s.sup[0][i], can = Engine.canSupport(s, 0, i); if (b.disabled === can) b.disabled = !can; set(b.lastChild, 'text', q.used ? 'Utilisé' : s.lvl[0] < q.c.need ? `Cadence ${s.lvl[0]} sur ${q.c.need}` : can ? 'Appeler' : 'Pas encore utile'); });
     set(h.querySelector('time'), 'text', `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`);
     mine().forEach((u, i) => {
       const e = H[i], can = Engine.canRupture(u);
@@ -79,6 +83,8 @@ const Battle = (() => {
       else if (f.k === 'rupture') { Sound.rupture(); shake = 9; parts.push({ k: 'beam', x: f.u.x, y: f.u.y, ex: f.e.x, ey: f.e.y, team: f.u.team, t: .5, d: .5 }, { k: 'num', x: f.e.x, y: f.e.y - 44, text: f.dmg || 'Manqué', big: 2, t: 1.2, d: 1.2 }); }
       else if (f.k === 'evade') parts.push({ k: 'num', x: f.e.x, y: f.e.y - 40, text: 'Esquivé', big: 2, t: 1.2, d: 1.2 });
       else if (f.k === 'boom') { Sound.boom(); shake = 12; parts.push({ k: 'ring', x: f.x, y: f.y, t: .7, d: .7 }); note = { t: 1.6, text: `${f.e.m.name} détruite · −${f.e.cost}`, team: f.u.team }; }
+      else if (f.k === 'support') { Sound.card(f.c.r + 1); note = { t: 1.8, text: f.c.name, team: f.team }; }
+      else if (f.k === 'strike') { shake = 7; parts.push({ k: 'ring', x: f.e.x, y: f.e.y, t: .5, d: .5 }, { k: 'num', x: f.e.x, y: f.e.y - 40, text: f.dmg, big: 1, t: 1, d: 1 }); }
       else if (f.k === 'level' && f.team === 0) note = { t: 1.4, text: `Cadence ${f.lvl} : énergie pour toute l’équipe`, team: 0 };
     }
     s.fx.length = 0;
@@ -112,7 +118,10 @@ const Battle = (() => {
       if (u.ctrl === 0) { const h = handle(u); g.fillStyle = COL[0]; g.strokeStyle = Art.INK; g.beginPath(); g.arc(h.x, h.y, 13, 0, 7); g.fill(); g.stroke(); }
     }
     for (const u of live) {
-      g.save(); g.translate(u.x, u.y); g.rotate(u.a); Art.top(g, u, COL[u.team], Engine.R); g.restore();
+      g.save(); g.translate(u.x, u.y); g.rotate(u.a); Art.top(g, u, COL[u.team], Engine.R * (u.boss ? 1.45 : 1)); g.restore();
+      if (Engine.on(s, u.team, 'shield')) { g.strokeStyle = '#fff6dc'; g.lineWidth = 4; g.strokeRect(u.x - 40, u.y - 40, 80, 80); }
+      if (Engine.on(s, u.team, 'slow')) { g.strokeStyle = '#18211e'; g.lineWidth = 3; g.beginPath(); for (let q = -30; q <= 30; q += 15) { g.moveTo(u.x + q, u.y - 30); g.lineTo(u.x + q, u.y + 30); g.moveTo(u.x - 30, u.y + q); g.lineTo(u.x + 30, u.y + q); } g.stroke(); }
+      if (Engine.on(s, u.team, 'smoke')) { g.fillStyle = '#e8eadfaa'; for (let q = 0; q < 3; q++) { g.beginPath(); g.arc(u.x - 20 + q * 20, u.y - 26 - (q % 2) * 10, 17, 0, 7); g.fill(); } }
       g.fillStyle = Art.INK; g.fillRect(u.x - 28, u.y + 34, 56, 8); g.fillStyle = COL[u.team]; g.fillRect(u.x - 27, u.y + 35, 54 * u.hp / u.maxhp, 6);
       g.fillStyle = '#f7f1e0'; g.font = '700 15px system-ui'; g.textAlign = 'center'; g.fillText(Engine.STANCES[u.stance], u.x, u.y + 58);
       if (u.lock > .02 && u.lockOn && !u.lockOn.dead) { const e = u.lockOn, r = 34 + u.team * 7; g.strokeStyle = u.lock >= 1 ? '#fff' : COL[u.team]; g.lineWidth = 4; g.beginPath(); g.arc(e.x, e.y, r, -1.57, -1.57 + 6.283 * u.lock); g.stroke(); }

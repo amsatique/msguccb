@@ -32,12 +32,12 @@
       ctrl: 1, stance: 1, stanceCd: 0, cool: 0.5, lock: 0, lockOn: null, en: 20, wind: 0, windOn: null, dead: 0, target: null, think: 0, kills: 0 };
   }
   function place(u) {
-    u.x = u.tx = u.team ? W - 90 : 90; u.y = u.ty = 150 + u.i * 170; u.a = u.ta = u.team ? Math.PI : 0;
+    u.x = u.tx = u.team ? W - 90 : 90; u.y = u.ty = u.solo ? H / 2 : 150 + u.i * 170; u.a = u.ta = u.team ? Math.PI : 0;
   }
-  function create({ decks, levels = [{}, {}], map = 0, seed = 1, skill = [1, 1], time = TIME }) {
+  function create({ decks, levels = [{}, {}], map = 0, seed = 1, skill = [1, 1], time = TIME, gauge = [GAUGE, GAUGE], goal = 'gauge', boost = null, supports = [[], []] }) {
     const mp = D.MAPS[map];
-    const s = { t: 0, time, map: mp, obs: mp.obs.map(([x, y, r]) => ({ x, y, r })), rand: rng(seed), skill, gauge: [GAUGE, GAUGE], xp: [0, 0], lvl: [1, 1], units: [], fx: [], over: null };
-    decks.forEach((d, team) => d.forEach((slot, i) => { const u = makeUnit(slot, team, i, levels[team], mp.terrain); place(u); s.units.push(u); }));
+    const s = { t: 0, time, map: mp, obs: mp.obs.map(([x, y, r]) => ({ x, y, r })), rand: rng(seed), skill, goal, max: [...gauge], gauge: [...gauge], losses: [0, 0], autoSup: [false, true], status: [{}, {}], sup: supports.map((l, t) => l.filter(Boolean).map(id => ({ c: D.BY_ID[id], lv: 1 + 0.03 * ((levels[t][id] || 1) - 1), used: false }))), xp: [0, 0], lvl: [1, 1], units: [], fx: [], over: null };
+    decks.forEach((d, team) => d.forEach((slot, i) => { const u = makeUnit(slot, team, i, levels[team], mp.terrain); u.solo = d.length === 1; if (team === 1 && boost) { u.hp = u.maxhp = Math.round(u.maxhp * boost.hp); u.power *= boost.power; u.boss = true; } place(u); s.units.push(u); }));
     return s;
   }
   function blocked(s, a, b) {
@@ -70,7 +70,32 @@
     s.fx.push({ k: 'wind', u, e: u.windOn }); return true;
   }
   function setStance(u, st) { if (u.stance === st || u.stanceCd > 0) return false; u.stance = st; u.stanceCd = 1.5; return true; }
+  const on = (s, team, k) => (s.status[team][k] || 0) > 0;
+  const canSupport = (s, team, i) => { const q = s.sup[team][i]; return !!q && !q.used && s.over === null && s.lvl[team] >= q.c.need && s.units.some(u => u.team === team && (q.c.effect === 'revive' ? u.dead : !u.dead)); };
+  function support(s, team, i) {
+    if (!canSupport(s, team, i)) return false;
+    const q = s.sup[team][i], c = q.c, v = c.val * q.lv, us = s.units.filter(u => u.team === team), live = us.filter(u => !u.dead), foe = s.units.filter(u => u.team !== team && !u.dead);
+    q.used = true; s.fx.push({ k: 'support', team, c });
+    if (c.effect === 'heal') live.forEach(u => { u.hp = Math.min(u.maxhp, u.hp + (u.boss ? 0.35 : 1) * v * u.maxhp); });
+    else if (c.effect === 'energy') live.forEach(u => { u.en = Math.min(100, u.en + v); });
+    else if (c.effect === 'smoke') { s.status[1 - team].smoke = c.dur; foe.forEach(u => { u.lock = 0; }); }
+    else if (c.effect === 'slow') { s.status[1 - team].slow = c.dur; s.status[1 - team].slowBy = v; }
+    else if (c.effect === 'shield') { s.status[team].shield = c.dur; s.status[team].shieldBy = v; }
+    else if (c.effect === 'strike') foe.forEach(e => { s.fx.push({ k: 'strike', e, dmg: Math.round(v) }); hurt(s, live[0], e, v); });
+    else if (c.effect === 'revive') us.forEach(u => { if (u.dead) u.dead = 0.01; });
+    else if (c.effect === 'lock') live.forEach(u => { if (u.target && !u.wind) { u.lockOn = u.target; u.lock = 1; } });
+    return true;
+  }
+  function autoSupport(s, team) {
+    const us = s.units.filter(u => u.team === team), live = us.filter(u => !u.dead), hp = live.reduce((n, u) => n + u.hp / u.maxhp, 0) / (live.length || 1);
+    s.sup[team].forEach((q, i) => {
+      const want = { heal: hp < 0.55, shield: hp < 0.7, revive: us.length - live.length >= 1, lock: live.some(u => u.target && u.en >= u.m.energy), smoke: s.units.some(e => e.team !== team && e.lock > 0.6) }[q.c.effect] ?? true;
+      if (want && s.rand() < 0.25 * s.skill[team]) support(s, team, i);
+    });
+  }
   function hurt(s, u, e, dmg) {
+    if (e.dead) return;
+    if (on(s, e.team, 'shield')) dmg *= 1 - s.status[e.team].shieldBy;
     e.hp -= dmg; u.en = Math.min(100, u.en + dmg * 0.045 * u.enRate); e.en = Math.min(100, e.en + dmg * 0.03 * e.enRate);
     s.xp[u.team] += dmg;
     if (s.xp[u.team] >= 500 * s.lvl[u.team]) {
@@ -79,7 +104,7 @@
       s.fx.push({ k: 'level', team: u.team, lvl: s.lvl[u.team] });
     }
     if (e.hp <= 0 && !e.dead) {
-      e.hp = 0; e.dead = RESPAWN; e.lock = 0; e.wind = 0; e.lockOn = e.target = null; u.kills++;
+      e.hp = 0; e.dead = RESPAWN; e.lock = 0; e.wind = 0; e.lockOn = e.target = null; u.kills++; s.losses[e.team]++;
       s.gauge[e.team] = Math.max(0, s.gauge[e.team] - e.cost); s.fx.push({ k: 'boom', x: e.x, y: e.y, e, u });
     }
   }
@@ -112,6 +137,8 @@
   function step(s) {
     if (s.over !== null) return;
     s.t += DT;
+    for (const q of s.status) for (const k of ['smoke', 'slow', 'shield']) if (q[k] > 0) q[k] -= DT;
+    if (Math.floor(s.t) !== Math.floor(s.t - DT)) for (const t of [0, 1]) if (s.autoSup[t]) autoSupport(s, t);
     for (const u of s.units) {
       if (u.dead) { u.dead -= DT; if (u.dead <= 0) { u.dead = 0; u.hp = u.maxhp; u.en = Math.max(u.en, 20); place(u); s.fx.push({ k: 'spawn', u }); } continue; }
       u.stanceCd = Math.max(0, u.stanceCd - DT);
@@ -120,7 +147,7 @@
       if (u.wind && u.windOn) u.ta = Math.atan2(u.windOn.y - u.y, u.windOn.x - u.x);
       const d = Math.hypot(u.tx - u.x, u.ty - u.y);
       if (d > 2) {
-        const v = Math.min(d, u.speed * (u.stance === 0 ? 1.15 : 1) * (u.wind ? 0.35 : 1) * DT);
+        const v = Math.min(d, u.speed * (u.stance === 0 ? 1.15 : 1) * (u.wind ? 0.35 : 1) * (on(s, u.team, 'slow') ? 1 - s.status[u.team].slowBy : 1) * DT);
         let a = Math.atan2(u.ty - u.y, u.tx - u.x);
         for (const o of s.obs) { // contournement
           const od = dist(u, o), oa = norm(Math.atan2(o.y - u.y, o.x - u.x) - a);
@@ -139,7 +166,7 @@
       const vis = foes(s, u).filter(e => inZone(s, u, e));
       u.target = vis.includes(u.lockOn) ? u.lockOn : vis.sort((a, b) => dist(u, a) - dist(u, b))[0] || null;
       if (u.target && u.target !== u.lockOn && (u.lock <= 0.05 || !u.lockOn || u.lockOn.dead)) { u.lockOn = u.target; u.lock = 0; }
-      if (u.target && u.target === u.lockOn && !u.wind) u.lock = Math.min(1, u.lock + u.lockRate * DT);
+      if (u.target && u.target === u.lockOn && !u.wind && !on(s, u.team, 'smoke')) u.lock = Math.min(1, u.lock + u.lockRate * DT);
       else if (!u.wind) { u.lock = Math.max(0, u.lock - 0.3 * DT); if (!u.lock) u.lockOn = null; }
       u.cool -= DT;
       if (u.wind) { u.wind -= DT; if (u.wind <= 0) { u.wind = 0; resolve(s, u); } }
@@ -151,7 +178,8 @@
       }
     }
     const [a, b] = s.gauge;
-    if (!a || !b || s.t >= s.time) s.over = a === b ? -1 : a > b ? 0 : 1;
+    if (!a || !b) s.over = a ? 0 : b ? 1 : -1;
+    else if (s.t >= s.time) s.over = s.goal === 'hold' ? 0 : s.goal === 'boss' ? 1 : a === b ? -1 : a > b ? 0 : 1;
   }
   // Deck adverse légal selon le grade (1 à 10).
   function enemyDeck(rank, rand) {
@@ -165,6 +193,6 @@
     }
     return best || [['bricole', 'odile', null], ['palan', 'tiburce', null], ['chalumeau', 'yelda', null]];
   }
-  const api = { W, H, DT, R, GAUGE, WIND, STANCES, rng, create, step, inZone, reach, estimate, canRupture, rupture, setStance, slotCost, deckCost, deckError, enemyDeck, affinity, blocked };
+  const api = { W, H, DT, R, GAUGE, WIND, STANCES, rng, create, step, inZone, reach, estimate, canRupture, rupture, canSupport, support, on, setStance, slotCost, deckCost, deckError, enemyDeck, affinity, blocked };
   if (typeof module !== 'undefined') module.exports = api; else root.Engine = api;
 })(typeof window !== 'undefined' ? window : globalThis);
