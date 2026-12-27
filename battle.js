@@ -13,7 +13,7 @@ const Battle = (() => {
   }
   function stop() { cancelAnimationFrame(raf); s = null; if (v3) v3.stop(); $('battle').hidden = true; document.body.classList.remove('fighting'); }
   function resize() {
-    if (!s) return; const b = cv.getBoundingClientRect(), d = Math.min(v3 ? 1.5 : 2, devicePixelRatio || 1); cv.width = b.width * d; cv.height = b.height * d;
+    if (!s) return; const b = cv.getBoundingClientRect(), d = Math.min(v3 ? (v3.best === 1 ? 1.25 : 1.5) : 2, devicePixelRatio || 1); cv.width = b.width * d; cv.height = b.height * d;
     k = Math.min(b.width / Engine.W, b.height / Engine.H); ox = (b.width - Engine.W * k) / 2; oy = (b.height - Engine.H * k) / 2; cv._d = d; if (v3) k = v3.resize(b.width, b.height);
   }
   function build() {
@@ -105,7 +105,7 @@ const Battle = (() => {
     const f = perf.n * 1000 / perf.t; perf.frames += perf.n; perf.time += perf.t; perf.low = Math.min(perf.low, f); perf.n = perf.t = 0; const top = Math.round(perf.sec); perf.sec = 0;
     $('fps').textContent = `${Math.round(f)} FPS · pire image ${top} ms · ${v3 ? '3D' : '2D'} ×${scale()}`;
   }
-  const report = () => perf.time ? `${Math.round(perf.frames * 1000 / perf.time)} FPS en moyenne, ${Math.round(perf.low)} au plus bas, ${v3 ? '3D' : '2D'} ×${scale()}. ${perf.jerk || 0} à-coups. Pire image : ${Math.round(perf.worst)} ms${perf.during ? ` (${perf.during})` : ''}` : '';
+  const report = () => perf.time ? `${Math.round(perf.frames * 1000 / perf.time)} FPS en moyenne, ${Math.round(perf.low)} au plus bas | définition ${v3 ? '3D' : '2D'} ×${scale()} | ${perf.jerk || 0} à-coups | pire image ${Math.round(perf.worst)} ms${perf.during ? ` (${perf.during})` : ''}` : '';
   function loop(now) {
     if (!s) return; raf = requestAnimationFrame(loop); if (!prev) prev = now; measure(now - prev); const dt = Math.min(.1, (now - prev) / 1000); prev = now;
     if (!paused) {

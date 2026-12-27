@@ -5,6 +5,7 @@ const ramp = new T.DataTexture(new Uint8Array([95, 175, 255]), 3, 1, T.RedFormat
 const toon = new T.MeshToonMaterial({ vertexColors: true, gradientMap: ramp }), line = new T.MeshBasicMaterial({ color: INK, side: T.BackSide }), glow = new T.MeshBasicMaterial({ vertexColors: true });
 const V = (x, y, z) => new T.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
+const RUST = new T.Color('#5a3220');
 // --- Atelier : solides à pans coupés, fusionnés par membre, avec coque noire pour le contour ---
 class Kit {
   constructor(t = 1) { this.t = t; this.p = []; this.c = []; this.o = []; this.lp = []; this.lc = []; }
@@ -17,10 +18,20 @@ class Kit {
   add(w, h, d, x, y, z, color, o = {}) {
     const m = new T.Matrix4().makeRotationFromEuler(new T.Euler(o.rx || 0, o.ry || 0, o.rz || 0)).setPosition(x, y, z), put = (l, to) => { for (const q of l) { const v = V(...q).applyMatrix4(m); to.push(v.x, v.y, v.z); } };
     const s = this.solid(w, h, d, o), c = new T.Color(color), P = o.lit ? this.lp : this.p, C = o.lit ? this.lc : this.c;
-    put(s, P); for (let i = 0; i < s.length; i++) C.push(c.r, c.g, c.b);
+    put(s, P);
+    // Usure gratuite, dans la couleur des sommets : bas encrassé, tôles légèrement dépareillées
+    for (let i = 0; i < s.length; i++) { if (o.lit || o.thin) { C.push(c.r, c.g, c.b); continue; } const low = .5 - s[i][1] / h, d = 1 + ((((i / 6 | 0) * 37 + P.length) % 7) - 3) * .022, k = low * .3; C.push((c.r + (RUST.r - c.r) * k) * d, (c.g + (RUST.g - c.g) * k) * d, (c.b + (RUST.b - c.b) * k) * d); }
     if (!o.thin) put(this.solid(w + this.t * 2, h + this.t * 2, d + this.t * 2, { ...o, ch: o.ch ? o.ch + this.t * .6 : 0 }), this.o);
     return this;
   }
+  // Numéro au pochoir (7 segments), rayures de chantier et éclats de rouille, posés sur une face
+  stencil(n, x, y, z, s, face, color = CREAM) {
+    const D = ['abcdef', 'bc', 'abged', 'abgcd', 'fgbc', 'afgcd', 'afgedc', 'abc', 'abcdefg', 'abcdfg'], P = { a: [0, 2, 1], g: [0, 0, 1], d: [0, -2, 1], f: [-1, 1, 0], b: [1, 1, 0], e: [-1, -1, 0], c: [1, -1, 0] };
+    [...String(n).padStart(2, '0')].forEach((ch, i) => { for (const q of D[+ch]) { const [u, v, flat] = P[q], a = ((i ? 1.7 : -1.7) + u * .95) * s, b = v * s, l = flat ? 1.7 * s : .6 * s, h = flat ? .6 * s : 1.7 * s; if (face === 'x') this.add(.5, h, l, x, y + b, z - a, color, { thin: 1 }); else this.add(l, h, .5, x - a, y + b, z, color, { thin: 1 }); } });
+    return this;
+  }
+  hazard(x, y, z, len, h) { const n = 6; for (let i = 0; i < n; i++) this.add(.5, h, len / n, x, y, z + (i + .5) * len / n - len / 2, i % 2 ? INK : '#e3b23c', { thin: 1 }); return this; }
+  chips(x, y, z, h, d, n, seed) { let r = seed * 7919 + 11; const R = () => (r = (r * 16807) % 2147483647) / 2147483647; for (let i = 0; i < n; i++) this.add(.4, .8 + R() * 2.4, .8 + R() * 2.8, x, y + (R() - .5) * h, z + (R() - .5) * d, i % 3 ? '#6e3b22' : '#b9a98c', { thin: 1, rx: R() * 1.2 }); return this; }
   tube(r, len, x, y, z, color, o = {}) { return this.add(r * 2, len, r * 2, x, y, z, color, { ...o, ch: r * .58, rz: (o.rz ?? -Math.PI / 2) }); }
   // 'unit' : contour et volume dans un seul dessin (contour = coque retournée), sans ombre propre.
   build(mode = 'unit') {
@@ -76,7 +87,7 @@ const SIGN = {
 };
 // --- Machines : un châssis humanoïde de chantier, décliné selon la fiche de la carte. Avant = +X ---
 function mech(m, team) {
-  const l = m.look, main = `hsl(${l.hue}, 36%, 47%)`, deep = `hsl(${l.hue}, 34%, 27%)`, tc = team === null ? `hsl(${(l.hue + 24) % 360}, 62%, 62%)` : TEAM[team], heavy = clamp((m.hp - 600) / 640, 0, 1), root = new T.Group(), body = new T.Group(), legs = [], K = () => new Kit(.95);
+  const l = m.look, main = `hsl(${l.hue}, 36%, 47%)`, deep = `hsl(${l.hue}, 34%, 27%)`, num = MACHINES.indexOf(m) * 6 + 7, tc = team === null ? `hsl(${(l.hue + 24) % 360}, 62%, 62%)` : TEAM[team], heavy = clamp((m.hp - 600) / 640, 0, 1), root = new T.Group(), body = new T.Group(), legs = [], K = () => new Kit(.95);
   const at = (g, x, y, z, to = body) => { g.position.set(x, y, z); to.add(g); return g; };
   // Jambes : deux porteuses à tibia évasé, ou un train de 3, 4 ou 6 pattes d'engin
   const n = l.legs, hip = n === 2 ? 34 : 26;
@@ -101,7 +112,7 @@ function mech(m, team) {
   else if (l.hull === 'wedge') torso.add(w - 2, 17, w + 7, 0, ty, 0, main, { ch: 4, tx: 1.25, tz: 1.1, ox: 3 }).add(9, 9, 12, w / 2 + 3, ty + 1, 0, deep, { ch: 2, tx: .4, tz: .6, ox: -3 });
   else if (l.hull === 'tall') torso.add(w - 3, 25, w + 2, 0, ty + 2, 0, main, { ch: 4, tx: .85, tz: 1.2 }).add(5, 9, 18, 5, ty + 14, 0, deep, { ch: 2 });
   else torso.add(w, 20, w + 9, 0, ty, 0, main, { ch: 3, tx: .92 }).add(5, 8, w, w / 2, ty + 4, 0, deep, { ch: 1 });
-  torso.add(1.5, 6, 7, w / 2 + (l.hull === 'round' ? 2.5 : l.hull === 'wedge' ? 6 : 1.2), ty - 5, -2, CREAM, { thin: 1 }).add(8, 17, 17, -w / 2 - 3, ty + 1, 0, DARK, { ch: 2 }).tube(2.6, 7, -w / 2 - 6, ty - 6, 5, STEEL).tube(2.6, 7, -w / 2 - 6, ty - 6, -5, STEEL);
+  torso.add(1.5, 6, 7, w / 2 + (l.hull === 'round' ? 2.5 : l.hull === 'wedge' ? 6 : 1.2), ty - 5, -2, CREAM, { thin: 1 }).add(8, 17, 17, -w / 2 - 3, ty + 1, 0, DARK, { ch: 2 }).tube(2.6, 7, -w / 2 - 6, ty - 6, 5, STEEL).tube(2.6, 7, -w / 2 - 6, ty - 6, -5, STEEL).hazard(-w / 2 - 7.3, ty + 6.5, 0, 14, 3.2).chips(-w / 2 - 7.3, ty, 0, 8, 13, 5, num);
   body.add(torso.build());
   // Tête : lanterne de phare décalée sur l'épaule, sous une casquette de tôle
   const top = l.hull === 'tall' ? 35 : 31, head = K().add(6, 4, 6, 0, 0, 0, STEEL, { ch: 2 }).add(8, 5.5, 8, 0, 4.5, 0, '#ffe9a6', { ch: 2.6, lit: 1 }).add(12, 3, 12, .8, 8.5, 0, tc, { ch: 3, tx: .55, tz: .55, ox: -1.5 }).add(1.3, 6, 1.3, 3.7, 4.5, 2.2, DARK, { thin: 1 }).add(1.3, 6, 1.3, 3.7, 4.5, -2.2, DARK, { thin: 1 }).build();
@@ -120,8 +131,8 @@ function mech(m, team) {
   else { gun.tube(7, 28, 12, 4, 0, STEEL, { rz: -Math.PI / 2 + .35 }).tube(8, 6, 24, 8.5, 0, tc, { rz: -Math.PI / 2 + .35 }).tube(5, 2, 28, 10, 0, INK, { rz: -Math.PI / 2 + .35, thin: 1 }); tip = 30; }
   const gm = at(gun.build(), 3, -16, 2, R); at(R, 0, ty + 6, sz);
   const left = K().add(12, 6, 6, 4, -15, -1, STEEL, { ch: 2 });
-  if (heavy > .25 || l.hull === 'box') left.add(4, 31, 19, 12, -13, -2, main, { ch: 3 }).add(1, 3, 15, 14.5, -5, -2, CREAM, { thin: 1 }).add(1.2, 9, 9, 14.5, -16, -2, deep, { ch: 2, thin: 1 });
-  else left.add(9, 2.5, 2.5, 13, -13, -4, tc, { rz: -.35 }).add(9, 2.5, 2.5, 13, -17, 1, tc, { rz: .35 });
+  if (heavy > .25 || l.hull === 'box') left.add(4, 31, 19, 12, -13, -2, main, { ch: 3 }).add(1, 3, 15, 14.5, -5, -2, CREAM, { thin: 1 }).stencil(num, 14.4, -14, -2, 1.9, 'x').hazard(14.4, -25.5, -2, 15, 3).chips(14.4, -14, -2, 24, 15, 8, num);
+  else left.stencil(num, 0, 1.5, -7.4, 1.35, 'z').add(9, 2.5, 2.5, 13, -13, -4, tc, { rz: -.35 }).add(9, 2.5, 2.5, 13, -17, 1, tc, { rz: .35 });
   G.add(left.build()); at(G, 0, ty + 6, -sz);
   if (m.r === 3) body.add(K().add(1.2, 24, 9, -w / 2 - 9, ty + 4, -8, tc, { rz: -.2 }).add(1.2, 20, 7, -w / 2 - 9, ty + 2, -17, deep, { rz: -.25 }).build());
   root.scale.setScalar(1.12 + heavy * .16);
@@ -230,7 +241,7 @@ const View3D = {
   start(cv, s, E) {
     this.stop();
     try { this.r ??= new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); } catch { this.ok = false; return false; }
-    this.E = E; this.s = s; this.cv = cv; this.r.shadowMap.enabled = true; this.r.shadowMap.type = T.PCFShadowMap; this.t = 0; this.cine = null; this.load = []; this.tick = 0; this.r.shadowMap.autoUpdate = !this.lite; this.pr = this.best || Math.min(1.5, devicePixelRatio || 1);
+    this.E = E; this.s = s; this.cv = cv; this.r.shadowMap.enabled = true; this.r.shadowMap.type = T.PCFShadowMap; this.t = 0; this.cine = null; this.load = []; this.tick = 0; if (this.best === undefined) { try { const q = JSON.parse(localStorage.getItem('rupture-3d')); if (q && q.n === VERSION.n) { this.best = clamp(+q.best || 0, 0, 1.5); this.lite = !!q.lite; } } catch { /* réglage absent */ } } this.r.shadowMap.autoUpdate = !this.lite; this.r.shadowMap.needsUpdate = true; this.pr = this.best || Math.min(1.5, devicePixelRatio || 1);
     const kind = s.map.theme, q = THEME[kind], sc = this.sc = new T.Scene(); sc.background = new T.Color(q.sky); sc.fog = new T.Fog(q.sky, 1700, 3600); this.sun = lights(sc, q); sc.add(ground(kind, q), decor(s, kind, q));
     this.cam = new T.PerspectiveCamera(30, 1, 20, 9000); this.home = V(); this.look = V(600, 0, 320); this.fx = []; this.u = new Map();
     for (const u of s.units) {
@@ -244,6 +255,7 @@ const View3D = {
     this.bits = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), own(new T.MeshBasicMaterial()), 160); this.bits.frustumCulled = false; this.bit = [...Array(160)].map(() => ({ t: 0, p: V(), v: V(), s: 1, d: 1 })); this.bi = 0; for (let i = 0; i < 160; i++) this.bits.setColorAt(i, new T.Color('#fff')); sc.add(this.bits);
     return true;
   },
+  keep() { try { localStorage.setItem('rupture-3d', JSON.stringify({ n: VERSION.n, best: this.best, lite: !!this.lite })); } catch { /* stockage plein */ } },
   // Tout compiler et envoyer à la carte graphique avant le combat : sinon la première Rupture saccade
   warm() {
     const c = this.cam, seen = [], p = V(600, 30, 320); this.ball(p, 5, '#fff', 1); this.bolt(V(500, 30, 320), p, 2, '#fff', 1); this.sc.traverse(o => { if (o.isMesh && o.frustumCulled) { seen.push(o); o.frustumCulled = false; } });
@@ -285,7 +297,7 @@ const View3D = {
     // actualisées une image sur trois (les couper forcerait une recompilation, donc un à-coup).
     // Fait avant le dessin, car changer la taille efface l'image.
     if (dt) this.load.push(dt);
-    if (this.load.length >= 45) { const m = this.load.reduce((a, b) => a + b, 0) / this.load.length; this.load = []; if (m > 1 / 54) { if (this.pr > 1) { this.best = this.pr = Math.max(1, this.pr - .25); this.r.setPixelRatio(this.pr); this.r.setSize(this.w, this.h, false); } else { this.lite = true; this.r.shadowMap.autoUpdate = false; } } }
+    if (this.load.length >= 45) { const m = this.load.reduce((a, b) => a + b, 0) / this.load.length; this.load = []; if (m > 1 / 54) { if (this.pr > 1) { this.best = this.pr = Math.max(1, this.pr - .25); this.r.setPixelRatio(this.pr); this.r.setSize(this.w, this.h, false); this.keep(); } else if (!this.lite) { this.lite = true; this.r.shadowMap.autoUpdate = false; this.keep(); } } }
     if (!this.r.shadowMap.autoUpdate && ++this.tick % 3 === 0) this.r.shadowMap.needsUpdate = true;
     for (const [u, v] of this.u) {
       const on = !u.dead; v.root.visible = v.ring.visible = v.pivot.visible = on; if (v.mark) { v.mark.visible = on; v.knob.visible = on && u.ctrl === 0; } if (!on) { v.px = u.x; v.py = u.y; continue; }
