@@ -57,4 +57,5 @@ doco-cd déploie chaque commit de `main` (port 8134, `RUPTURE_PORT` pour en chan
 scp deploy/setup-dev-server.sh dev-server: && ssh -t dev-server sudo bash setup-dev-server.sh
 ```
 
-En ajoutant un fichier au jeu, l'ajouter aussi à `FILES` dans `sw.js` et y augmenter le numéro de `CACHE`.
+En ajoutant un fichier au jeu, l'ajouter aussi à `FILES` dans `sw.js`.
+À chaque publication, augmenter ensemble `VERSION` (`data.js`, affichée en bas de l'accueil) et `CACHE` (`sw.js`).

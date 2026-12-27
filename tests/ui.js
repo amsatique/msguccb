@@ -37,7 +37,7 @@ let live; const stop = setTimeout(() => { console.error('Test bloqué : arrêt a
       const end = await js(`(()=>{const u=Battle.state.units[0];return[u.tx,u.ty]})()`); assert(Math.hypot(end[0] - 500, end[1] - 200) < 45, 'glisser ' + end);
       await js(`(()=>{const s=Battle.state,u=s.units[0],e=s.units[3];u.x=u.tx=330;u.y=u.ty=200;e.x=e.tx=480;e.y=e.ty=200;e.hp=e.maxhp;u.hp=u.maxhp;u.a=0;u.lock=1;u.lockOn=e;u.en=100;Engine.rupture(s,u)})()`); await wait(1100); await shot('3d-rupture'); await wait(2600); await shot('3d-apres');
       await size(820, 1180); await wait(900); await shot('3d-portrait'); await size(1180, 820); await js('Battle.state.gauge[1]=0'); await wait(2200); assert(await js(`document.querySelector('dialog').open`), 'fin de mission'); assert.deepEqual(errs, []); console.log('Parcours 3D OK'); return;
-    } await shot('1-accueil');
+    } assert.match(await js(`document.querySelector('#version').textContent`), /^Version \d+/); await shot('1-accueil');
     await click('[data-go=pull]'); await shot('2-tirage'); await click('#p10'); await click('#all'); await wait(1900); assert.equal(await js(`document.querySelectorAll('.flip .card').length`), 10); await shot('3-caisses'); await click('#all'); await wait(100);
     assert.equal(await js(`JSON.parse(localStorage['ligne-de-rupture']).scrap`) >= 100, true);
     await click('[data-go=cards]'); await shot('4-collection'); await click('.grid .card'); await wait(100); await shot('5-detail'); await click('[data-close]');
@@ -50,8 +50,8 @@ let live; const stop = setTimeout(() => { console.error('Test bloqué : arrêt a
     const x1 = await js(`Battle.state.units.slice(0,2).map(u=>u.tx)`); assert(x1.every((v, i) => v > x0[i] + 100), 'deux doigts : ' + x0 + ' -> ' + x1);
     await wait(3000); await shot('7-combat');
     // Rupture : aperçu ralenti, puis confirmation
-    await js(`(()=>{const s=Battle.state,u=s.units[0],e=s.units[3];s.obs.length=0;u.x=u.tx=500;u.y=u.ty=300;e.x=e.tx=600;e.y=e.ty=300;e.hp=e.maxhp;u.a=0;u.lock=1;u.lockOn=e;u.en=100;return new Promise(r=>requestAnimationFrame(()=>{u.lock=1;u.lockOn=e;document.querySelector('#units .go').disabled=false;document.querySelector('#units .go').click();r()}))})()`); await wait(120); await shot('8-rupture');
-    for (let i = 0; i < 30 && !/dégâts/.test(await js(`document.querySelector('#units em').textContent`)); i++) await wait(50);
+    await js(`(()=>{const s=Battle.state,u=s.units[0],e=s.units[3];s.obs.length=0;s.units[4].dead=s.units[5].dead=60;u.dead=e.dead=0;u.maxhp=u.hp=e.maxhp=1e6;u.x=u.tx=500;u.y=u.ty=300;e.x=e.tx=600;e.y=e.ty=300;e.hp=e.maxhp;u.a=0;u.lock=1;u.lockOn=e;u.en=100;return new Promise(r=>requestAnimationFrame(()=>{u.lock=1;u.lockOn=e;document.querySelector('#units .go').disabled=false;document.querySelector('#units .go').click();r()}))})()`); await wait(120); await shot('8-rupture');
+    for (let i = 0; i < 30 && !/dégâts/.test(await js(`document.querySelector('#units em').textContent`)); i++) { await js(`(()=>{if(document.querySelector('#units em').textContent==='Prête')document.querySelector('#units .go').click()})()`); await wait(50); }
     assert.match(await js(`document.querySelector('#units em').textContent`), /dégâts/); await click('#units .go'); assert(await js(`Battle.state.units[0].wind>0`), 'Rupture lancée');
     await size(820, 1180); await wait(200); await shot('9-portrait'); await size(1180, 820);
     await click('#pause'); await wait(80); const t = await js('Battle.state.t'); await wait(300); assert.equal(await js('Battle.state.t'), t); await click('dialog .main');

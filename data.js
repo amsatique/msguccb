@@ -1,5 +1,7 @@
 'use strict';
 // Données du jeu : tout l'univers (noms, machines, équipages) est original.
+// Affichée sur l'accueil ; même numéro que CACHE dans sw.js (un test le vérifie).
+const VERSION = { n: 4, date: '27/12/2026' };
 const RARITIES = [
   { id: 0, name: 'Série', rate: 0.62, salvage: 20 },
   { id: 1, name: 'Renforcée', rate: 0.26, salvage: 45 },
@@ -88,4 +90,4 @@ const MAPS = [
   { name: 'Anneau brisé', terrain: 'vide', obs: [[600,320,84],[330,320,30],[870,320,30]] },
 ];
 const COST_LIMIT = 1000, PULL_COST = 100, PULL10_COST = 900, MAX_LEVEL = 5;
-if (typeof module !== 'undefined') module.exports = { RARITIES, WEAPONS, TERRAINS, MACHINES, PILOTS, EQUIPS, SUPPORTS, SKILLS, MODS, CARDS, BY_ID, MAPS, COST_LIMIT, PULL_COST, PULL10_COST, MAX_LEVEL };
+if (typeof module !== 'undefined') module.exports = { VERSION, RARITIES, WEAPONS, TERRAINS, MACHINES, PILOTS, EQUIPS, SUPPORTS, SKILLS, MODS, CARDS, BY_ID, MAPS, COST_LIMIT, PULL_COST, PULL10_COST, MAX_LEVEL };
