@@ -27,7 +27,7 @@ let live; const stop = setTimeout(() => { console.error('Test bloqué : arrêt a
     await send('Page.navigate', { url }); await wait(1200);
     if (TROIS) {
       await js(`localStorage['ligne-de-rupture']=JSON.stringify({...Gacha.fresh(),help:true,owned:Object.fromEntries(CARDS.map(c=>[c.id,1])),stars:[7,7,7,7,7,7,7,7,7]})`); await send('Page.reload'); await wait(1200); assert(await js('!!window.View3D'), 'module 3D');
-      await shot('3d-accueil'); await click('[data-go=cards]'); assert.equal(await js(`document.querySelectorAll('.grid img').length`), 14); await shot('3d-collection'); for (const id of ['chalumeau', 'vieillereine', 'noctuelle', 'pilon']) { await click(`[data-id=${id}]`); await wait(900); await shot('3d-fiche-' + id); await click('[data-close]'); await wait(150); }
+      await shot('3d-accueil'); await click('[data-go=cards]'); assert.equal(await js(`document.querySelectorAll('.grid img').length`), 14); await shot('3d-collection'); for (const id of ['vieillereine', 'braisier', 'noctuelle', 'pilon', 'grandecrecelle']) { await click(`[data-id=${id}]`); await wait(900); await shot('3d-fiche-' + id); await click('[data-close]'); await wait(150); }
       await click('[data-go=camp]'); await click('[data-m="7"]'); await wait(100); await click('#fight'); await wait(2500); await shot('3d-combat');
       assert.equal(await js(`document.querySelector('#gl').hidden`), false, 'vue 3D active');
       // Aller-retour écran -> sol, puis glisser une unité

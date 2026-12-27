@@ -27,6 +27,45 @@ class Kit {
     mk(this.p, this.c, toon, shadow); mk(this.o, null, line, false); mk(this.lp, this.lc, glow, false); return g;
   }
 }
+// --- Pièces signature des Prototypes et Reliques : une forme par métier, avec une partie animée ---
+const SIGN = {
+  // Voiles de papillon de nuit, ocelles et antennes en peigne couchées vers l'arrière
+  noctuelle({ K, body, head, w, main, deep, tc }) {
+    for (const s of [-1, 1]) {
+      const wing = new T.Group(), up = { ch: 5, tz: 1.55, rx: s * .62 }, lo = { ch: 4, tz: .55, rx: -s * .55 };
+      wing.add(K().add(2.4, 46, 21, 0, 22, s * 17, main, up).add(4, 11, 11, 0, 28, s * 21, CREAM, { ch: 3.2, rx: s * .62, thin: 1 }).add(4.8, 5, 5, 0, 28, s * 21, INK, { ch: 1.5, rx: s * .62, thin: 1 }).add(2, 32, 19, -2, -9, s * 14, deep, lo).add(3.4, 3, 17, 0, 41, s * 30, tc, { rx: s * .62, thin: 1 }).build());
+      wing.position.set(-w / 2 - 8, 14, 0); body.add(wing); wing.userData.move = t => { wing.rotation.y = s * (.28 + Math.sin(t * 1.3) * .1); };
+      const a = K().add(17, 1.5, 1.5, -8, 11, s * 4, tc, { rz: -.35, ry: s * .3 }); for (let i = 0; i < 4; i++) a.add(1.2, 5, 1, -3 - i * 4, 10.5 + i * 1.4, s * (3 + i * 1.1), tc, { thin: 1 }); head.add(a.build());
+    }
+  },
+  // Sonnette de battage : deux rails, un portique et la masse qui monte et retombe
+  pilon({ K, body, w, main, deep, tc }) {
+    const x = -w / 2 - 11, k = K(); for (const z of [-11, 11]) k.add(5, 72, 5, x, 38, z, deep, { ch: 1 });
+    k.add(9, 7, 33, x, 75, 0, main, { ch: 2 }).add(6, 4, 24, x, 6, 0, STEEL).add(3, 3, 24, x - 3, 40, 0, STEEL, { thin: 1 }).tube(5, 6, x, 81, 0, tc, { rx: Math.PI / 2, rz: 0 }); body.add(k.build());
+    const ram = K().add(15, 22, 16, 0, 0, 0, tc, { ch: 3 }).add(16, 4, 17, 0, -5, 0, INK, { ch: 3, thin: 1 }).add(1, 24, 1, 0, 22, 0, INK, { thin: 1 }).build(); ram.position.x = x + 1; body.add(ram); ram.userData.move = t => { const q = (t * .45) % 1; ram.position.y = 24 + 30 * (q < .82 ? q / .82 : 1 - ((q - .82) / .18) ** 2); };
+  },
+  // Deux roues à rochet plus grandes que les épaules
+  grandecrecelle({ K, body, w, ty, main, deep, tc }) {
+    for (const s of [-1, 1]) {
+      const k = K().tube(17, 7, 0, 0, 0, main, { rx: Math.PI / 2, rz: 0 }).tube(10, 9, 0, 0, 0, deep, { rx: Math.PI / 2, rz: 0 }).tube(4, 12, 0, 0, 0, CREAM, { rx: Math.PI / 2, rz: 0 });
+      for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5; k.add(9, 7, 6, Math.cos(a) * 20, Math.sin(a) * 20, 0, tc, { rz: a + .5, ch: 1, tx: .5 }); }
+      const wheel = k.build(); wheel.position.set(-5, ty + 18, s * (w / 2 + 21)); body.add(wheel); wheel.userData.move = t => { wheel.rotation.z = -s * (Math.floor(t * 2) + Math.min(1, (t * 2 % 1) * 4)) * Math.PI / 5; };
+      body.add(K().add(6, 6, 12, -5, ty + 16, s * (w / 2 + 11), STEEL, { ch: 2 }).build());
+    }
+  },
+  // Roue de cabestan dans le dos, phare à deux étages, jupe de plaques
+  vieillereine({ K, body, head, w, ty, main, deep, tc }) {
+    const k = K(), R = 33; for (let i = 0; i < 16; i++) { const a = i * Math.PI / 8; k.add(5, 7, 14, 0, Math.cos(a) * R, Math.sin(a) * R, i % 2 ? main : deep, { rx: a, ch: 1 }); if (i % 2 === 0) k.add(4, 13, 4, 0, Math.cos(a) * (R + 9), Math.sin(a) * (R + 9), tc, { rx: a, ch: 1 }); if (i % 4 === 0) k.add(3, R, 3, 0, Math.cos(a) * R / 2, Math.sin(a) * R / 2, STEEL, { rx: a }); }
+    const wheel = k.tube(7, 7, 0, 0, 0, tc).build(); wheel.position.set(-w / 2 - 13, ty + 17, 0); body.add(wheel); wheel.userData.move = t => { wheel.rotation.x = t * .25; };
+    const skirt = K(); for (let i = 0; i < 9; i++) { const a = (i + .5) * Math.PI * 2 / 9; skirt.add(3, 21, 12, Math.cos(a) * 17, -7, Math.sin(a) * 17, i % 2 ? main : deep, { ry: -a, rz: .42, ch: 2, tz: .62 }); } body.add(skirt.build());
+    const tower = K().add(7, 5, 7, 0, 12.5, 0, main, { ch: 2 }).add(7, 7, 7, 0, 18, 0, '#ffe9a6', { ch: 2.2, lit: 1 }).add(11, 3, 11, 0, 23, 0, tc, { ch: 3, tx: .5, tz: .5 }).add(1.6, 9, 1.6, 0, 28, 0, deep, { ch: .4 }); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + .785; tower.add(1.2, 8, 1.2, Math.cos(a) * 4, 18, Math.sin(a) * 4, INK, { thin: 1 }); } head.add(tower.build());
+  },
+  // Haut-fourneau : trois cheminées inégales et le foyer ouvert sur le ventre
+  braisier({ K, body, w, ty, main, deep, tc }) {
+    const k = K(), x = -w / 2 - 8; for (const [z, h, r] of [[-15, 40, 6], [0, 58, 7.5], [15, 30, 6]]) k.tube(r, h, x, ty + h / 2 - 4, z, z ? deep : main, { rz: 0 }).tube(r + 2.4, 6, x, ty + h - 5, z, tc, { rz: 0 }).tube(r * .7, 2, x, ty + h - 1, z, '#ff9a3c', { rz: 0, lit: 1, thin: 1 }).tube(r + .8, 2.5, x, ty + h * .5, z, STEEL, { rz: 0, thin: 1 });
+    k.add(10, 9, 40, x, ty - 5, 0, DARK, { ch: 3 }).add(5, 17, 20, w / 2 + 3, ty - 2, 0, DARK, { ch: 4 }).add(5, 12, 15, w / 2 + 4, ty - 2, 0, '#ff8a2a', { ch: 3, lit: 1, thin: 1 }); for (let i = -2; i <= 2; i++) k.add(2, 13, 1.4, w / 2 + 6.5, ty - 2, i * 3.2, INK, { thin: 1 }); body.add(k.build()); body.userData.smoke = V(x, ty + 60, 0);
+  },
+};
 // --- Machines : un châssis humanoïde de chantier, décliné selon la fiche de la carte. Avant = +X ---
 function mech(m, team) {
   const l = m.look, main = `hsl(${l.hue}, 36%, 47%)`, deep = `hsl(${l.hue}, 34%, 27%)`, tc = team === null ? `hsl(${(l.hue + 24) % 360}, 62%, 62%)` : TEAM[team], heavy = clamp((m.hp - 600) / 640, 0, 1), root = new T.Group(), body = new T.Group(), legs = [], K = () => new Kit(.95);
@@ -61,7 +100,7 @@ function mech(m, team) {
   at(head, 2, top, l.hull === 'wedge' ? 4 : -3);
   // Grue dorsale et son câble
   const L = 16 + l.boom * 38, boom = K().add(4, L, 4, 0, L / 2, 0, tc, { ch: 1, tx: .6, tz: .6 }).add(7, 7, 9, 0, 0, 0, STEEL, { ch: 3 }).add(.8, L * .6, .8, -4, L * .68, 0, INK, { thin: 1 }).add(4, 4, 3, -4, L * .37, 0, DARK, { ch: 1 }).build();
-  boom.rotation.z = .55; at(boom, -w / 2 - 4, ty + 8, 7);
+  boom.rotation.z = .55; if (SIGN[m.id]) SIGN[m.id]({ K, body, head, w, ty, main, deep, tc }); else at(boom, -w / 2 - 4, ty + 8, 7);
   // Épaules et bras ; l'arme à droite, la porte de soute ou le crochet à gauche
   const sz = w / 2 + 9, R = new T.Group(), G = new T.Group();
   R.add(K().add(13, 11, 9, 0, 2, 2, tc, { ch: 3, tx: .8, tz: .75, oz: -1 }).add(6, 14, 6, 0, -8, 1, deep, { ch: 2 }).build());
@@ -78,7 +117,8 @@ function mech(m, team) {
   G.add(left.build()); at(G, 0, ty + 6, -sz);
   if (m.r === 3) body.add(K().add(1.2, 24, 9, -w / 2 - 9, ty + 4, -8, tc, { rz: -.2 }).add(1.2, 20, 7, -w / 2 - 9, ty + 2, -17, deep, { rz: -.25 }).build());
   root.scale.setScalar(1.12 + heavy * .16);
-  return { root, body, legs, R, G, gm, head, tip, hip };
+  const moves = []; root.traverse(o => { if (o.userData.move) moves.push(o.userData.move); });
+  return { root, body, legs, R, G, gm, head, tip, hip, moves, smoke: body.userData.smoke };
 }
 function pose(v, t, walk, recoil, wind) {
   const s = Math.sin(v.phase), run = clamp(walk, 0, 1);
@@ -87,8 +127,10 @@ function pose(v, t, walk, recoil, wind) {
     if (d.two) { g.rotation.z = q * .55 * run + .1; d.shin.rotation.z = -(.18 + c * .75 * run); } else { g.rotation.y = d.ry + q * .24 * run; g.position.y = v.hip + c * 4 * run; }
   }
   v.body.position.y = v.hip + Math.abs(s) * 1.8 * run + Math.sin(t * 1.7) * .5 - wind * 3; v.body.rotation.z = -.09 * run + wind * .12; v.body.rotation.y = s * .07 * run;
-  v.R.rotation.z = wind * .28 + s * .05 * run; v.gm.position.x = 3 - recoil * 6; v.G.rotation.z = -s * .28 * run; v.head.rotation.y = Math.sin(t * .6 + v.hip) * .2;
+  v.R.rotation.z = wind * .28 + s * .05 * run; v.gm.position.x = 3 - recoil * 6; v.G.rotation.z = -s * .28 * run; v.head.rotation.y = Math.sin(t * .6 + v.hip) * .2; for (const f of v.moves) f(t);
 }
+// Encombrement réel, pour cadrer les machines plus grandes que les autres
+const extent = v => { v.root.updateMatrixWorld(true); const b = new T.Box3().setFromObject(v.root); return { top: b.max.y, wide: Math.max(-b.min.x, b.max.x, -b.min.z, b.max.z) }; };
 const drop = o => o.traverse(q => { if (q.geometry) q.geometry.dispose(); if (q.material && q.material.userData.own) { q.material.map?.dispose(); q.material.dispose(); } });
 const own = m => { m.userData.own = true; return m; };
 function lights(sc, warm) {
@@ -130,7 +172,7 @@ const View3D = {
     const sol = s.map.terrain === 'sol', sc = this.sc = new T.Scene(), sky = sol ? '#e2b98a' : '#2a3550'; sc.background = new T.Color(sky); sc.fog = new T.Fog(sky, 1700, 3600); this.sun = lights(sc, sol); sc.add(ground(s, sol), decor(s, sol));
     this.cam = new T.PerspectiveCamera(30, 1, 20, 9000); this.home = V(); this.look = V(600, 0, 320); this.fx = []; this.u = new Map();
     for (const u of s.units) {
-      const v = mech(u.m, u.team); v.phase = u.i; v.px = u.x; v.py = u.y; v.recoil = v.wind = v.walk = 0; if (u.boss) v.root.scale.multiplyScalar(1.45);
+      const v = mech(u.m, u.team); v.phase = u.i; v.px = u.x; v.py = u.y; v.recoil = v.wind = v.walk = 0; if (u.boss) v.root.scale.multiplyScalar(1.45); pose(v, 0, 0, 0, 0); v.top = extent(v).top;
       const sh = new T.Shape(); if (u.w.shape === 'lane') { sh.moveTo(0, -u.w.width); sh.lineTo(1000, -u.w.width); sh.lineTo(1000, u.w.width); sh.lineTo(0, u.w.width); } else { sh.moveTo(0, 0); sh.lineTo(1000 * Math.cos(u.w.half), -1000 * Math.sin(u.w.half)); sh.absarc(0, 0, 1000, -u.w.half, u.w.half, false); }
       v.zone = new T.Mesh(new T.ShapeGeometry(sh, 28), flat(TEAM[u.team], .15)); v.zone.rotation.x = Math.PI / 2; v.pivot = new T.Group(); v.pivot.add(v.zone); v.pivot.position.y = 1.5 + u.i * .3 + u.team; sc.add(v.pivot, v.root);
       v.ring = new T.Mesh(new T.RingGeometry(27, 32, 32), flat(TEAM[u.team], .95)); v.ring.rotation.x = -Math.PI / 2; v.ring.position.y = 4; sc.add(v.ring);
@@ -182,6 +224,7 @@ const View3D = {
       v.root.position.set(u.x, 0, u.y); v.root.rotation.y = -u.a; pose(v, this.t + u.i, v.walk, v.recoil, v.wind); v.ring.position.set(u.x, 4, u.y);
       const k = this.E.reach(u) / 1000; v.pivot.position.x = u.x; v.pivot.position.z = u.y; v.pivot.rotation.y = -u.a; v.zone.scale.set(k, u.w.shape === 'lane' ? 1 : k, 1); v.zone.material.opacity = u.team ? (u.wind ? .42 : u.target ? .14 : .05) : u.i === sel ? .3 : .12;
       if (v.mark) { v.mark.position.set(u.tx, 0, u.ty); v.mark.rotation.y = -u.ta; v.mark.children[0].material.opacity = u.i === sel ? .95 : .45; const h = this.handle(u); v.knob.position.set(h.x, 6, h.y); }
+      if (v.smoke && live && dt && Math.random() < dt * 9) { const p = v.body.localToWorld(v.smoke.clone()); this.spark(p.x, p.y, p.z, 1, 40, Math.random() < .35 ? '#ff9a3c' : '#59635f', 7); }
       if (u.wind && live) { const p = this.muzzle(u); this.spark(p.x, p.y, p.z, 1, 60, TEAM[u.team], 5); }
     }
     const up = V(0, 1, 0), M = new T.Matrix4(), Q = new T.Quaternion();
@@ -189,7 +232,7 @@ const View3D = {
     this.bit.forEach((b, i) => { if (b.t > 0) { b.t -= dt; b.v.y -= 420 * dt; b.p.addScaledVector(b.v, dt); if (b.p.y < 2) { b.p.y = 2; b.v.multiplyScalar(.5); b.v.y *= -.4; } } const z = b.t > 0 ? b.s * b.t / b.d : 0; M.compose(b.p, Q, V(z, z, z)); this.bits.setMatrixAt(i, M); }); this.bits.instanceMatrix.needsUpdate = true;
     // Caméra : plan large, ou rapprochée au départ d'une Rupture
     const pos = this.home.clone(), look = this.look.clone(); let fov = 30;
-    if (this.cine) { const q = this.cine; q.t += dt; if (q.t >= q.d || q.u.dead) this.cine = null; else { const e = clamp(Math.min(q.t / .4, (q.d - q.t) / .35), 0, 1), k = e * e * (3 - 2 * e), a = Math.atan2(q.e.y - q.u.y, q.e.x - q.u.x), side = q.u.y > 320 ? -1 : 1, h = q.u.boss ? 1.4 : 1; pos.lerp(V(q.u.x + Math.cos(a) * 95 - Math.sin(a) * 105 * side, 30 * h, q.u.y + Math.sin(a) * 95 + Math.cos(a) * 105 * side), k); look.lerp(V(q.u.x, 46 * h, q.u.y), k); fov = 30 + 12 * k; } }
+    if (this.cine) { const q = this.cine; q.t += dt; if (q.t >= q.d || q.u.dead) this.cine = null; else { const e = clamp(Math.min(q.t / .4, (q.d - q.t) / .35), 0, 1), k = e * e * (3 - 2 * e), a = Math.atan2(q.e.y - q.u.y, q.e.x - q.u.x), side = q.u.y > 320 ? -1 : 1, h = clamp(this.u.get(q.u).top / 88, 1, 1.9); pos.lerp(V(q.u.x + Math.cos(a) * 95 * h - Math.sin(a) * 105 * h * side, 30 * h, q.u.y + Math.sin(a) * 95 * h + Math.cos(a) * 105 * h * side), k); look.lerp(V(q.u.x, 46 * h, q.u.y), k); fov = 30 + 12 * k; } }
     if (shake) pos.add(V((Math.random() - .5) * shake * 1.5, (Math.random() - .5) * shake * 1.5, 0)); c.position.copy(pos); if (c.fov !== fov) { c.fov = fov; c.updateProjectionMatrix(); } c.lookAt(look); c.updateMatrixWorld(); this.r.render(this.sc, c);
   },
   // Illustrations des cartes : une image par machine, rendue une seule fois
@@ -199,15 +242,15 @@ const View3D = {
     for (const m of list) {
       const sc = new T.Scene(), v = mech(m, null), h = m.look.hue, c = new T.PerspectiveCamera(26, 4 / 3, 5, 900); v.phase = .9; v.root.rotation.y = -.62; pose(v, 1, .35, 0, .5); sc.add(v.root); sc.background = new T.Color(`hsl(${(h + 185) % 360}, 24%, 68%)`);
       const fl = new T.Mesh(new T.CircleGeometry(400, 40), own(new T.MeshToonMaterial({ color: `hsl(${(h + 185) % 360}, 16%, 40%)`, gradientMap: ramp }))); fl.rotation.x = -Math.PI / 2; sc.add(fl);
-      sc.add(new T.HemisphereLight('#fff6e6', '#4b4a55', 1.6)); const d = new T.DirectionalLight('#fff', 2.5); d.position.set(80, 120, 90); sc.add(d); const z = v.root.scale.x / 1.12; c.position.set(30, 34 * z, 205 * z); c.lookAt(12, 41 * z, 0); r.render(sc, c); out[m.id] = r.domElement.toDataURL('image/jpeg', .86); drop(sc);
+      sc.add(new T.HemisphereLight('#fff6e6', '#4b4a55', 1.6)); const d = new T.DirectionalLight('#fff', 2.5); d.position.set(80, 120, 90); sc.add(d); const z = Math.max(v.root.scale.x / 1.12, extent(v).top / 88); c.position.set(30, 34 * z, 205 * z); c.lookAt(12 / z, 44 * z, 0); r.render(sc, c); out[m.id] = r.domElement.toDataURL('image/jpeg', .86); drop(sc);
     }
     r.dispose(); r.forceContextLoss(); return out;
   },
   // Aperçu tournant d'une machine (fiche de la collection)
   preview(cv, m) {
     let r; try { r = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); } catch { return null; }
-    const sc = new T.Scene(), v = mech(m, null), c = new T.PerspectiveCamera(28, 1, 5, 900); v.phase = 0; sc.add(v.root); sc.add(new T.HemisphereLight('#fff6e6', '#4b4a55', 1.6)); const d = new T.DirectionalLight('#fff', 2.5); d.position.set(80, 120, 90); sc.add(d); const w = cv.clientWidth, h = cv.clientHeight; r.setPixelRatio(Math.min(2, devicePixelRatio)); r.setSize(w, h, false); c.aspect = w / h; c.updateProjectionMatrix(); c.position.set(0, 84, 325); c.lookAt(0, 48, 0);
-    let a = -.6, drag = null, id = 0, last = 0; cv.onpointerdown = e => { drag = e.clientX; cv.setPointerCapture(e.pointerId); }; cv.onpointermove = e => { if (drag !== null) { a += (e.clientX - drag) * .012; drag = e.clientX; } }; cv.onpointerup = cv.onpointercancel = () => { drag = null; };
+    const sc = new T.Scene(), v = mech(m, null), c = new T.PerspectiveCamera(28, 1, 5, 900); v.phase = 0; sc.add(v.root); sc.add(new T.HemisphereLight('#fff6e6', '#4b4a55', 1.6)); const d = new T.DirectionalLight('#fff', 2.5); d.position.set(80, 120, 90); sc.add(d); const w = cv.clientWidth, h = cv.clientHeight; r.setPixelRatio(Math.min(2, devicePixelRatio)); r.setSize(w, h, false); c.aspect = w / h; c.updateProjectionMatrix(); pose(v, 0, 0, 0, 0); const q = extent(v), z = Math.max(1, q.top / 124, q.wide / 100); c.position.set(0, 84 * z, 325 * z); c.lookAt(0, 48 * z, 0);
+    let a = -1.15, drag = null, id = 0, last = 0; cv.onpointerdown = e => { drag = e.clientX; cv.setPointerCapture(e.pointerId); }; cv.onpointermove = e => { if (drag !== null) { a += (e.clientX - drag) * .012; drag = e.clientX; } }; cv.onpointerup = cv.onpointercancel = () => { drag = null; };
     const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, loop = t => { id = requestAnimationFrame(loop); const dt = Math.min(.1, (t - last) / 1000); last = t; if (drag === null && !calm) a += dt * .45; v.root.rotation.y = a; pose(v, calm ? 0 : t / 1000, 0, 0, 0); r.render(sc, c); }; id = requestAnimationFrame(loop);
     return () => { cancelAnimationFrame(id); drop(sc); r.dispose(); r.forceContextLoss(); };
   },
