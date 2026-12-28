@@ -3,7 +3,7 @@
 (function (root) {
   const D = typeof module !== 'undefined' ? require('./data.js') : { RARITIES, CARDS, BY_ID, MAX_LEVEL };
   const PITY_PROTO = 10, PITY_RELIC = 50, FOIL = .08, PRICE = [12, 30, 90, 220], DUP = [2, 5, 15, 40];
-  const fresh = () => ({ v: 1, scrap: 1000, owned: { bricole: 1, palan: 1, chalumeau: 1, odile: 1, tiburce: 1, yelda: 1, depanneuse: 1 }, support: ['depanneuse', null], stars: [], aid: [[null, null], [null, null], [null, null]], foil: {}, auto: 0, exp: 0, top: 1, best: 0, jetons: 0, bons: [0, 0], feat: false, grat: 3, sheet: { n: 0, seed: Math.floor(Math.random() * 2 ** 31), open: [] }, season: { n: 0, pts: 0, games: 0 }, jobs: { day: 0, prog: [0, 0, 0] }, deck: [['bricole', 'odile', null], ['palan', 'tiburce', null], ['chalumeau', 'yelda', null]], pityP: 0, pityR: 0, rank: 1, wins: 0, games: 0, mute: false, view: '3d', fps: true, help: false });
+  const fresh = () => ({ v: 1, scrap: 1000, owned: { bricole: 1, palan: 1, chalumeau: 1, odile: 1, tiburce: 1, yelda: 1, depanneuse: 1 }, support: ['depanneuse', null], stars: [], aid: [0, 1, 2].map(() => [[null, null, null], [null, null, null]]), tuto: false, sol: '', foil: {}, auto: 0, exp: 0, top: 1, best: 0, jetons: 0, bons: [0, 0], feat: false, grat: 3, sheet: { n: 0, seed: Math.floor(Math.random() * 2 ** 31), open: [] }, season: { n: 0, pts: 0, games: 0 }, jobs: { day: 0, prog: [0, 0, 0] }, deck: [['bricole', 'odile', null], ['palan', 'tiburce', null], ['chalumeau', 'yelda', null]], pityP: 0, pityR: 0, rank: 1, wins: 0, games: 0, mute: false, view: '3d', fps: true, help: false });
   // Trois caisses : 'ligne' (toutes les cartes), 'machine' (machines seules), 'saison' (vedettes : une chance sur deux
   // à rareté égale ; une Relique hors vedette garantit que la suivante le sera). Les garanties sont communes.
   function pool(caisse, r) { return D.CARDS.filter(c => c.r === r && (caisse !== 'machine' || c.type === 'machine')); }
@@ -47,7 +47,8 @@
     if (Array.isArray(o.deck) && o.deck.length === 3) f.deck = o.deck.map(s => types.map((t, i) => { const c = Array.isArray(s) && typeof s[i] === 'string' && Object.hasOwn(D.BY_ID, s[i]) ? D.BY_ID[s[i]] : null; return c && c.type === t && f.owned[c.id] ? c.id : null; }));
     const own = (id, t) => (typeof id === 'string' && Object.hasOwn(D.BY_ID, id) && D.BY_ID[id].type === t && f.owned[id] ? id : null), seen = new Set(f.deck.flat());
     const once = id => { if (!id || seen.has(id)) return null; seen.add(id); return id; };
-    f.aid = [0, 1, 2].map(i => { const a = Array.isArray(o.aid) && Array.isArray(o.aid[i]) ? o.aid[i] : []; return [once(own(a[0], 'machine')), once(own(a[1], 'pilote'))]; });
+    f.aid = [0, 1, 2].map(i => { const a = Array.isArray(o.aid) && Array.isArray(o.aid[i]) ? o.aid[i] : []; return ['machine', 'pilote'].map((t, k) => { const l = [].concat(a[k] ?? []); return [0, 1, 2].map(j => once(own(l[j], t))); }); }); // avant la version 21 : une seule carte par emplacement
+    f.tuto = !!o.tuto; f.sol = ['sol', 'vide'].includes(o.sol) ? o.sol : '';
     for (const c of D.CARDS) if (o.foil && o.foil[c.id] && f.owned[c.id]) f.foil[c.id] = 1;
     f.jetons = int(o.jetons, 0, 0, 1e6); f.bons = [0, 1].map(i => int(Array.isArray(o.bons) ? o.bons[i] : 0, 0, 0, 999)); f.feat = !!o.feat; f.grat = int(o.grat, 3, 0, 999);
     const q = o.sheet || {}; f.sheet = { n: int(q.n, 0, 0, 1e6), seed: int(q.seed, f.sheet.seed, 0, 2 ** 31), open: Array.isArray(q.open) ? [...new Set(q.open.filter(v => Number.isInteger(v) && v >= 0 && v < 12))].slice(0, 11) : [] };

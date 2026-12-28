@@ -300,6 +300,13 @@ function decor(s, kind, q) {
 }
 const flat = (c, o) => own(new T.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, side: T.DoubleSide }));
 
+// Zone de tir de chaque arme, construite une fois : la posture peut changer l'arme en plein combat
+const AREA = {};
+function area(w) {
+  if (AREA[w.id]) return AREA[w.id]; const sh = new T.Shape();
+  if (w.shape === 'lane') { sh.moveTo(0, -w.width); sh.lineTo(1000, -w.width); sh.lineTo(1000, w.width); sh.lineTo(0, w.width); } else { sh.moveTo(0, 0); sh.lineTo(1000 * Math.cos(w.half), -1000 * Math.sin(w.half)); sh.absarc(0, 0, 1000, -w.half, w.half, false); }
+  const g = AREA[w.id] = new T.ShapeGeometry(sh, 28); g.userData.keep = true; return g;
+}
 const View3D = {
   r: null, ok: true,
   start(cv, s, E) {
@@ -310,8 +317,7 @@ const View3D = {
     this.cam = new T.PerspectiveCamera(30, 1, 20, 9000); this.home = V(); this.look = V(600, 0, 320); this.fx = []; this.u = new Map();
     for (const u of [...s.units, ...s.aids]) {
       const v = mech(u.m, u.team, this.fin ?? '-b', '#' + u.i + u.team); v.phase = u.i; v.px = u.x; v.py = u.y; v.recoil = v.wind = v.walk = 0; if (u.boss) v.root.scale.multiplyScalar(1.45); pose(v, 0, 0, 0, 0); v.top = extent(v).top;
-      const sh = new T.Shape(); if (u.w.shape === 'lane') { sh.moveTo(0, -u.w.width); sh.lineTo(1000, -u.w.width); sh.lineTo(1000, u.w.width); sh.lineTo(0, u.w.width); } else { sh.moveTo(0, 0); sh.lineTo(1000 * Math.cos(u.w.half), -1000 * Math.sin(u.w.half)); sh.absarc(0, 0, 1000, -u.w.half, u.w.half, false); }
-      v.zone = new T.Mesh(new T.ShapeGeometry(sh, 28), flat(TEAM[u.team], .15)); v.zone.rotation.x = Math.PI / 2; v.pivot = new T.Group(); v.pivot.add(v.zone); v.pivot.position.y = 1.5 + u.i * .3 + u.team; sc.add(v.pivot, v.root);
+      v.zone = new T.Mesh(area(u.w), flat(TEAM[u.team], .15)); v.zone.rotation.x = Math.PI / 2; v.pivot = new T.Group(); v.pivot.add(v.zone); v.pivot.position.y = 1.5 + u.i * .3 + u.team; sc.add(v.pivot, v.root);
       v.ring = new T.Mesh(new T.RingGeometry(27, 32, 32), flat(TEAM[u.team], .95)); v.ring.rotation.x = -Math.PI / 2; v.ring.position.y = 4; sc.add(v.ring);
       if (!u.team && !u.aid) { v.mark = new T.Group(); const f = flat(TEAM[0], .9); for (const [x, z, w, d] of [[0, -28, 76, 4], [0, 28, 76, 4], [-36, 0, 4, 56], [36, 0, 4, 56]]) { const q = new T.Mesh(new T.PlaneGeometry(w, d), f); q.rotation.x = -Math.PI / 2; q.position.set(x, 5, z); v.mark.add(q); } v.knob = new T.Mesh(new T.CylinderGeometry(15, 15, 7, 20), own(new T.MeshToonMaterial({ color: TEAM[0], gradientMap: ramp }))); sc.add(v.mark, v.knob); }
       if (!u.boss) pose(v, 0, 0, 0, 0); caster(v); this.u.set(u, v);
@@ -342,7 +348,7 @@ const View3D = {
   ball(p, r, c, d) { const m = new T.Mesh(ORB, flat(c, .95)); m.position.copy(p); this.sc.add(m); this.fx.push({ k: 'ball', m, r, t: d, d }); },
   event(f) {
     if (!this.sc) return; const hit = e => V(e.x, 34, e.y);
-    if (f.k === 'shot') { const v = this.u.get(f.u), a = this.muzzle(f.u), b = hit({ x: f.ex + (f.hit ? 0 : 34), y: f.ey + (f.hit ? 0 : 26) }), w = f.u.m.weapon; v.recoil = 1; this.ball(a, 6, '#ffe9a6', .09); if (w === 'torche') { const d = b.clone().sub(a); for (let i = 0; i < 5; i++) { const p = a.clone().addScaledVector(d, .15 + i * .18); this.spark(p.x, p.y, p.z, 1, 30, i % 2 ? '#ffb14a' : '#ffe9a6', 12); } } else Object.assign(this.bolt(a, b, w === 'rivet' ? 1.6 : w === 'harpon' ? 2.4 : 6, w === 'mortier' ? '#ffb14a' : '#fff6dc', w === 'mortier' ? .4 : .16), { arc: w === 'mortier' ? 120 : 0 }); if (f.hit) this.spark(b.x, b.y, b.z, 3, 130, '#ffd27a', 4); }
+    if (f.k === 'shot') { const v = this.u.get(f.u), a = this.muzzle(f.u), b = hit({ x: f.ex + (f.hit ? 0 : 34), y: f.ey + (f.hit ? 0 : 26) }), w = f.w; v.recoil = 1; this.ball(a, 6, '#ffe9a6', .09); if (w === 'torche') { const d = b.clone().sub(a); for (let i = 0; i < 5; i++) { const p = a.clone().addScaledVector(d, .15 + i * .18); this.spark(p.x, p.y, p.z, 1, 30, i % 2 ? '#ffb14a' : '#ffe9a6', 12); } } else Object.assign(this.bolt(a, b, w === 'rivet' ? 1.6 : w === 'harpon' ? 2.4 : 6, w === 'mortier' ? '#ffb14a' : '#fff6dc', w === 'mortier' ? .4 : .16), { arc: w === 'mortier' ? 120 : 0 }); if (f.hit) this.spark(b.x, b.y, b.z, 3, 130, '#ffd27a', 4); }
     else if (f.k === 'rupture') { const a = this.muzzle(f.u), b = hit(f.e); this.bolt(a, b, 13, TEAM[f.u.team], .55).full = true; this.bolt(a, b, 6, '#fffaf0', .5).full = true; this.ball(b, 60, '#fff3cf', .4); this.spark(b.x, b.y, b.z, 34, 330, TEAM[f.u.team], 8); }
     else if (f.k === 'percee') { const a = this.muzzle(f.u), b = hit(f.e); for (let i = 0; i < 3; i++) { const p = b.clone().add(V((i - 1) * 16, (i % 2) * 18, (1 - i) * 12)); this.bolt(a, p, 4, i % 2 ? '#fffaf0' : TEAM[f.u.team], .22 + i * .07).full = true; } if (f.dmg) { this.ball(b, 40, '#ffe9a6', .25); this.spark(b.x, b.y, b.z, 16, 260, TEAM[f.u.team], 6); } this.u.get(f.u).recoil = 1; }
     else if (f.k === 'parry' || f.k === 'boost') this.ball(V(f.u.x, 40, f.u.y), 74, TEAM[f.u.team], .6);
@@ -384,7 +390,7 @@ const View3D = {
       if (v.chute !== undefined) { v.chute = undefined; v.root.rotation.z = 0; } this.wear(v, u, live ? dt : 0);
       const m = Math.hypot(u.x - v.px, u.y - v.py); v.px = u.x; v.py = u.y; if (live && dt) { v.phase += Math.min(m, 20) * .09; v.walk += (clamp(m / dt / 45, 0, 1) - v.walk) * Math.min(1, dt * 9); } v.recoil = Math.max(0, v.recoil - dt * 7); v.wind += ((u.wind ? 1 : 0) - v.wind) * Math.min(1, dt * 7);
       v.root.position.set(u.x, 0, u.y); v.root.rotation.y = -u.a; pose(v, this.t + u.i, v.walk, v.recoil, v.wind); v.ring.position.set(u.x, 4, u.y);
-      const k = this.E.reach(u) / 1000; v.pivot.position.x = u.x; v.pivot.position.z = u.y; v.pivot.rotation.y = -u.a; v.zone.scale.set(k, u.w.shape === 'lane' ? 1 : k, 1); v.zone.material.opacity = u.team ? (u.wind ? .42 : u.target ? .14 : .05) : u.i === sel ? .3 : .12;
+      const k = this.E.reach(u) / 1000; v.pivot.position.x = u.x; v.pivot.position.z = u.y; v.pivot.rotation.y = -u.a; v.zone.geometry = area(u.w); v.zone.scale.set(k, u.w.shape === 'lane' ? 1 : k, 1); v.zone.material.opacity = u.team ? (u.wind ? .42 : u.target ? .14 : .05) : u.i === sel ? .3 : .12;
       if (v.mark) { v.mark.position.set(u.tx, 0, u.ty); v.mark.rotation.y = -u.ta; v.mark.children[0].material.opacity = u.i === sel ? .95 : .45; const h = this.handle(u); v.knob.position.set(h.x, 6, h.y); }
       if (v.smoke && live && dt && Math.random() < dt * 9) { const p = v.body.localToWorld(v.smoke.clone()); this.spark(p.x, p.y, p.z, 1, 40, Math.random() < .35 ? '#ff9a3c' : '#59635f', 7); }
       if (u.wind && live) { const p = this.muzzle(u); this.spark(p.x, p.y, p.z, 1, 60, TEAM[u.team], 5); }

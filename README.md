@@ -8,7 +8,7 @@ les dessins et les sons sont originaux.
 
 - Une unité = une machine + un pilote + un équipement facultatif. Trois unités, 1 000 points au plus.
 - Glisser la carte déplace l'unité ; elle tire seule quand un ennemi est dans sa zone.
-- Quatre postures en cercle : Assaut (précision) bat Éclair (esquive), qui bat Fracas (dégâts, critiques, lenteur), qui bat Garde (protection), qui bat Assaut. Chacune a sa portée ; certaines machines n'en ont que trois.
+- Quatre postures en cercle : Assaut (précision) bat Éclair (esquive), qui bat Fracas (dégâts, critiques, lenteur), qui bat Garde (protection), qui bat Assaut. Chacune a son arme et sa portée ; certaines machines n'en ont que trois.
 - **Percée** : garder la cible en zone remplit la visée ; visée pleine, attaque gratuite et immédiate, perdue au bout de 7 s.
 - **Rupture** : la grosse attaque, payée en énergie dès que la cible est accrochée, plus précise visée pleine, à confirmer après lecture des chiffres.
 - **Escorte** (800 points, facultative) : par unité, un Renfort (machine appelée 9 s, à partir de la cadence 2) et un Soutien (pilote qui appuie une Rupture ou pare celle d'en face).
@@ -48,6 +48,7 @@ node tests/ui.js [dossier] 3d  # vue 3D : fiches, combat, Rupture
 node tests/ui.js [dossier] lieux   # les 4 terrains et les portraits
 node tests/ui.js [dossier] caisse  # l'ouverture de caisse
 node tests/ui.js [dossier] ligue   # ligue, tirage, escorte et combat classé
+node tests/ui.js [dossier] tuto    # tutoriel joué en entier
 node tests/ui.js [dossier] mesure  # coût du rendu 3D : appels de dessin, tampons créés
 node tests/campaign.js      # difficulté de chaque mission, IA contre IA
 node tests/balance.js 2000  # IA contre IA, victoires par carte
@@ -62,6 +63,7 @@ Manœuvres (`ops` dans `data.js`) : chaque machine a sa Rupture, puis un réglag
 | `gacha.js` | Tirage, garanties, sauvegarde |
 | `campaign.js` | Missions et étoiles |
 | `grade.js` | Score noté, grades, promotions et rétrogradations |
+| `tuto.js` | Tutoriel jouable, douze étapes |
 | `season.js` | Ligue, saisons, contrats, planche à gratter |
 | `banc.js` | Test de fluidité lancé depuis l'accueil |
 | `battle.js` | Terrain, tactile, tableau de bord |

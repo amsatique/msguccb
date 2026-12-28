@@ -8,7 +8,7 @@ if (!isMainThread) {
     const r = E.rng(i * 7919 + 77), decks = [E.enemyDeck(9, r), E.enemyDeck(9, r)], aids = decks.map(d => E.enemyAids(9, r, d)), s = E.create({ decks, aids, map: i % D.MAPS.length, seed: i });
     s.units.forEach(u => (u.ctrl = 2)); while (s.over === null) { E.step(s); s.fx.length = 0; }
     if (s.over === 0) a.left++; if (s.over < 0) a.draw++; if (!s.gauge[0] || !s.gauge[1]) a.ko++; a.T += s.t; a.kills += s.units.reduce((n, u) => n + u.kills, 0);
-    aids.forEach((l, t) => l.flat().filter(Boolean).forEach(id => { const c = D.BY_ID[id], k = '_' + c.type + '.' + c.esc.k; (a.st[k] ??= [0, 0])[0]++; if (s.over === t) a.st[k][1]++; }));
+    aids.forEach((l, t) => l.flat(2).filter(Boolean).forEach(id => { const c = D.BY_ID[id], k = '_' + c.type + '.' + c.esc.k; (a.st[k] ??= [0, 0])[0]++; if (s.over === t) a.st[k][1]++; }));
     decks.forEach((d, t) => d.flat().filter(Boolean).forEach(id => { (a.st[id] ??= [0, 0])[0]++; if (s.over === t) a.st[id][1]++; }));
   }
   parentPort.postMessage(a);

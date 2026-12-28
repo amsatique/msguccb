@@ -1,7 +1,7 @@
 'use strict';
 // Données du jeu : tout l'univers (noms, machines, équipages) est original.
 // Affichée sur l'accueil ; même numéro que CACHE dans sw.js (un test le vérifie).
-const VERSION = { n: 20, date: '28/12/2026' };
+const VERSION = { n: 21, date: '28/12/2026' };
 // Machines qui ont un modèle 3D dans modeles/ ; à défaut, view3d.js les construit par code
 const MODELES = ['bricole', 'palan', 'chalumeau', 'pelle', 'cabestan', 'musaraigne', 'crecelle', 'longuevue', 'etambot', 'noctuelle', 'pilon', 'grandecrecelle', 'vieillereine', 'braisier'];
 const RARITIES = [
@@ -17,22 +17,23 @@ const WEAPONS = {
   torche:  { name: 'Torche', shape: 'cone', range: 190, half: 0.9, dmg: 19, cd: 0.32 },
   mortier: { name: 'Mortier', shape: 'cone', range: 370, half: 0.3, dmg: 40, cd: 2.3, arc: true },
 };
+for (const k in WEAPONS) WEAPONS[k].id = k;
 const TERRAINS = { vide: 'Vide', sol: 'Sol' };
 // look : pattes, coque, bras, teinte — sert au dessin procédural
 const M = (id, name, r, cost, hp, speed, turn, power, weapon, terrain, rupture, burst, energy, look, text) =>
   ({ id, type: 'machine', name, r, cost, hp, speed, turn, power, weapon, terrain, rupture, burst, energy, look, text });
 const MACHINES = [
-  M('bricole','Bricole',0,190,620,88,2.6,1.00,'rivet','sol','Volée de rivets',230,45,{legs:4,hull:'box',w:.50,h:.26,boom:.30,hue:38},'Engin de chantier que tout le monde sait réparer.'),
+  M('bricole','Bricole',0,190,650,88,2.6,1.00,'rivet','sol','Volée de rivets',230,45,{legs:4,hull:'box',w:.50,h:.26,boom:.30,hue:38},'Engin de chantier que tout le monde sait réparer.'),
   M('palan','Palan',0,205,700,74,2.1,1.00,'harpon','vide','Câble tendu',250,50,{legs:3,hull:'tall',w:.34,h:.42,boom:.46,hue:196},'Treuil de quai, patient et précis.'),
   M('chalumeau','Chalumeau',0,195,690,100,2.9,1.00,'torche','sol','Découpe franche',250,45,{legs:2,hull:'wedge',w:.44,h:.28,boom:.22,hue:14},'Découpeur d’épaves. Travaille au contact.'),
   M('pelle','Pelle-Neuve',0,200,650,70,1.9,1.00,'mortier','sol','Tir en cloche',240,50,{legs:6,hull:'box',w:.56,h:.22,boom:.28,hue:78},'Lance des charges de terrassement.'),
   M('cabestan','Cabestan',0,215,820,64,1.8,1.00,'rivet','vide','Grand serrage',240,50,{legs:4,hull:'round',w:.44,h:.38,boom:.24,hue:220},'Lourd, lent, difficile à déloger.'),
-  M('musaraigne','Musaraigne',1,235,710,122,3.5,1.10,'torche','sol','Morsure',285,45,{legs:6,hull:'wedge',w:.40,h:.20,boom:.18,hue:330},'Éclaireur de galerie. Toujours dans le dos.'),
+  M('musaraigne','Musaraigne',1,235,750,124,3.5,1.10,'torche','sol','Morsure',285,45,{legs:6,hull:'wedge',w:.40,h:.20,boom:.18,hue:330},'Éclaireur de galerie. Toujours dans le dos.'),
   M('crecelle','Crécelle',1,250,760,96,2.7,1.14,'rivet','vide','Rafale longue',285,50,{legs:2,hull:'tall',w:.32,h:.40,boom:.38,hue:52},'On l’entend avant de la voir.'),
   M('longuevue','Longue-Vue',1,255,690,78,2.2,1.22,'harpon','sol','Trait lointain',310,55,{legs:3,hull:'wedge',w:.36,h:.30,boom:.62,hue:168},'Ancien théodolite, reconverti au tir.'),
   M('etambot','Étambot',1,265,1030,66,1.9,1.06,'torche','vide','Mur de feu',290,50,{legs:4,hull:'box',w:.52,h:.36,boom:.22,hue:8},'La poupe d’un remorqueur, avec des pattes.'),
   M('noctuelle','Noctuelle',2,300,760,118,3.3,1.24,'harpon','vide','Aile coupante',350,55,{legs:2,hull:'wedge',w:.52,h:.24,boom:.52,hue:276},'Prototype silencieux de la compagnie Orvane.'),
-  M('pilon','Marteau-Pilon',2,320,960,64,1.9,1.18,'mortier','sol','Frappe de fond',370,60,{legs:6,hull:'round',w:.52,h:.40,boom:.32,hue:24},'Fait trembler le pont à chaque pas.'),
+  M('pilon','Marteau-Pilon',2,320,1040,66,1.9,1.18,'mortier','sol','Frappe de fond',370,60,{legs:6,hull:'round',w:.52,h:.40,boom:.32,hue:24},'Fait trembler le pont à chaque pas.'),
   M('grandecrecelle','Double-Crécelle',2,310,880,98,2.8,1.28,'rivet','sol','Double rafale',350,55,{legs:4,hull:'tall',w:.42,h:.42,boom:.44,hue:60},'Deux tambours, un seul bouton d’arrêt. Cassé.'),
   M('vieillereine','Vieille-Reine',3,385,1190,82,2.4,1.40,'harpon','vide','Dernier amarrage',450,65,{legs:6,hull:'tall',w:.46,h:.50,boom:.58,hue:348},'La première Haleuse. Personne ne sait qui l’a construite.'),
   M('braisier','Grand Braisier',3,380,1090,98,2.9,1.36,'torche','sol','Coulée blanche',440,60,{legs:4,hull:'round',w:.50,h:.44,boom:.34,hue:18},'Un haut-fourneau qui a appris à courir.'),
@@ -41,9 +42,15 @@ const MACHINES = [
 const MODES = {
   bricole: [1, .92, 0, 1.05], palan: [1, 0, 1.08, .95], chalumeau: [1.05, 1.2, 1.05, 0], pelle: [.95, 0, 1.02, .9], cabestan: [.95, 0, 1, 1.1],
   musaraigne: [1.05, 1.22, 0, .95], crecelle: [1.12, 1.1, 1, 0], longuevue: [1.12, .95, 1, 0], etambot: [1, 0, 1.1, 1],
-  noctuelle: [1.05, 1.12, .95, .9], pilon: [.95, .85, 1, .95], grandecrecelle: [1, 1, 1.08, .95], vieillereine: [1.08, 1, 1.08, 1], braisier: [1, 1.1, 1.1, 1],
+  noctuelle: [1.05, 1.12, .95, .9], pilon: [1, .95, 1.05, 1], grandecrecelle: [1, 1, 1.08, .95], vieillereine: [1.08, 1, 1.08, 1], braisier: [1, 1.1, 1.1, 1],
 };
-MACHINES.forEach(m => { m.modes = MODES[m.id]; });
+// Arme de chaque posture : celle de la machine, sauf exceptions { posture: arme }
+const ARMS = {
+  bricole: { 1: 'torche' }, palan: { 3: 'rivet' }, chalumeau: { 0: 'rivet' }, pelle: { 3: 'torche' }, cabestan: { 2: 'harpon' },
+  musaraigne: { 0: 'rivet' }, crecelle: { 2: 'mortier' }, longuevue: { 1: 'rivet' }, etambot: { 3: 'mortier' },
+  noctuelle: { 1: 'torche', 3: 'rivet' }, pilon: { 1: 'rivet', 3: 'torche' }, grandecrecelle: { 2: 'mortier', 3: 'harpon' }, vieillereine: { 1: 'rivet', 2: 'torche' }, braisier: { 0: 'rivet', 3: 'mortier' },
+};
+MACHINES.forEach(m => { m.modes = MODES[m.id]; m.arms = [0, 1, 2, 3].map(i => ARMS[m.id][i] || m.weapon); });
 // Machines d'as : un modèle existant, repeint et réglé pour un pilote. duo : +8 % de dégâts et visée plus rapide avec lui.
 const AS = (model, duo, id, name, r, cost, hp, speed, turn, power, rupture, burst, energy, teinte, hue, text) => { const b = MACHINES.find(m => m.id === model); return { ...b, modes: b.modes.map(v => v || .95), id, model, duo, name, r, cost, hp, speed, turn, power, rupture, burst, energy, teinte, look: { ...b.look, hue }, text }; };
 MACHINES.push(
@@ -154,5 +161,5 @@ const MAPS = [
   { name: 'Fosse de tri', theme: 'fosse', terrain: 'sol', obs: [[480,250,50],[720,390,50],[330,470,30],[870,170,30],[600,560,28],[600,80,28]] },
   { name: 'Anneau brisé', theme: 'anneau', terrain: 'vide', obs: [[600,320,84],[330,320,30],[870,320,30]] },
 ];
-const COST_LIMIT = 1000, AID_LIMIT = 800, PULL_COST = 100, PULL10_COST = 900, MAX_LEVEL = 5;
-if (typeof module !== 'undefined') module.exports = { VERSION, MODELES, ESC_NEED, BOOSTS, TALENTS, AID_LIMIT, RARITIES, WEAPONS, TERRAINS, MACHINES, PILOTS, EQUIPS, SUPPORTS, SKILLS, MODS, CARDS, BY_ID, MAPS, COST_LIMIT, PULL_COST, PULL10_COST, MAX_LEVEL };
+const COST_LIMIT = 1000, AID_LIMIT = 1800, AID_SLOTS = 3, PULL_COST = 100, PULL10_COST = 900, MAX_LEVEL = 5;
+if (typeof module !== 'undefined') module.exports = { VERSION, MODELES, ESC_NEED, BOOSTS, TALENTS, AID_LIMIT, AID_SLOTS, RARITIES, WEAPONS, TERRAINS, MACHINES, PILOTS, EQUIPS, SUPPORTS, SKILLS, MODS, CARDS, BY_ID, MAPS, COST_LIMIT, PULL_COST, PULL10_COST, MAX_LEVEL };

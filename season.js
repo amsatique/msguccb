@@ -30,7 +30,7 @@
     for (let i = near.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [near[i], near[j]] = [near[j], near[i]]; }
     return [['Prudent', -1.2, 22, 12], ['Équilibré', 0, 32, 14], ['Risqué', 1.6, 46, 16]].map(([label, d, win, lose], k) => {
       const rank = Math.max(1, Math.min(10, Math.round(base + d))), seed = Math.floor(r() * 2 ** 31), q = E.rng(seed), deck = E.enemyDeck(rank, q), aid = E.enemyAids(rank, q, deck);
-      const lv = 1 + Math.floor(rank / 3), levels = Object.fromEntries([...deck.flat(), ...aid.flat()].filter(Boolean).map(id => [id, lv]));
+      const lv = 1 + Math.floor(rank / 3), levels = Object.fromEntries([...deck.flat(), ...aid.flat(2)].filter(Boolean).map(id => [id, lv]));
       return { ...near[k], label, rank, win, lose, seed, deck, aid, levels, map: Math.floor(q() * D.MAPS.length), skill: Math.min(1, .12 + rank * .088), sup: rank < 3 ? [] : D.SUPPORTS.filter(c => c.r <= rank / 3).sort((a, b) => (a.id < b.id ? -1 : 1)).filter((_, j, a) => (j + seed) % a.length < (rank < 6 ? 1 : 2)).map(c => c.id) };
     });
   }
