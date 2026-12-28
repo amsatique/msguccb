@@ -1,7 +1,7 @@
 'use strict';
 // Données du jeu : tout l'univers (noms, machines, équipages) est original.
 // Affichée sur l'accueil ; même numéro que CACHE dans sw.js (un test le vérifie).
-const VERSION = { n: 33, date: '28/12/2026' };
+const VERSION = { n: 34, date: '28/12/2026' };
 // Machines qui ont un modèle 3D dans modeles/ ; à défaut, view3d.js les construit par code
 const MODELES = ['bricole', 'palan', 'chalumeau', 'pelle', 'cabestan', 'musaraigne', 'crecelle', 'longuevue', 'etambot', 'noctuelle', 'pilon', 'grandecrecelle', 'vieillereine', 'braisier', 'vigie', 'soute', 'gabier', 'semeuse', 'fanal', 'etrave', 'bourdon', 'mole'];
 const RARITIES = [
@@ -62,7 +62,13 @@ const ARMS = {
 };
 MACHINES.forEach(m => { m.modes = MODES[m.id]; m.arms = [0, 1, 2, 3].map(i => ARMS[m.id][i] || m.weapon); });
 // Machines d'as : un modèle existant, repeint et réglé pour un pilote. duo : +8 % de dégâts et visée plus rapide avec lui.
-const AS = (model, duo, id, name, r, cost, hp, speed, turn, power, rupture, burst, energy, teinte, hue, text) => { const b = MACHINES.find(m => m.id === model); return { ...b, modes: b.modes.map(v => v || .95), id, model, duo, name, r, cost, hp, speed, turn, power, rupture, burst, energy, teinte, look: { ...b.look, hue }, text }; };
+// Livrée peinte par-dessus : [motif, couleur]. 1 bandes de course, 2 anneaux aux membres, 3 moitié gauche, 4 éclats, 5 chevrons
+const LIVREE = {
+  bricole_as: [1, '#f4f1e6'], palan_as: [2, '#e8b23a'], chalumeau_as: [4, '#ffe08a'], cabestan_as: [2, '#f0dfb0'], longuevue_as: [5, '#f2ead8'], musaraigne_as: [4, '#d8402f'], noctuelle_as: [1, '#f0a040'],
+  crecelle_as: [3, '#eceff2'], pelle_as: [5, '#e6c04a'], etambot_as: [1, '#f5d23c'], pilon_as: [2, '#e9e4d2'], grandecrecelle_as: [4, '#f07a28'], vieillereine_as: [3, '#d9b95a'], braisier_as: [5, '#59c8f0'],
+  vigie_as: [5, '#2f9a8c'], soute_as: [3, '#ece8dc'], gabier_as: [4, '#e86f9c'], etrave_as: [1, '#c8322c'], fanal_as: [4, '#2a2c3a'], bourdon_as: [2, '#d08a3a'],
+};
+const AS = (model, duo, id, name, r, cost, hp, speed, turn, power, rupture, burst, energy, teinte, hue, text) => { const b = MACHINES.find(m => m.id === model); return { ...b, modes: b.modes.map(v => v || .95), id, model, duo, name, r, cost, hp, speed, turn, power, rupture, burst, energy, teinte, livree: LIVREE[id], look: { ...b.look, hue }, text }; };
 MACHINES.push(
   AS('bricole','nadja','bricole_as','Bricole de course',2,285,760,124,3.2,1.22,'Tour d’honneur',330,50,2.6,190,'Allégée au chalumeau. Nadja a gardé les freins, par politesse.'),
   AS('palan','sorel','palan_as','Palan au cordeau',2,295,860,82,2.4,1.26,'Fil à plomb',350,55,3.0,20,'Chaque boulon est à sa place. Sorel a vérifié deux fois.'),
@@ -78,6 +84,12 @@ MACHINES.push(
   AS('grandecrecelle','ismene','grandecrecelle_as','Double-Crécelle débridée',3,375,960,108,3.0,1.38,'Bouton d’arrêt absent',435,60,3.8,290,'Ismène a démonté le limiteur. Elle cherche encore où il allait.'),
   AS('vieillereine','odile','vieillereine_as','Vieille-Reine des quais',3,385,1220,80,2.4,1.38,'Quai dégagé',445,65,2.0,110,'Odile l’a repeinte en une nuit, sans réveiller personne.'),
   AS('braisier','hermance','braisier_as','Braisier d’essai',3,385,1060,104,3.0,1.38,'Hors tolérance',445,60,3.3,205,'Le plan disait impossible. Hermance a corrigé le plan.'),
+  AS('vigie','gaspard','vigie_as','Vigie longues ondes',2,290,800,112,3.1,1.24,'Appel général',335,50,1.3,95,'Gaspard entend les autres arriver avant qu’ils partent.'),
+  AS('soute','octave','soute_as','Soute aux grands cœurs',2,305,1090,74,2.1,1.22,'Tout doit partir',345,55,2.9,160,'Octave a peint la caisse. Le contenu est une surprise.'),
+  AS('gabier','perle','gabier_as','Gabier de contrebande',2,295,820,128,3.5,1.24,'Double fond',345,50,2.0,330,'Trois compartiments cachés. Perle en avoue deux.'),
+  AS('etrave','isaure','etrave_as','Étrave amirale',3,380,1060,112,3.1,1.38,'Droit devant',440,60,4.2,45,'Isaure a perdu un œil et deux navires. Jamais un cap.'),
+  AS('fanal','solene','fanal_as','Fanal noir',3,385,950,106,3.0,1.38,'Heure sans lune',450,65,3.0,265,'On ne voit sa lumière qu’une fois.'),
+  AS('bourdon','leopold','bourdon_as','Bourdon de cathédrale',3,380,1200,72,2.1,1.36,'Volée de bronze',445,65,3.7,200,'Quarante ans de plans, une seule cloche.'),
 );
 // Manœuvres : la Rupture de base, un réglage qui renforce la machine elle-même, une Rupture majeure.
 // need : cadence d'équipe exigée ; x : dégâts ; acc : précision
@@ -85,8 +97,8 @@ const BOOSTS = {
   power: { label: 'Fièvre', val: .28, desc: 'dégâts +28 %' }, speed: { label: 'Turbo', val: .40, desc: 'vitesse +40 %, esquive +8 %' },
   armor: { label: 'Égide', val: .28, desc: 'dégâts subis −28 %' }, lock: { label: 'Acuité', val: .60, desc: 'visée +60 %, précision +6 %' },
 };
-const BOOST = { bricole: 'armor', palan: 'lock', chalumeau: 'speed', pelle: 'power', cabestan: 'armor', noctuelle: 'speed', pilon: 'power', grandecrecelle: 'power', vieillereine: 'armor', braisier: 'power', bricole_as: 'speed', palan_as: 'lock', chalumeau_as: 'power', cabestan_as: 'armor', longuevue_as: 'lock', musaraigne_as: 'speed', noctuelle_as: 'lock', crecelle_as: 'power', pelle_as: 'armor', etambot_as: 'speed', pilon_as: 'lock', grandecrecelle_as: 'speed', vieillereine_as: 'power', braisier_as: 'lock', vigie: 'lock', soute: 'armor', semeuse: 'armor', fanal: 'lock', etrave: 'speed', bourdon: 'power', mole: 'armor' };
-const MAJOR = { musaraigne: 'Terrier sans fond', crecelle: 'Tambour vidé', longuevue: 'Point de fuite', etambot: 'Tuyère ouverte', noctuelle: 'Nuit tranchée', pilon: 'Pont effondré', grandecrecelle: 'Grand vacarme', vieillereine: 'Toutes amarres larguées', braisier: 'Gueule du four', bricole_as: 'Dernier virage', palan_as: 'Angle parfait', chalumeau_as: 'Nuit blanche', cabestan_as: 'Dernier mot', longuevue_as: 'Seconde munition', musaraigne_as: 'Porte dérobée', noctuelle_as: 'Plein soleil', crecelle_as: 'Ordre de la Commandante', pelle_as: 'Cloches à la volée', etambot_as: 'Colis piégé', pilon_as: 'Millième nœud', grandecrecelle_as: 'Roulement sans fin', vieillereine_as: 'Relève de l’équipe', braisier_as: 'Prototype numéro neuf', soute: 'Rupture de stock', gabier: 'Corde coupée', semeuse: 'Récolte', fanal: 'Nuit sans phare', etrave: 'Brise-ligne', bourdon: 'Douzième coup', mole: 'Marée noire' };
+const BOOST = { bricole: 'armor', palan: 'lock', chalumeau: 'speed', pelle: 'power', cabestan: 'armor', noctuelle: 'speed', pilon: 'power', grandecrecelle: 'power', vieillereine: 'armor', braisier: 'power', bricole_as: 'speed', palan_as: 'lock', chalumeau_as: 'power', cabestan_as: 'armor', longuevue_as: 'lock', musaraigne_as: 'speed', noctuelle_as: 'lock', crecelle_as: 'power', pelle_as: 'armor', etambot_as: 'speed', pilon_as: 'lock', grandecrecelle_as: 'speed', vieillereine_as: 'power', braisier_as: 'lock', vigie: 'lock', soute: 'armor', semeuse: 'armor', fanal: 'lock', etrave: 'speed', bourdon: 'power', mole: 'armor', vigie_as: 'speed', soute_as: 'power', gabier_as: 'lock', etrave_as: 'power', fanal_as: 'speed', bourdon_as: 'armor' };
+const MAJOR = { musaraigne: 'Terrier sans fond', crecelle: 'Tambour vidé', longuevue: 'Point de fuite', etambot: 'Tuyère ouverte', noctuelle: 'Nuit tranchée', pilon: 'Pont effondré', grandecrecelle: 'Grand vacarme', vieillereine: 'Toutes amarres larguées', braisier: 'Gueule du four', bricole_as: 'Dernier virage', palan_as: 'Angle parfait', chalumeau_as: 'Nuit blanche', cabestan_as: 'Dernier mot', longuevue_as: 'Seconde munition', musaraigne_as: 'Porte dérobée', noctuelle_as: 'Plein soleil', crecelle_as: 'Ordre de la Commandante', pelle_as: 'Cloches à la volée', etambot_as: 'Colis piégé', pilon_as: 'Millième nœud', grandecrecelle_as: 'Roulement sans fin', vieillereine_as: 'Relève de l’équipe', braisier_as: 'Prototype numéro neuf', soute: 'Rupture de stock', gabier: 'Corde coupée', semeuse: 'Récolte', fanal: 'Nuit sans phare', etrave: 'Brise-ligne', bourdon: 'Douzième coup', mole: 'Marée noire', vigie_as: 'Silence radio', soute_as: 'Caisse ouverte', gabier_as: 'Troisième compartiment', etrave_as: 'Pavillon noir', fanal_as: 'Dernière lueur', bourdon_as: 'Clocher abattu' };
 MACHINES.forEach(m => {
   m.ops = [{ label: 'Frappe', name: m.rupture, tp: Math.round(m.energy / 20) + 1, need: 1, x: 1, acc: 0 }]; const b = BOOST[m.id];
   if (b) m.ops.push({ label: BOOSTS[b].label, name: BOOSTS[b].label, tp: 1, need: 2, boost: b, desc: BOOSTS[b].desc });
@@ -104,15 +116,21 @@ const PILOTS = [
   P('yelda','Yelda Corvo',0,30,.01,.04,'torche','speed',.06,'Livreuse, puis pilote, puis les deux.'),
   P('anselme','Père Anselme',0,30,.03,.01,'mortier','burst',.08,'Aumônier de quai, artilleur le dimanche.'),
   P('ismene','Ismène Tarr',0,30,.02,.03,'rivet','energy',.10,'Apprentie. Démonte ce qu’on lui prête.'),
+  P('gaspard','Gaspard Nille',0,30,.03,.02,'rivet','lock',.12,'Opérateur radio. N’a jamais retiré son casque.'),
   P('sorel','Sorel Vantuyl',1,50,.06,.03,'harpon','lock',.22,'Géomètre renvoyé pour excès d’exactitude.'),
   P('maud','Maud Quillebert',1,50,.03,.06,'torche','lowhp',.22,'Ne rentre jamais avant d’avoir fini.'),
   P('ruben','Ruben Achterberg',1,50,.04,.03,'mortier','armor',.11,'Parle à sa machine. Elle répond, dit-il.'),
   P('nadja','Nadja Orsk',1,50,.05,.05,'rivet','speed',.10,'Championne des courses de pont.'),
+  P('octave','Octave Brand',1,50,.03,.04,'mortier','armor',.11,'Porte les blessés d’une main, sa machine de l’autre.'),
+  P('perle','Perle Davout',1,50,.04,.06,'torche','energy',.17,'Tout ce qu’elle vend est tombé d’un cargo.'),
   P('celeste','Céleste Ondoyer',2,75,.08,.07,'harpon','burst',.20,'Ne tire qu’une fois. Rarement deux.'),
   P('ivo','Ivo Sans-Port',2,75,.06,.09,'torche','speed',.15,'Recherché sur quatre lunes, attendu sur la cinquième.'),
   P('hermance','Hermance Doule',2,75,.08,.05,'mortier','energy',.24,'Ingénieure en chef d’Orvane, démissionnaire.'),
+  P('leopold','Léopold Quint',2,75,.07,.05,'mortier','armor',.17,'A dessiné la moitié du port. L’autre moitié s’est effondrée.'),
+  P('isaure','Isaure Valmer',2,75,.09,.06,'torche','lock',.30,'Capitaine sans navire. Elle en cherche un à prendre.'),
   P('brume','La Commandante Brume',3,100,.11,.09,'rivet','lock',.40,'Trente ans de cordée, aucun équipier perdu.'),
   P('zephyrin','Zéphyrin Aulne',3,100,.10,.12,'harpon','lowhp',.38,'Sourit seulement quand l’alarme sonne.'),
+  P('solene','Solène Kerr',3,100,.12,.10,'harpon','burst',.30,'Quarante victoires. Elle n’en raconte aucune.'),
 ];
 // Ce que dit chaque pilote en lançant une Rupture : [frappe, majeure]
 const CRIS = {
@@ -123,6 +141,9 @@ const CRIS = {
   nadja: ['Trop lent !', 'Dernier virage, plein gaz !'], celeste: ['Une seule suffit.', 'Ne bouge plus.'],
   ivo: ['Tu ne m’as jamais vu.', 'Rien à déclarer !'], hermance: ['Le calcul est juste.', 'Hors tolérance. Tant mieux.'],
   brume: ['Cordée, avec moi !', 'Personne ne tombe aujourd’hui. Sauf toi.'], zephyrin: ['Ah. Enfin l’alarme.', 'Regarde bien le jour se lever.'],
+  gaspard: ['Je vous reçois cinq sur cinq !', 'À tous les postes : feu !'], octave: ['Pardon d’avance.', 'Derrière moi, tout le monde !'],
+  perle: ['Cadeau de la maison !', 'Marchandise ni reprise, ni échangée !'], leopold: ['Conforme au plan.', 'Quarante ans que j’attends ça.'],
+  isaure: ['Tenez le cap !', 'À l’abordage !'], solene: ['Terminé.', 'Tu ne l’entendras pas venir.'],
 };
 // Second talent de chaque pilote, actif quand la cadence de l'équipe atteint le niveau indiqué : [effet, valeur, cadence]
 const TALENTS = {
@@ -130,6 +151,7 @@ const TALENTS = {
   sorel: ['burst', .14, 3], maud: ['speed', .12, 2], ruben: ['energy', .20, 3], nadja: ['lock', .22, 2],
   celeste: ['lock', .28, 3], ivo: ['lowhp', .28, 2], hermance: ['burst', .18, 3],
   brume: ['armor', .14, 2], zephyrin: ['burst', .24, 3],
+  gaspard: ['energy', .10, 2], octave: ['lowhp', .18, 2], perle: ['speed', .12, 3], leopold: ['energy', .25, 3], isaure: ['burst', .18, 3], solene: ['speed', .18, 2],
 };
 // Compétences d'escorte, actives à partir de la cadence ESC_NEED. La valeur croît avec la rareté.
 // Renfort (machine) : à l'arrivée, ou tant qu'il est présent ; Soutien (pilote) : quand il appuie une Rupture ou pare.
@@ -157,6 +179,8 @@ const ESC = {
   grandecrecelle: 'energie', vieillereine: 'soin', braisier: 'energie', bricole_as: 'soin', palan_as: 'reperage', chalumeau_as: 'energie', cabestan_as: 'abri', longuevue_as: 'reperage', musaraigne_as: 'brouillage', noctuelle_as: 'grappin', crecelle_as: 'soin', pelle_as: 'brouillage', etambot_as: 'abri', pilon_as: 'grappin', grandecrecelle_as: 'reperage', vieillereine_as: 'soin', braisier_as: 'energie',
   vigie: 'reperage', soute: 'soin', gabier: 'grappin', semeuse: 'grappin', fanal: 'reperage', etrave: 'brouillage', bourdon: 'brouillage', mole: 'abri',
   odile: 'soin', tiburce: 'visee', yelda: 'energie', anselme: 'cadence', ismene: 'energie', sorel: 'precision', maud: 'soin', ruben: 'cadence', nadja: 'visee', celeste: 'precision', ivo: 'visee', hermance: 'energie', brume: 'cadence', zephyrin: 'precision',
+  gaspard: 'cadence', octave: 'soin', perle: 'energie', leopold: 'soin', isaure: 'cadence', solene: 'visee',
+  vigie_as: 'reperage', soute_as: 'soin', gabier_as: 'grappin', etrave_as: 'brouillage', fanal_as: 'reperage', bourdon_as: 'abri',
 };
 for (const [l, t] of [[MACHINES, RENFORTS], [PILOTS, SOUTIENS]]) l.forEach(c => { const k = ESC[c.id], q = t[k], val = q.val * (1 + .2 * c.r); c.esc = { k, val, name: q.name, text: q.text(val) }; });
 const Q = (id, name, r, cost, mod, val, text) => ({ id, type: 'equipement', name, r, cost, mod, val, text });
