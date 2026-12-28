@@ -61,7 +61,7 @@
     for (const c of D.CARDS) { const n = int(o.owned && o.owned[c.id], 0, 0, D.MAX_LEVEL); if (n) f.owned[c.id] = n; else delete f.owned[c.id]; }
     if (!Array.isArray(o.support)) f.owned.depanneuse ??= 1; // parties d'avant les appuis : la Dépanneuse de départ est offerte
     Object.assign(f, relit(o, f)); f.equipe = int(o.equipe, 0, 0, 3); f.equipes = [0, 1, 2, 3].map(i => { const q = Array.isArray(o.equipes) && i !== f.equipe ? o.equipes[i] : null; return q && typeof q === 'object' && Array.isArray(q.deck) ? relit(q, { ...f, support: [null, null] }) : null; });
-    f.stars = Array.isArray(o.stars) ? o.stars.slice(0, 30).map(n => int(n, 0, 0, 7)) : [];
+    f.stars = Array.isArray(o.stars) ? o.stars.slice(0, 40).map(n => int(n, 0, 0, 7)) : [];
     f.tuto = !!o.tuto; f.sol = ['sol', 'vide', 'quai', 'noeud', 'fosse', 'anneau'].includes(o.sol) ? o.sol : '';
     for (const c of D.CARDS) if (o.foil && o.foil[c.id] && f.owned[c.id]) f.foil[c.id] = 1;
     f.jetons = int(o.jetons, 0, 0, 1e6); f.bons = [0, 1].map(i => int(Array.isArray(o.bons) ? o.bons[i] : 0, 0, 0, 999)); f.feat = !!o.feat; f.grat = int(o.grat, 3, 0, 999);

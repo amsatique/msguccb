@@ -24,4 +24,4 @@ COMFY=… node comfy.mjs <sortie> <image.png...>              # image -> .glb (T
 node decors.mjs <images> ../decors                          # textures des quatre lieux : façades et sols
 ```
 
-`portraits.cjs` pose les 36 machines dans la 3D du jeu (`View3D.studio`, poses et décors dans `portraits.json`) ; on colle le PNG détouré sur un décor peint, `portraits.mjs` redessine le tout, et le résultat va dans `machines/` en 640 x 480.
+`portraits.cjs` pose les machines dans la 3D du jeu (`View3D.studio`, poses et décors dans `portraits.json`) ; on colle le PNG détouré sur un décor peint, `portraits.mjs` redessine le tout, et le résultat va dans `machines/` en 640 x 480.

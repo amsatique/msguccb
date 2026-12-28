@@ -135,7 +135,7 @@ const GR = require('../grade.js');
   const o = G.fresh(); o.rank = 7; delete o.exp; delete o.top; const m = G.sanitize(JSON.parse(JSON.stringify(o))); assert.deepEqual([m.rank, m.top, m.exp], [7, 7, 40]);
   const s = play({ decks: [G.fresh().deck, E.enemyDeck(2, E.rng(3))], seed: 4 }), q = GR.score(s); assert(q.total > 0 && q.total === q.lines.reduce((t, x) => t + x[1], 0) && q.lines.every(x => Number.isInteger(x[1])) && s.tally.first >= 0);
 }
-const { MISSIONS, CHAPTERS, PER, Campaign } = require('../campaign.js'); assert.equal(MISSIONS.length, CHAPTERS.length * PER); assert.equal(G.sanitize({ v: 1, stars: Array(35).fill(7) }).stars.length, MISSIONS.length);
+const { MISSIONS, CHAPTERS, PER, Campaign } = require('../campaign.js'); assert.equal(MISSIONS.length, CHAPTERS.length * PER); assert.equal(G.sanitize({ v: 1, stars: Array(45).fill(7) }).stars.length, MISSIONS.length);
 for (const m of MISSIONS) { assert((m.aid || []).length <= m.foe.length && !E.aidError([], m.aid || [])); (m.aid || []).flat(2).forEach(id => assert(D.BY_ID[id], id)); }
 // Troisième étoile au défi, duel à une unité, points et obstacles de la mission
 { const i = MISSIONS.findIndex(m => m.defi && m.defi[0] === 'percee'), s = { over: 0, gauge: [9, 0], max: [10, 1], tally: { percee: 1 } }; assert.deepEqual(Campaign.stars(i, s), [true, true, false]); s.tally.percee = 2; assert(Campaign.stars(i, s)[2]);
@@ -148,7 +148,7 @@ assert(sw.includes(`'rupture-${D.VERSION.n}'`), 'VERSION (data.js) et CACHE (sw.
 for (const m of D.MACHINES) assert(fs.existsSync(`${dir}/machines/${m.id}.webp`) && sw.includes(`'${m.id}'`), 'illustration ' + m.id);
 for (const c of [...D.EQUIPS, ...D.SUPPORTS]) assert(fs.existsSync(`${dir}/cartes/${c.id}.webp`) && sw.includes(`'${c.id}'`), 'carte ' + c.id);
 for (const id of ['ar-rivet', 'ar-harpon', 'ar-torche', 'ar-mortier', 'ob-convoi', 'ob-ravitaillement']) for (const e of ['.bin', '.webp', '-n.webp']) assert(fs.existsSync(`${dir}/objets/${id}${e}`) && sw.includes(`'${id}'`), id + e);
-for (let i = 1; i <= 30; i++) assert(fs.existsSync(`${dir}/missions/${String(i).padStart(2, '0')}.webp`), 'affiche ' + i);
+for (let i = 1; i <= 40; i++) assert(fs.existsSync(`${dir}/missions/${String(i).padStart(2, '0')}.webp`), 'affiche ' + i);
 for (const id of D.MODELES) { assert(D.BY_ID[id], id); assert(sw.includes(`'${id}'`), id + ' absent de sw.js'); for (const e of ['.bin', '.webp', '-n.webp', '-b.bin', '-b.webp', '-b-n.webp']) assert(fs.existsSync(`${dir}/modeles/${id}${e}`), id + e); }
 D.PILOTS.forEach(p => assert(D.CRIS[p.id].length === 2, 'répliques ' + p.id));
 // Équipes gardées : bascule, relecture, et force qui suit niveau et équipement

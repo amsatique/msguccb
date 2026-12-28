@@ -3,8 +3,9 @@
 const fs = require('fs');
 module.exports = async ({ js, wait }) => {
   for (let i = 0; i < 200 && !await js('!!window.View3D&&typeof Campaign!=="undefined"').catch(() => 0); i++) await wait(150);
-  await js('View3D.besoin(MACHINES).then(()=>1)'); const liste = process.env.M ? process.env.M.split(',').map(Number) : [...Array(await js('MISSIONS.length')).keys()];
+  const liste = process.env.M ? process.env.M.split(',').map(Number) : [...Array(await js('MISSIONS.length')).keys()];
   for (const i of liste) {
+    await js(`View3D.besoin([...['bricole','palan','chalumeau'],...(${process.env.TRIO || 'null'}||Campaign.setup(${i})).foe.map(q=>q[0])].map(q=>BY_ID[q])).then(()=>1)`);
     const url = await js(`(()=>{
       View3D.banc=1;const T=${process.env.TRIO||'null'},c=T||Campaign.setup(${i}),d=[['bricole','odile',null],['palan','tiburce',null],['chalumeau','yelda',null]];
       Battle.start({decks:[T?d:Campaign.team(${i},d),c.foe],levels:[{},{}],map:c.map,obs:[],seed:4,goal:c.goal,boost:c.boost,supports:[[],[]],aids:[[],[]]},()=>{});
