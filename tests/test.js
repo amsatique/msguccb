@@ -145,6 +145,7 @@ for (const m of MISSIONS) { assert(m.foe.every(s => s[0] && s[1])); [...m.foe.fl
 { const c = Campaign.setup(2), s = E.create({ decks: [G.fresh().deck, c.foe], goal: 'hold', time: .1, gauge: c.gauge }); while (s.over === null) E.step(s); assert.equal(s.over, 0, 'tenir'); }
 for (const f of new Function(sw.match(/const FILES = .*;/)[0] + 'return FILES')()) assert(f === './' || fs.existsSync(dir + '/' + f), 'sw.js : ' + f + ' absent');
 assert(sw.includes(`'rupture-${D.VERSION.n}'`), 'VERSION (data.js) et CACHE (sw.js) doivent avoir le même numéro');
+for (const m of D.MACHINES) assert(fs.existsSync(`${dir}/machines/${m.id}.webp`) && sw.includes(`'${m.id}'`), 'illustration ' + m.id);
 for (const c of [...D.EQUIPS, ...D.SUPPORTS]) assert(fs.existsSync(`${dir}/cartes/${c.id}.webp`) && sw.includes(`'${c.id}'`), 'carte ' + c.id);
 for (const id of ['ar-rivet', 'ar-harpon', 'ar-torche', 'ar-mortier', 'ob-convoi', 'ob-ravitaillement']) for (const e of ['.bin', '.webp', '-n.webp']) assert(fs.existsSync(`${dir}/objets/${id}${e}`) && sw.includes(`'${id}'`), id + e);
 for (let i = 1; i <= 30; i++) assert(fs.existsSync(`${dir}/missions/${String(i).padStart(2, '0')}.webp`), 'affiche ' + i);

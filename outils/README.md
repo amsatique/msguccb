@@ -19,6 +19,9 @@ Une nouvelle machine demande ses articulations dans `corps.mjs`, puis son id dan
 
 ```
 COMFY=… node image.mjs <sortie> <machines.json> [graines]   # texte -> images (Z-Image Turbo) ; « ! » en tête : texture de décor
+COMFY=… node portraits.mjs <sortie> <liste.json>             # illustrations des machines : rendu posé + décor -> dessin (Z-Image, image -> image, force 0,5)
 COMFY=… node comfy.mjs <sortie> <image.png...>              # image -> .glb (TRELLIS.2, 4 à 8 min)
 node decors.mjs <images> ../decors                          # textures des quatre lieux : façades et sols
 ```
+
+`portraits.cjs` pose les 36 machines dans la 3D du jeu (`View3D.studio`, poses et décors dans `portraits.json`) ; on colle le PNG détouré sur un décor peint, `portraits.mjs` redessine le tout, et le résultat va dans `machines/` en 640 x 480.

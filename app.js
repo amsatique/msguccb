@@ -266,15 +266,14 @@
     open(`<div class="detail">${face(c, gift.level, 'div')}<div><h2>${win ? 'Le câble tient' : s.over < 0 ? 'Égalité' : 'Repli général'}</h2>${note.html}<dl><dt>Ferraille</dt><dd>+${scrap + note.scrap}</dd><dt>Carte de sortie</dt><dd>${c.name}${gift.isNew ? ', nouvelle' : ''}</dd>${extra}${save.fps && s.perf ? `<dt>Fluidité</dt><dd>${s.perf}</dd>` : ''}</dl><div class="row"><button class="main big" id="again">Rejouer</button><button data-close>Retour</button></div></div></div>`);
     $('#again').onclick = () => { dlg.close(); sortie(); };
   }
-  let here = 'home', shots = null;
-  function look() { shots ??= View3D.thumbs(MACHINES); Art.use(shots); }
-  addEventListener('view3d', () => { look(); if (!dlg.open && !document.body.classList.contains('fighting')) go(here); });
+  let here = 'home';
+  addEventListener('view3d', () => { if (!dlg.open && !document.body.classList.contains('fighting')) go(here); });
   function go(n) { quitte(); here = n; scr.className = 's-' + n; scr.onclick = null; document.querySelectorAll('[data-go]').forEach(b => (b.dataset.go === n ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'))); SCREENS[n](); scr.scrollTop = 0; }
   $('#bar').onclick = e => { const b = e.target.closest('[data-go]'); if (b) { Sound.tap(); go(b.dataset.go); } };
   // Changement de saison : au lancement et au retour dans le jeu
   function season() { const q = Season.roll(save, new Date()); store(); if (q) open(`<h2>Fin de la saison ${q.old + 1}</h2><p class="say">Vous terminez ${q.c.name}.</p><dl><dt>Jetons</dt><dd>+${q.c.jet}</dd>${q.c.bon2 ? '<dt>Bon</dt><dd>Prototype au choix</dd>' : ''}${q.c.bon3 ? '<dt>Bon</dt><dd>Relique au choix</dd>' : ''}</dl><p>La saison « ${Season.info(save.season.n).name} » commence. Vous gardez 40 % de vos points.</p><button class="main big" data-close>Continuer</button>`); }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !dlg.open && !document.body.classList.contains('fighting')) { season(); if (!dlg.open && here !== 'cards' && here !== 'pull') go(here); } });
-  store(); go('home'); season(); if (window.View3D) { look(); go('home'); }
+  store(); go('home'); season(); if (window.View3D) go('home');
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

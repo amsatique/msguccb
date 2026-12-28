@@ -311,16 +311,13 @@ const View3D = {
     MACHINES.slice(from, from + 5).forEach((m, i) => [[0, 0, 0, 0, -.7], [1.4, 1, 0, 0, 0], [4.4, 1, 0, 1, 2.3]].forEach(([ph, w, k, wi, a], j) => { const sc = new T.Scene(), v = mech(m, i % 2, fin), c = new T.PerspectiveCamera(26, 236 / 273, 5, 900), q = [i * 236, (2 - j) * 273, 236, 273]; sc.background = new T.Color('#aeb8bd'); sc.add(new T.HemisphereLight('#fff6e6', '#4b4a55', 1.6)); const d = new T.DirectionalLight('#fff', 2.5); d.position.set(80, 120, 90); sc.add(d, v.root); v.phase = ph; pose(v, 1, w, k, wi); v.root.rotation.y = a;
       c.position.set(0, 75, 300); c.lookAt(0, 56, 0); r.setViewport(...q); r.setScissor(...q); r.render(sc, c); }));
   },
-  // Illustrations des cartes : une image par machine, rendue une seule fois
-  thumbs(list) {
-    let r; try { r = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); } catch { return null; }
-    const out = {}; r.setPixelRatio(1); r.setSize(480, 360, false);
-    for (const m of list) {
-      const sc = new T.Scene(), v = mech(m, null), h = m.look.hue, c = new T.PerspectiveCamera(26, 4 / 3, 5, 900); v.phase = .9; v.root.rotation.y = -.62; pose(v, 1, .35, 0, .5); sc.add(v.root); sc.background = new T.Color(`hsl(${(h + 185) % 360}, 24%, 68%)`);
-      const fl = new T.Mesh(new T.CircleGeometry(400, 40), own(new T.MeshToonMaterial({ color: `hsl(${(h + 185) % 360}, 16%, 40%)`, gradientMap: ramp }))); fl.rotation.x = -Math.PI / 2; sc.add(fl);
-      sc.add(new T.HemisphereLight('#fff6e6', '#4b4a55', 1.6)); const d = new T.DirectionalLight('#fff', 2.5); d.position.set(80, 120, 90); sc.add(d); const z = Math.max(v.root.scale.x / 1.12, extent(v).top / 88); c.position.set(30, 34 * z, 205 * z); c.lookAt(12 / z, 44 * z, 0); r.render(sc, c); out[m.id] = r.domElement.toDataURL('image/jpeg', .86); drop(sc);
-    }
-    r.dispose(); r.forceContextLoss(); return out;
+  // Studio (outils/portraits.cjs) : une machine posée, sur fond transparent, à faire repeindre pour sa carte
+  studio(m, o, w = 1152, h = 864) {
+    const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }), sc = new T.Scene(), v = mech(m, null), c = new T.PerspectiveCamera(o.fov || 38, w / h, 5, 900); r.setSize(w, h, false); r.setClearColor(0, 0);
+    v.phase = o.ph || 0; pose(v, 1, o.w || 0, 0, o.wind || 0); for (const [i, q] of Object.entries(o.b || {})) { const e = v.bones[i].rotation; e.set(e.x + q[0], e.y + q[1], e.z + q[2]); } v.root.rotation.set(o.rx || 0, -Math.PI / 2 + o.a, 0, 'XYZ'); sc.add(v.root);
+    sc.add(new T.HemisphereLight('#dfe8ff', '#3a3440', 1.1)); for (const [q, k, x, y, z] of [['#fff1d8', 3, 120, 150, 120], [o.c || '#ff9a5a', 3.2, -140, 60, -110]]) { const d = new T.DirectionalLight(q, k); d.position.set(x, y, z); sc.add(d); }
+    const e = extent(v), k = e.top / 100, tete = new T.Vector3(), main = new T.Vector3(); v.bones[1].getWorldPosition(tete); v.bones[3].getWorldPosition(main);
+    c.position.set(o.cam[0] * k, o.cam[1] * k, o.cam[2] * k); c.lookAt(tete.x + (o.vx || 0) * k, tete.y + (o.vy || 0) * k, tete.z); r.render(sc, c); const u = r.domElement.toDataURL('image/png'); drop(sc); r.dispose(); r.forceContextLoss(); return u;
   },
   // Accueil : l'équipe dans son hangar. `noms` : étiquettes à placer sous chaque machine ; `on(i)` : machine touchée
   hangar(cv, list, noms, on) {
