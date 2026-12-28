@@ -68,28 +68,31 @@ async function model(id) {
   t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
   MODEL[id] = { g, s, t, J, hand, canon, mats: {} };
 }
-// Les zones rose vif de la texture prennent la couleur de l'équipe
-function skin(q, tint) {
-  return q.mats[tint] ??= (() => { const m = new T.MeshToonMaterial({ map: q.t, vertexColors: true, gradientMap: ramp }), u = { value: new T.Color(tint) }; m.onBeforeCompile = s => { s.uniforms.equipe = u; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 equipe;').replace('#include <map_fragment>', '#include <map_fragment>\nfloat rose = clamp((min(diffuseColor.r, diffuseColor.b) - diffuseColor.g) * 2.2 - .25, 0., 1.); diffuseColor.rgb = mix(diffuseColor.rgb, equipe, rose);'); }; m.customProgramCacheKey = () => 'equipe'; return m; })();
+// Les zones rose vif de la texture prennent la couleur de l'équipe ; la suie gagne avec les dégâts (usure de 0 à 1).
+// Une matière par machine en combat (qui), mais un seul programme graphique pour toutes.
+function skin(q, tint, qui = '') {
+  return q.mats[tint + qui] ??= (() => { const m = new T.MeshToonMaterial({ map: q.t, vertexColors: true, gradientMap: ramp }), u = { value: new T.Color(tint) }, us = m.userData.usure = { value: 0 }; m.onBeforeCompile = s => { s.uniforms.equipe = u; s.uniforms.usure = us; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 equipe;\nuniform float usure;\nvarying vec3 vP;').replace('#include <map_fragment>', '#include <map_fragment>\nfloat rose = clamp((min(diffuseColor.r, diffuseColor.b) - diffuseColor.g) * 2.2 - .25, 0., 1.); diffuseColor.rgb = mix(diffuseColor.rgb, equipe, rose);\nfloat tache = .5 + .25 * (sin(vP.x * 31. + 3. * sin(vP.y * 13.)) + sin(vP.z * 27. + vP.y * 21. + 2. * sin(vP.x * 17.))), bord = 1. - usure;\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(.03, .026, .024), smoothstep(bord, bord + .07, tache) * .88);'); }; m.customProgramCacheKey = () => 'equipe'; return m; })();
 }
 const LOAD = Promise.all(MODELES.flatMap(id => [id, id + '-b']).map(id => model(id).catch(e => console.warn('modèle absent', e.message))));
-function skinned(q, m, team) {
+function skinned(q, m, team, qui) {
   const root = new T.Group(), hold = new T.Group(), bones = PARENT.map(() => new T.Bone()), size = 102 + clamp((m.hp - 600) / 640, 0, 1) * 20 + (m.r === 3 ? 8 : 0), at = i => [q.J[i * 3], q.J[i * 3 + 1], q.J[i * 3 + 2]], tint = team === null ? '#efe6cf' : TEAM[team];
   hold.scale.setScalar(size); hold.position.y = size * .5; root.add(hold);
   PARENT.forEach((p, i) => { const a = at(i), o = p < 0 ? [0, 0, 0] : at(p); bones[i].position.set(a[0] - o[0], a[1] - o[1], a[2] - o[2]); (p < 0 ? hold : bones[p]).add(bones[i]); });
   hold.updateMatrixWorld(true); const inv = hold.matrixWorld.clone().invert(), sk = new T.Skeleton(bones, bones.map(b => inv.clone().multiply(b.matrixWorld).invert()));
   sk.computeBoneTexture(); const os = sk.boneMatrices; os.elements = new T.Matrix4().elements; // tableau des 12 os, lu tel quel par le programme graphique
-  for (const [g, mat] of [[q.g, skin(q, tint)], [q.s, ghost]]) { const o = new T.SkinnedMesh(g, mat); o.bind(sk, new T.Matrix4()); o.bindMatrix = os; o.boundingSphere = new T.Sphere(V(), 1); o.frustumCulled = false; o.castShadow = mat === ghost; hold.add(o); }
+  for (const [g, mat] of [[q.g, skin(q, tint, qui)], [q.s, ghost]]) { const o = new T.SkinnedMesh(g, mat); o.bind(sk, new T.Matrix4()); o.bindMatrix = os; o.boundingSphere = new T.Sphere(V(), 1); o.frustumCulled = false; o.castShadow = mat === ghost; hold.add(o); }
   let gm = new T.Group(), tip = 0; const on = q.canon ? 0 : 3, a = at(on);
   if (!q.canon) { const w = arm(m, team === null ? undefined : tint); gm = w.g; tip = w.tip; gm.rotation.z = -Math.PI / 2; }
   gm.scale.setScalar(1.05 / size); gm.position.set(q.hand[0] - a[0], q.hand[1] - a[1], q.hand[2] - a[2]); bones[on].add(gm);
-  return { phase: 0, root, bones, base: q.J[1], leg: q.J[19] + .5, sk, body: bones[0], legs: [], gm, tip, hip: 40, moves: [], skin: true, smoke: m.id === 'braisier' ? V(.03, .52, 0) : null };
+  return { phase: 0, root, bones, base: q.J[1], leg: q.J[19] + .5, sk, body: bones[0], legs: [], usure: skin(q, tint, qui).userData.usure, gm, tip, hip: 40, moves: [], skin: true, smoke: m.id === 'braisier' ? V(.03, .52, 0) : null };
 }
 function pose2(v, t, walk, recoil, wind) {
   const b = v.bones, s = Math.sin(v.phase), run = clamp(walk, 0, 1), breath = Math.sin(t * 1.7) * .003, L = v.leg;
   b[0].position.y = v.base - L * .012 + breath + Math.abs(s) * .035 * L * run - wind * .015; b[0].rotation.set(0, s * .1 * run, -.03 - .11 * run + wind * .08);
   for (const [i, ph, z] of [[6, 0, 1], [9, Math.PI, -1]]) { const q = Math.sin(v.phase + ph), c = Math.max(0, Math.cos(v.phase + ph)), h = .1 + q * .45 * run, k = -.16 - c * .65 * run; b[i].rotation.set(z * .04, 0, h + .03 + .1 * run); b[i + 1].rotation.z = k; b[i + 2].rotation.z = -(h + k) * .85; }
   b[2].rotation.set(.06, 0, .1 + wind * .25 + s * .06 * run); b[3].rotation.set(.08, 0, 1.38 - recoil * .25);
+  const mal = v.mal || 0; if (mal) { b[0].rotation.z -= .13 * mal; b[0].rotation.x = Math.sin(t * 2.3) * .03 * mal + Math.max(0, s) * .1 * run * mal; } b[4].scale.setScalar(v.manchot ? .01 : 1);
+  if (v.chute !== undefined) { const k = clamp(v.chute / .4, 0, 1); b[0].position.y -= L * .16 * k; for (const i of [6, 9]) { b[i].rotation.z += .55 * k; b[i + 1].rotation.z -= 1.05 * k; b[i + 2].rotation.z += .5 * k; } }
   b[4].rotation.set(-.05, 0, -s * .4 * run); b[5].rotation.set(-.05, 0, .35 + .3 * run); b[1].rotation.y = Math.sin(t * .6 + v.hip) * .18;
 }
 // --- Pièces signature des Prototypes et Reliques : une forme par métier, avec une partie animée ---
@@ -140,8 +143,8 @@ function arm(m, tc = '#d9a22e', K = () => new Kit(.95)) {
   else { gun.tube(7, 28, 12, 4, 0, STEEL, { rz: -Math.PI / 2 + .35 }).tube(8, 6, 24, 8.5, 0, tc, { rz: -Math.PI / 2 + .35 }).tube(5, 2, 28, 10, 0, INK, { rz: -Math.PI / 2 + .35, thin: 1 }); tip = 30; }
   return { g: gun.build(), tip };
 }
-function mech(m, team, fin = '') {
-  const q = MODEL[m.id + fin]; if (q) return skinned(q, m, team);
+function mech(m, team, fin = '', qui = '') {
+  const q = MODEL[m.id + fin]; if (q) return skinned(q, m, team, qui);
   const l = m.look, main = `hsl(${l.hue}, 36%, 47%)`, deep = `hsl(${l.hue}, 34%, 27%)`, num = MACHINES.indexOf(m) * 6 + 7, tc = team === null ? `hsl(${(l.hue + 24) % 360}, 62%, 62%)` : TEAM[team], heavy = clamp((m.hp - 600) / 640, 0, 1), root = new T.Group(), body = new T.Group(), legs = [], K = () => new Kit(.95);
   const at = (g, x, y, z, to = body) => { g.position.set(x, y, z); to.add(g); return g; };
   // Jambes : deux porteuses à tibia évasé, ou un train de 3, 4 ou 6 pattes d'engin
@@ -298,7 +301,7 @@ const View3D = {
     const kind = s.map.theme, q = THEME[kind], sc = this.sc = new T.Scene(); sc.background = new T.Color(q.sky); sc.fog = new T.Fog(q.sky, 1700, 3600); this.sun = lights(sc, q); sc.add(ground(kind, q), decor(s, kind, q));
     this.cam = new T.PerspectiveCamera(30, 1, 20, 9000); this.home = V(); this.look = V(600, 0, 320); this.fx = []; this.u = new Map();
     for (const u of s.units) {
-      const v = mech(u.m, u.team, this.fin ?? '-b'); v.phase = u.i; v.px = u.x; v.py = u.y; v.recoil = v.wind = v.walk = 0; if (u.boss) v.root.scale.multiplyScalar(1.45); pose(v, 0, 0, 0, 0); v.top = extent(v).top;
+      const v = mech(u.m, u.team, this.fin ?? '-b', '#' + u.i + u.team); v.phase = u.i; v.px = u.x; v.py = u.y; v.recoil = v.wind = v.walk = 0; if (u.boss) v.root.scale.multiplyScalar(1.45); pose(v, 0, 0, 0, 0); v.top = extent(v).top;
       const sh = new T.Shape(); if (u.w.shape === 'lane') { sh.moveTo(0, -u.w.width); sh.lineTo(1000, -u.w.width); sh.lineTo(1000, u.w.width); sh.lineTo(0, u.w.width); } else { sh.moveTo(0, 0); sh.lineTo(1000 * Math.cos(u.w.half), -1000 * Math.sin(u.w.half)); sh.absarc(0, 0, 1000, -u.w.half, u.w.half, false); }
       v.zone = new T.Mesh(new T.ShapeGeometry(sh, 28), flat(TEAM[u.team], .15)); v.zone.rotation.x = Math.PI / 2; v.pivot = new T.Group(); v.pivot.add(v.zone); v.pivot.position.y = 1.5 + u.i * .3 + u.team; sc.add(v.pivot, v.root);
       v.ring = new T.Mesh(new T.RingGeometry(27, 32, 32), flat(TEAM[u.team], .95)); v.ring.rotation.x = -Math.PI / 2; v.ring.position.y = 4; sc.add(v.ring);
@@ -336,6 +339,19 @@ const View3D = {
     else if (f.k === 'strike') { const b = hit(f.e); this.bolt(V(b.x - 60, 500, b.z - 90), b, 7, '#fff3cf', .3).full = true; this.ball(b, 46, '#ffb14a', .4); }
     else if (f.k === 'spawn') this.ball(V(f.u.x, 30, f.u.y), 50, '#fff6dc', .4);
   },
+  // Dégâts visibles : suie, fumée sous la moitié de la coque, bras gauche arraché et dos voûté sous le quart
+  wear(v, u, dt) {
+    const h = u.hp / u.maxhp, bas = h < .25; if (v.usure) v.usure.value = clamp(1 - h, 0, 1) * .72; v.mal = clamp((.5 - h) * 4, 0, 1);
+    if (bas && !v.manchot && dt) { const p = v.body.localToWorld(V(0, v.skin ? .22 : 24, v.skin ? -.2 : -20)); this.spark(p.x, p.y, p.z, 9, 200, `hsl(${u.m.look.hue}, 36%, 47%)`, 9); this.spark(p.x, p.y, p.z, 8, 240, '#ffd27a', 4); }
+    v.manchot = bas; if (h < .5 && dt && Math.random() < dt * (bas ? 10 : 4)) { const p = v.body.localToWorld(V(v.skin ? -.08 : -8, v.skin ? .25 : 26, 0)); this.spark(p.x, p.y, p.z, 1, 45, bas && Math.random() < .3 ? '#ffb14a' : '#59635f', bas ? 8 : 6); }
+  },
+  // Mise hors de combat : les genoux lâchent, la machine tombe, brûle un instant puis disparaît sous le sol
+  wreck(v, u, dt) {
+    if (v.chute === undefined) { v.chute = 0; v.manchot = true; v.mal = 1; if (v.usure) v.usure.value = .85; this.spark(v.root.position.x, 45, v.root.position.z, 14, 300, `hsl(${u.m.look.hue}, 36%, 42%)`, 13); }
+    v.chute += dt; const t = v.chute; if (t > 3) return; v.root.visible = true; pose(v, 0, 0, 0, 0);
+    const q = clamp((t - .3) / .6, 0, 1), k = q * q, saut = t > .9 && t < 1.2 ? Math.sin((t - .9) / .3 * Math.PI) * .07 : 0; v.root.rotation.z = (u.i % 2 ? 1 : -1) * (1.42 * k - saut); v.root.position.y = 12 * k - Math.max(0, t - 2.2) * 60;
+    if (dt && Math.random() < dt * 14) this.spark(v.root.position.x + (Math.random() - .5) * 50, 18, v.root.position.z + (Math.random() - .5) * 30, 1, 70, Math.random() < .4 ? '#ff9a3c' : '#3b4440', 9);
+  },
   // Point de vue rapproché : le premier d'où aucun obstacle ne cache la machine, sinon en hauteur
   clear(p, u) { return this.s.obs.every(o => { const dx = u.x - p.x, dz = u.y - p.z, k = clamp(((o.x - p.x) * dx + (o.y - p.z) * dz) / (dx * dx + dz * dz), 0, 1); return Math.hypot(p.x + dx * k - o.x, p.z + dz * k - o.y) > o.r + 14 || (k > .8 && Math.hypot(p.x - o.x, p.z - o.y) > o.r + 60); }); },
   spot(u, e) {
@@ -353,7 +369,8 @@ const View3D = {
     if (this.load.length >= 45) { const m = this.load.reduce((a, b) => a + b, 0) / this.load.length; this.load = []; if (m > 1 / 54) { if (this.pr > 1) { this.best = this.pr = Math.max(1, this.pr - .25); this.r.setPixelRatio(this.pr); this.r.setSize(this.w, this.h, false); this.keep(); } else if (!this.lite) { this.lite = true; this.r.shadowMap.autoUpdate = false; this.keep(); } } }
     if (!this.r.shadowMap.autoUpdate && ++this.tick % 3 === 0) this.r.shadowMap.needsUpdate = true;
     for (const [u, v] of this.u) {
-      const on = !u.dead; v.root.visible = v.ring.visible = v.pivot.visible = on; if (v.mark) { v.mark.visible = on; v.knob.visible = on && u.ctrl === 0; } if (!on) { v.px = u.x; v.py = u.y; continue; }
+      const on = !u.dead; v.root.visible = v.ring.visible = v.pivot.visible = on; if (v.mark) { v.mark.visible = on; v.knob.visible = on && u.ctrl === 0; } if (!on) { v.px = u.x; v.py = u.y; this.wreck(v, u, dt); continue; }
+      if (v.chute !== undefined) { v.chute = undefined; v.root.rotation.z = 0; } this.wear(v, u, live ? dt : 0);
       const m = Math.hypot(u.x - v.px, u.y - v.py); v.px = u.x; v.py = u.y; if (live && dt) { v.phase += Math.min(m, 20) * .09; v.walk += (clamp(m / dt / 45, 0, 1) - v.walk) * Math.min(1, dt * 9); } v.recoil = Math.max(0, v.recoil - dt * 7); v.wind += ((u.wind ? 1 : 0) - v.wind) * Math.min(1, dt * 7);
       v.root.position.set(u.x, 0, u.y); v.root.rotation.y = -u.a; pose(v, this.t + u.i, v.walk, v.recoil, v.wind); v.ring.position.set(u.x, 4, u.y);
       const k = this.E.reach(u) / 1000; v.pivot.position.x = u.x; v.pivot.position.z = u.y; v.pivot.rotation.y = -u.a; v.zone.scale.set(k, u.w.shape === 'lane' ? 1 : k, 1); v.zone.material.opacity = u.team ? (u.wind ? .42 : u.target ? .14 : .05) : u.i === sel ? .3 : .12;
