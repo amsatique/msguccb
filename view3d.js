@@ -42,7 +42,7 @@ class Kit {
       return g;
     }
     const shadow = mode === 'decor';
-    const g = new T.Group(), mk = (p, c, mat, sh) => { if (!p.length) return; const b = new T.BufferGeometry(); b.setAttribute('position', new T.Float32BufferAttribute(p, 3)); if (c) b.setAttribute('color', new T.Float32BufferAttribute(c, 3)); b.computeVertexNormals(); const m = new T.Mesh(b, mat); m.castShadow = sh; m.receiveShadow = sh; g.add(m); };
+    const g = new T.Group(), mk = (p, c, mat, sh) => { if (!p.length) return; const b = new T.BufferGeometry(); b.setAttribute('position', new T.Float32BufferAttribute(p, 3)); if (c) b.setAttribute('color', new T.Float32BufferAttribute(c, 3)); b.computeVertexNormals(); const m = new T.Mesh(b, mat); g.add(m); if (sh) { const o = new T.Mesh(b, ghost); o.renderOrder = -1; o.frustumCulled = false; g.add(o); } };
     mk(this.p, this.c, toon, shadow); mk(this.o, null, line, false); mk(this.lp, this.lc, glow, false); return g;
   }
 }
@@ -80,7 +80,7 @@ function skinned(q, m, team, qui) {
   PARENT.forEach((p, i) => { const a = at(i), o = p < 0 ? [0, 0, 0] : at(p); bones[i].position.set(a[0] - o[0], a[1] - o[1], a[2] - o[2]); (p < 0 ? hold : bones[p]).add(bones[i]); });
   hold.updateMatrixWorld(true); const inv = hold.matrixWorld.clone().invert(), sk = new T.Skeleton(bones, bones.map(b => inv.clone().multiply(b.matrixWorld).invert()));
   sk.computeBoneTexture(); const os = sk.boneMatrices; os.elements = new T.Matrix4().elements; // tableau des 12 os, lu tel quel par le programme graphique
-  for (const [g, mat] of [[q.g, skin(q, tint, qui)], [q.s, ghost]]) { const o = new T.SkinnedMesh(g, mat); o.bind(sk, new T.Matrix4()); o.bindMatrix = os; o.boundingSphere = new T.Sphere(V(), 1); o.frustumCulled = false; o.castShadow = mat === ghost; hold.add(o); }
+  for (const [g, mat] of [[q.g, skin(q, tint, qui)], [q.s, ghost]]) { const o = new T.SkinnedMesh(g, mat); o.bind(sk, new T.Matrix4()); o.bindMatrix = os; o.boundingSphere = new T.Sphere(V(), 1); o.frustumCulled = false; if (mat === ghost) o.renderOrder = -1; hold.add(o); }
   let gm = new T.Group(), tip = 0; const on = q.canon ? 0 : 3, a = at(on);
   if (!q.canon) { const w = arm(m, team === null ? undefined : tint); gm = w.g; tip = w.tip; gm.rotation.z = -Math.PI / 2; }
   gm.scale.setScalar(1.05 / size); gm.position.set(q.hand[0] - a[0], q.hand[1] - a[1], q.hand[2] - a[2]); bones[on].add(gm);
@@ -205,13 +205,21 @@ function pose(v, t, walk, recoil, wind) {
 }
 // Encombrement réel, pour cadrer les machines plus grandes que les autres
 const extent = v => { v.root.updateMatrixWorld(true); const b = new T.Box3().setFromObject(v.root); return { top: b.max.y, wide: Math.max(-b.min.x, b.max.x, -b.min.z, b.max.z) }; };
-// Ombre portée : une seule forme simplifiée par machine au lieu de toutes ses pièces
-const ghost = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+// Ombres : chaque volume est aplati sur le sol selon le soleil, en une passe. La carte d'ombres de three.js, relue
+// pour chaque point de l'écran, faisait passer l'iPad de 58 à 39 images/s. Le pochoir évite que deux ombres
+// superposées se foncent ; sous le sol ou hors du plancher (aire), rien n'est dessiné. Une forme simplifiée par machine.
+const SOL = { pente: { value: new T.Vector2() }, aire: { value: new T.Vector4() } };
+const ghost = new T.MeshBasicMaterial({ color: '#120d1c', transparent: true, opacity: .46, depthWrite: false, side: T.DoubleSide, fog: false, stencilWrite: true, stencilRef: 1, stencilFunc: T.NotEqualStencilFunc, stencilZPass: T.ReplaceStencilOp });
+ghost.onBeforeCompile = s => {
+  Object.assign(s.uniforms, SOL); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 pente;\nvarying vec3 vSol;').replace('#include <project_vertex>', 'vec4 mvPosition = modelMatrix * vec4(transformed, 1.);\nvSol.z = mvPosition.y;\nmvPosition.xz -= pente * max(mvPosition.y, 0.);\nmvPosition.y = .8;\nvSol.xy = mvPosition.xz;\nmvPosition = viewMatrix * mvPosition;\ngl_Position = projectionMatrix * mvPosition;');
+  s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 aire;\nvarying vec3 vSol;').replace('#include <map_fragment>', 'if (vSol.z < .5 || any(greaterThan(abs(vSol.xy - aire.xy), aire.zw))) discard;');
+};
+ghost.customProgramCacheKey = () => 'ombre'; ghost.visible = false; // seulement en combat : fiches et caisses n'ont pas de pochoir
 function caster(v) {
   if (v.skin) return;
   v.root.updateMatrixWorld(true); const inv = v.root.matrixWorld.clone().invert(), out = [], q = V(), M = new T.Matrix4();
   v.root.traverse(o => { if (!o.userData.solid) return; const p = o.geometry.attributes.position; M.multiplyMatrices(inv, o.matrixWorld); for (let i = 0; i < o.userData.solid; i++) { q.fromBufferAttribute(p, i).applyMatrix4(M); out.push(q.x, q.y, q.z); } });
-  const b = new T.BufferGeometry(); b.setAttribute('position', new T.Float32BufferAttribute(out, 3)); const m = new T.Mesh(b, ghost); m.castShadow = true; v.root.add(m);
+  const b = new T.BufferGeometry(); b.setAttribute('position', new T.Float32BufferAttribute(out, 3)); const m = new T.Mesh(b, ghost); m.frustumCulled = false; v.root.add(m);
 }
 // Formes partagées par tous les tirs : rien à créer ni à envoyer à la carte graphique en plein combat
 const ROD = new T.CylinderGeometry(1, 1, 1, 8), ORB = new T.IcosahedronGeometry(1, 2); ROD.userData.keep = ORB.userData.keep = true;
@@ -226,7 +234,7 @@ const THEME = {
 };
 function lights(sc, q) {
   sc.add(new T.HemisphereLight(q.hemi, q.low, 1.5)); const d = new T.DirectionalLight(q.sun, 2.5); d.position.set(...q.from); d.target.position.set(600, 0, 320);
-  d.castShadow = true; d.shadow.mapSize.set(1024, 768); Object.assign(d.shadow.camera, { left: -760, right: 760, top: 460, bottom: -460, near: 50, far: 1700 }); d.shadow.bias = -.0012; d.shadow.normalBias = 1.5; sc.add(d, d.target); return d;
+  const n = d.position.clone().sub(d.target.position); SOL.pente.value.set(n.x / n.y, n.z / n.y); sc.add(d, d.target); return d;
 }
 function ground(kind, q) {
   const c = document.createElement('canvas'), [a, b, e] = q.deck; c.width = c.height = 512; const g = c.getContext('2d'); g.fillStyle = a; g.fillRect(0, 0, 512, 512); g.strokeStyle = b; g.fillStyle = e; g.lineWidth = 5;
@@ -236,7 +244,7 @@ function ground(kind, q) {
   else if (kind === 'anneau') { g.beginPath(); g.moveTo(0, 0); g.lineTo(512, 0); g.lineTo(0, 512); g.fill(); g.lineWidth = 7; g.strokeRect(0, 0, 512, 512); l(512, 0, 0, 512); g.lineWidth = 3; l(256, 0, 256, 256, 0, 256, 256, 256); }
   else { g.strokeRect(0, 0, 512, 512); g.lineWidth = 3; l(0, 170, 512, 170, 0, 340, 512, 340); for (let i = 0; i < 9; i++) for (let j = 0; j < 3; j++) g.fillRect(24 + i * 54, 34 + j * 170, 26, 100); }
   const [w, h, x, z] = q.area || [5200, 4000, 600, 320], t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(w / 200, h / 200); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
-  const m = new T.Mesh(new T.PlaneGeometry(w, h), own(new T.MeshToonMaterial({ map: t, gradientMap: ramp }))); m.rotation.x = -Math.PI / 2; m.position.set(x, 0, z); m.receiveShadow = true; return m;
+  const m = new T.Mesh(new T.PlaneGeometry(w, h), own(new T.MeshToonMaterial({ map: t, gradientMap: ramp }))); m.rotation.x = -Math.PI / 2; m.position.set(x, 0, z); SOL.aire.value.set(x, z, w / 2, h / 2); return m;
 }
 const up = { rz: 0 };
 const OBST = {
@@ -296,8 +304,8 @@ const View3D = {
   r: null, ok: true,
   start(cv, s, E) {
     this.stop();
-    try { this.r ??= new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: 'high-performance' }); } catch { this.ok = false; return false; }
-    this.E = E; this.s = s; this.cv = cv; this.r.shadowMap.enabled = true; this.r.shadowMap.type = T.PCFShadowMap; this.t = 0; this.cine = null; this.load = []; this.tick = 0; if (this.best === undefined) { try { const q = JSON.parse(localStorage.getItem('rupture-3d')); if (q && q.n === VERSION.n) { this.best = clamp(+q.best || 0, 0, 1.5); this.lite = !!q.lite; } } catch { /* réglage absent */ } } this.r.shadowMap.autoUpdate = !this.lite; this.r.shadowMap.needsUpdate = true; this.pr = this.best || Math.min(1.5, devicePixelRatio || 1); if (this.banc) { this.pr = this.banc; this.r.shadowMap.autoUpdate = true; }
+    try { this.r ??= new T.WebGLRenderer({ canvas: cv, antialias: true, stencil: true, powerPreference: 'high-performance' }); } catch { this.ok = false; return false; }
+    this.E = E; this.s = s; this.cv = cv; this.shade(true); this.t = 0; this.cine = null; this.load = []; if (this.best === undefined) { try { const q = JSON.parse(localStorage.getItem('rupture-3d')); if (q && q.n === VERSION.n) { this.best = clamp(+q.best || 0, 0, 1.5); } } catch { /* réglage absent */ } } this.pr = this.best || Math.min(1.5, devicePixelRatio || 1); if (this.banc) this.pr = this.banc;
     const kind = s.map.theme, q = THEME[kind], sc = this.sc = new T.Scene(); sc.background = new T.Color(q.sky); sc.fog = new T.Fog(q.sky, 1700, 3600); this.sun = lights(sc, q); sc.add(ground(kind, q), decor(s, kind, q));
     this.cam = new T.PerspectiveCamera(30, 1, 20, 9000); this.home = V(); this.look = V(600, 0, 320); this.fx = []; this.u = new Map();
     for (const u of s.units) {
@@ -311,14 +319,15 @@ const View3D = {
     this.bits = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), own(new T.MeshBasicMaterial()), 160); this.bits.frustumCulled = false; this.bit = [...Array(160)].map(() => ({ t: 0, p: V(), v: V(), s: 1, d: 1 })); this.bi = 0; for (let i = 0; i < 160; i++) this.bits.setColorAt(i, new T.Color('#fff')); sc.add(this.bits);
     return true;
   },
-  keep() { try { localStorage.setItem('rupture-3d', JSON.stringify({ n: VERSION.n, best: this.best, lite: !!this.lite })); } catch { /* stockage plein */ } },
+  shade(on) { ghost.visible = on; },
+  keep() { try { localStorage.setItem('rupture-3d', JSON.stringify({ n: VERSION.n, best: this.best })); } catch { /* stockage plein */ } },
   // Tout compiler et envoyer à la carte graphique avant le combat : sinon la première Rupture saccade
   warm() {
     const c = this.cam, seen = [], p = V(600, 30, 320); this.ball(p, 5, '#fff', 1); this.bolt(V(500, 30, 320), p, 2, '#fff', 1); this.sc.traverse(o => { if (o.isMesh && o.frustumCulled) { seen.push(o); o.frustumCulled = false; } });
     c.position.set(600, 40, 500); c.lookAt(700, 60, 0); c.updateMatrixWorld(); this.r.compile(this.sc, c); this.r.render(this.sc, c); seen.forEach(o => { o.frustumCulled = true; });
     this.fx.forEach(f => { this.sc.remove(f.m); drop(f.m); }); this.fx = [];
   },
-  stop() { if (this.sc) { drop(this.sc); this.sun.shadow.map?.dispose(); this.bits.dispose(); } this.sc = null; this.u = null; },
+  stop() { this.shade(false); if (this.sc) { drop(this.sc); this.bits.dispose(); } this.sc = null; this.u = null; },
   resize(w, h) {
     if (!this.sc) return 1; this.w = w; this.h = h; this.r.setPixelRatio(this.pr); this.r.setSize(w, h, false); const c = this.cam; c.aspect = w / h; c.updateProjectionMatrix();
     const tilt = h > w ? 1.02 : .9, pts = [[0, 0, 0], [1200, 0, 0], [0, 0, 640], [1200, 0, 640], [90, 85, 20], [1110, 85, 20]].map(p => V(...p));
@@ -362,12 +371,10 @@ const View3D = {
   focus(u, e) { this.cine = { u, e, t: 0, d: 1.7, p: this.spot(u, e) }; },
   render(sel, dt, shake, live) {
     const s = this.s, c = this.cam; this.t += dt;
-    // Sous 54 images/s de moyenne sur 45 images : définition réduite, puis ombres
-    // actualisées une image sur trois (les couper forcerait une recompilation, donc un à-coup).
+    // Sous 54 images/s de moyenne sur 45 images : définition réduite.
     // Fait avant le dessin, car changer la taille efface l'image.
     if (dt && !this.banc) this.load.push(dt);
-    if (this.load.length >= 45) { const m = this.load.reduce((a, b) => a + b, 0) / this.load.length; this.load = []; if (m > 1 / 54) { if (this.pr > 1) { this.best = this.pr = Math.max(1, this.pr - .25); this.r.setPixelRatio(this.pr); this.r.setSize(this.w, this.h, false); this.keep(); } else if (!this.lite) { this.lite = true; this.r.shadowMap.autoUpdate = false; this.keep(); } } }
-    if (!this.r.shadowMap.autoUpdate && ++this.tick % 3 === 0) this.r.shadowMap.needsUpdate = true;
+    if (this.load.length >= 45) { const m = this.load.reduce((a, b) => a + b, 0) / this.load.length; this.load = []; if (m > 1 / 54) { if (this.pr > 1) { this.best = this.pr = Math.max(1, this.pr - .25); this.r.setPixelRatio(this.pr); this.r.setSize(this.w, this.h, false); this.keep(); } } }
     for (const [u, v] of this.u) {
       const on = !u.dead; v.root.visible = v.ring.visible = v.pivot.visible = on; if (v.mark) { v.mark.visible = on; v.knob.visible = on && u.ctrl === 0; } if (!on) { v.px = u.x; v.py = u.y; this.wreck(v, u, dt); continue; }
       if (v.chute !== undefined) { v.chute = undefined; v.root.rotation.z = 0; } this.wear(v, u, live ? dt : 0);
