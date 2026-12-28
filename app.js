@@ -191,17 +191,17 @@
   }
   // Mission difficile : jetons par étoile nouvelle, bon Relique quand un chapitre en a trente
   function endDur(i, s) {
-    const r = Campaign.stars(i, s, true), old = save.dur[i] || 0, now = r.reduce((n, b, j) => n | (b ? 1 << j : 0), old), win = r[0], fresh = count(now) - count(old), scrap = (win ? 300 : 140), k = Math.floor(i / PER), plein = () => save.dur.slice(k * PER, k * PER + PER).filter(n => n === 7).length === PER, avant = plein();
-    while (save.dur.length < i) save.dur.push(0); save.dur[i] = now; save.scrap += scrap; save.jetons += fresh * DUR_ETOILE; const bon = !avant && plein(); if (bon) save.bons[1]++; const extra = payout(s, win), note = tally(s); store(); chap = k; dur = true; go('camp');
-    open(`<div><h2>${win ? 'Mission difficile réussie' : 'Mission échouée'}</h2>${bon ? `<p class="say">Trente étoiles en difficile : « ${CHAPTERS[k]} » n’a plus rien à vous apprendre.</p>` : ''}<ul class="done">${Campaign.starText(i, true).map((t, j) => `<li class="${r[j] ? 'got' : ''}">${t}</li>`).join('')}</ul>${note.html}<dl><dt>Ferraille</dt><dd>+${scrap + note.scrap}</dd>${fresh ? `<dt>Étoiles</dt><dd>+${fresh * DUR_ETOILE} jetons</dd>` : ''}${bon ? '<dt>Chapitre complet</dt><dd>Un bon Relique</dd>' : ''}${extra}${save.fps && s.perf ? `<dt>Fluidité</dt><dd>${s.perf}</dd>` : ''}</dl><div class="row"><button class="main big" id="again">Rejouer</button><button data-close>Retour</button></div></div>`);
+    const r = Campaign.stars(i, s, true), old = save.dur[i] || 0, now = r.reduce((n, b, j) => n | (b ? 1 << j : 0), old), win = r[0], fresh = count(now) - count(old), scrap = (win ? 200 : 60), k = Math.floor(i / PER), plein = () => save.dur.slice(k * PER, k * PER + PER).filter(n => n === 7).length === PER, avant = plein();
+    while (save.dur.length < i) save.dur.push(0); save.dur[i] = now; save.scrap += scrap; save.jetons += fresh * DUR_ETOILE; const bon = !avant && plein(); if (bon) save.bons[1]++; const extra = payout(s, win), carte = butin(s, win), note = tally(s); store(); chap = k; dur = true; go('camp');
+    livre(carte, `<h2>${win ? 'Mission difficile réussie' : 'Mission échouée'}</h2>${bon ? `<p class="say">Trente étoiles en difficile : « ${CHAPTERS[k]} » n’a plus rien à vous apprendre.</p>` : ''}<ul class="done">${Campaign.starText(i, true).map((t, j) => `<li class="${r[j] ? 'got' : ''}">${t}</li>`).join('')}</ul>${note.html}<dl><dt>Ferraille</dt><dd>+${scrap + note.scrap}</dd>${fresh ? `<dt>Étoiles</dt><dd>+${fresh * DUR_ETOILE} jetons</dd>` : ''}${bon ? '<dt>Chapitre complet</dt><dd>Un bon Relique</dd>' : ''}${extra}${save.fps && s.perf ? `<dt>Fluidité</dt><dd>${s.perf}</dd>` : ''}</dl><div class="row"><button class="main big" id="again">Rejouer</button><button data-close>Retour</button></div>`);
     $('#again').onclick = () => { dlg.close(); mission(i); };
   }
   function endMission(i, s) {
-    const r = Campaign.stars(i, s), old = save.stars[i] || 0, now = r.reduce((n, b, j) => n | (b ? 1 << j : 0), old), win = r[0], fresh = count(now) - count(old), scrap = (win ? 120 : 80) + fresh * 150;
-    while (save.stars.length < i) save.stars.push(0); save.stars[i] = now; save.scrap += scrap; const extra = payout(s, win), note = tally(s);
+    const r = Campaign.stars(i, s), old = save.stars[i] || 0, now = r.reduce((n, b, j) => n | (b ? 1 << j : 0), old), win = r[0], fresh = count(now) - count(old), scrap = (win ? 60 : 30) + fresh * 150;
+    while (save.stars.length < i) save.stars.push(0); save.stars[i] = now; save.scrap += scrap; const extra = payout(s, win), carte = butin(s, win), note = tally(s);
     let gift = null; if (now === 7 && old !== 7) { const pool = CARDS.filter(c => c.r === (MISSIONS[i].fin ? 3 : i >= 4 ? 2 : 1)); gift = Gacha.add(save, pool[Math.floor(rand() * pool.length)].id); }
-    store(); chap = Math.floor(i / PER); go('camp'); const next = win && i < MISSIONS.length - 1, fin = win && MISSIONS[i].fin;
-    open(`<div class="${gift ? 'detail' : ''}">${gift ? face(BY_ID[gift.id], gift.level, 'div') : ''}<div><h2>${win ? (fin ? fin[0] : 'Mission réussie') : 'Mission échouée'}</h2>${fin ? `<p class="say">${fin[1]}</p>` : ''}<ul class="done">${Campaign.starText(i).map((t, j) => `<li class="${r[j] ? 'got' : ''}">${t}</li>`).join('')}</ul>${note.html}<dl><dt>Ferraille</dt><dd>+${scrap + note.scrap}</dd>${gift ? `<dt>Trois étoiles</dt><dd>${BY_ID[gift.id].name}</dd>` : ''}${extra}${save.fps && s.perf ? `<dt>Fluidité</dt><dd>${s.perf}</dd>` : ''}</dl><div class="row">${next ? `<button class="main big" id="next">${fin ? `Chapitre ${Math.floor(i / PER) + 2}` : 'Mission suivante'}</button>` : ''}<button class="${next ? '' : 'main big'}" id="again">Rejouer</button><button data-close>Retour</button></div></div></div>`);
+    store(); chap = Math.floor(i / PER); go('camp'); const next = win && i < MISSIONS.length - 1, mot = win && MISSIONS[i].fin;
+    livre(gift ? [...carte, gift] : carte, `<h2>${win ? (mot ? mot[0] : 'Mission réussie') : 'Mission échouée'}</h2>${mot ? `<p class="say">${mot[1]}</p>` : ''}<ul class="done">${Campaign.starText(i).map((t, j) => `<li class="${r[j] ? 'got' : ''}">${t}</li>`).join('')}</ul>${note.html}<dl><dt>Ferraille</dt><dd>+${scrap + note.scrap}</dd>${gift ? '<dt>Trois étoiles</dt><dd>Une seconde carte</dd>' : ''}${extra}${save.fps && s.perf ? `<dt>Fluidité</dt><dd>${s.perf}</dd>` : ''}</dl><div class="row">${next ? `<button class="main big" id="next">${mot ? `Chapitre ${Math.floor(i / PER) + 2}` : 'Mission suivante'}</button>` : ''}<button class="${next ? '' : 'main big'}" id="again">Rejouer</button><button data-close>Retour</button></div>`);
     $('#again').onclick = () => { dlg.close(); mission(i); }; if (next) $('#next').onclick = () => { dlg.close(); chap = Math.floor((i + 1) / PER); go('camp'); brief(i + 1); };
   }
   const num = n => n.toLocaleString('fr-FR');
@@ -221,20 +221,29 @@
     const ok = Season.progress(save, new Date(), { ...s.count, kill: s.losses[1], win: win ? 1 : 0, games: 1 });
     return `<dt>À gratter</dt><dd>+${win ? 2 : 1} case${win ? 's' : ''}</dd>` + (lvl() > was ? `<dt>Pilote automatique</dt><dd>Niveau ${lvl()} sur 10</dd>` : '') + ok.map(j => `<dt>Contrat rempli</dt><dd>${j.text} : +${Season.JOB_PAY.jet} jetons, +${Season.JOB_PAY.scrap} ferraille</dd>`).join('');
   }
+  // Distributeur : la carte sort face cachée de la borne, on la retourne du doigt. Elle est déjà dans la collection
+  const fente = l => `<div class="fente"><div class="bouche" aria-hidden="true"></div>${l.map((g, i) => `<button class="flip r${BY_ID[g.id].r}" style="--i:${i}" data-i="${i}" aria-label="Retourner la carte"><span class="back"></span></button>`).join('')}<p>${l.length > 1 ? 'Touchez vos cartes' : 'Touchez votre carte'}</p></div>`;
+  const butin = (s, win) => (s.quit ? [] : [Gacha.sortie(save, rand, win)]); // un abandon ne donne pas de carte
+  function livre(l, html) {
+    if (!l.length) return open(`<div>${html}</div>`);
+    open(`<div class="detail">${fente(l)}<div>${html}</div></div>`); Sound.cran(0); const box = dlg.querySelector('.fente'); let left = l.length;
+    box.onclick = e => { const b = e.target.closest('.flip'); if (!b || b.dataset.open) return; retourne(b, l[b.dataset.i]); if (!--left) box.querySelector('p').textContent = 'Dans votre collection'; };
+  }
+  function retourne(b, g) { const c = BY_ID[g.id]; b.dataset.open = 1; Sound.card(c.r); b.removeAttribute('aria-label'); b.innerHTML = face(c, g.level, 'span') + `<em>${g.isNew ? 'Nouvelle' : g.salvage ? `+${g.salvage} ferraille, +${g.jet} jetons` : `Niveau ${g.level}`}${g.foil ? ' · Brillante' : ''}</em>`; }
   function ranked(o) {
     const z = Season.info(save.season.n), old = save.season.pts, seasonN = save.season.n;
     Battle.start({ decks: [save.deck.map(s => [...s]), o.deck], levels: [{ ...save.owned }, o.levels], map: o.map, seed: Math.floor(rand() * 2 ** 32), fps: save.fps, pilot: lvl(), ctrl: [...save.ctrl], pref: [...save.pref], skill: [Engine.autoSkill(lvl()), o.skill], supports: [[...save.support], o.sup], aids: [save.aid.map(s => [...s]), o.aid], theme: { weapon: z.weapon, val: z.val }, title: `Ligue · ${o.name}` }, s => {
-      const win = s.over === 0, scrap = win ? 280 + o.rank * 15 : 130; if (save.season.n === seasonN) { save.season.pts = Season.score(old, win, o); save.season.games++; } save.scrap += scrap;
-      const now = save.season.pts, up = Season.classOf(now) > Season.classOf(old), extra = payout(s, win), note = tally(s, 'ligue', { Prudent: .8, Risqué: 1.3 }[o.label] || 1); store(); go('ligue');
-      open(`<div><h2>${win ? `Victoire contre ${o.name}` : s.over < 0 ? 'Égalité' : `${o.name} l’emporte`}</h2>${up ? `<p class="say">Vous passez ${Season.CLASSES[Season.classOf(now)].name}.</p>` : ''}${note.html}<dl><dt>Points de Ligue</dt><dd>${old} → ${now}</dd><dt>Ferraille</dt><dd>+${scrap + note.scrap}</dd>${extra}${save.fps && s.perf ? `<dt>Fluidité</dt><dd>${s.perf}</dd>` : ''}</dl><div class="row"><button class="main big" data-close>Adversaire suivant</button><button id="grat">Gratter (${save.grat})</button></div></div>`);
+      const win = s.over === 0, scrap = win ? 180 + o.rank * 15 : 50; if (save.season.n === seasonN) { save.season.pts = Season.score(old, win, o); save.season.games++; } save.scrap += scrap;
+      const now = save.season.pts, up = Season.classOf(now) > Season.classOf(old), extra = payout(s, win), carte = butin(s, win), note = tally(s, 'ligue', { Prudent: .8, Risqué: 1.3 }[o.label] || 1); store(); go('ligue');
+      livre(carte, `<h2>${win ? `Victoire contre ${o.name}` : s.over < 0 ? 'Égalité' : `${o.name} l’emporte`}</h2>${up ? `<p class="say">Vous passez ${Season.CLASSES[Season.classOf(now)].name}.</p>` : ''}${note.html}<dl><dt>Points de Ligue</dt><dd>${old} → ${now}</dd><dt>Ferraille</dt><dd>+${scrap + note.scrap}</dd>${extra}${save.fps && s.perf ? `<dt>Fluidité</dt><dd>${s.perf}</dd>` : ''}</dl><div class="row"><button class="main big" data-close>Adversaire suivant</button><button id="grat">Gratter (${save.grat})</button></div>`);
       $('#grat').onclick = () => { dlg.close(); go('pull'); SCREENS.pull('planche'); };
     });
   }
   function alerte() {
     const a = Alerte.etat(save, new Date()), c = Alerte.setup(a, save), w = save.alerte.w;
     Battle.start({ decks: [save.deck.map(s => [...s]), c.foe], levels: [{ ...save.owned }, c.foeLevels], map: c.map, seed: Math.floor(rand() * 2 ** 32), fps: save.fps, pilot: lvl(), ctrl: [...save.ctrl], pref: [...save.pref], skill: [Engine.autoSkill(lvl()), c.skill], time: c.time, gauge: c.gauge, goal: c.goal, boost: c.boost, supports: [c.sup, c.foeSup], aids: [c.aid, [[], [], []]], tp: c.tp, theme: c.theme, title: `Alerte · ${a.name}` }, s => {
-      const win = s.over === 0, scrap = win ? 260 : 140, b = save.alerte.w === w ? Alerte.bilan(save, s) : { n: 0, lots: [] }; save.scrap += scrap; const extra = payout(s, win), note = tally(s); store(); go('alerte');
-      open(`<div><h2>${win ? `${BY_ID[a.id].name} est à terre` : 'Le géant tient encore'}</h2><p class="say">${num(b.n)} dégâts${b.rec ? ', votre meilleur combat de la semaine' : ''}.</p>${note.html}<dl>${b.lots.map(t => `<dt>Palier franchi</dt><dd>${t}</dd>`).join('')}<dt>Total de la semaine</dt><dd>${num(save.alerte.dmg)}</dd><dt>Ferraille</dt><dd>+${scrap + note.scrap}</dd>${extra}${save.fps && s.perf ? `<dt>Fluidité</dt><dd>${s.perf}</dd>` : ''}</dl><div class="row"><button class="main big" id="again">Y retourner</button><button data-close>Retour</button></div></div>`);
+      const win = s.over === 0, scrap = win ? 160 : 60, b = save.alerte.w === w ? Alerte.bilan(save, s) : { n: 0, lots: [] }; save.scrap += scrap; const extra = payout(s, win), carte = butin(s, win), note = tally(s); store(); go('alerte');
+      livre(carte, `<h2>${win ? `${BY_ID[a.id].name} est à terre` : 'Le géant tient encore'}</h2><p class="say">${num(b.n)} dégâts${b.rec ? ', votre meilleur combat de la semaine' : ''}.</p>${note.html}<dl>${b.lots.map(t => `<dt>Palier franchi</dt><dd>${t}</dd>`).join('')}<dt>Total de la semaine</dt><dd>${num(save.alerte.dmg)}</dd><dt>Ferraille</dt><dd>+${scrap + note.scrap}</dd>${extra}${save.fps && s.perf ? `<dt>Fluidité</dt><dd>${s.perf}</dd>` : ''}</dl><div class="row"><button class="main big" id="again">Y retourner</button><button data-close>Retour</button></div>`);
       $('#again').onclick = () => { dlg.close(); alerte(); };
     });
   }
@@ -258,7 +267,7 @@
   function reveal(got, then, first) {
     open(`<div class="head"><h2>${got.length > 1 ? 'Dix caisses' : 'Une caisse'}</h2><button class="main" id="all">Tout ouvrir</button></div><div class="grid reveal">${got.map((g, i) => { const c = BY_ID[g.id]; return `<button class="flip r${c.r}" data-i="${i}" aria-label="Ouvrir la caisse ${i + 1}"><span class="back"></span></button>`; }).join('')}</div>`);
     let left = got.length; const all = $('#all');
-    const flip = b => { if (!b || b.dataset.open) return; b.dataset.open = 1; const g = got[b.dataset.i], c = BY_ID[g.id]; Sound.card(c.r); b.removeAttribute('aria-label'); b.innerHTML = face(c, g.level, 'span') + `<em>${g.isNew ? 'Nouvelle' : g.salvage ? `+${g.salvage} ferraille, +${g.jet} jetons` : `Niveau ${g.level}`}${g.foil ? ' · Brillante' : ''}</em>`; if (!--left) all.textContent = 'Continuer'; };
+    const flip = b => { if (!b || b.dataset.open) return; retourne(b, got[b.dataset.i]); if (!--left) all.textContent = 'Continuer'; };
     dlg.querySelector('.reveal').onclick = e => flip(e.target.closest('.flip'));
     all.onclick = () => { if (!left) return dlg.close(); [...dlg.querySelectorAll('.flip:not([data-open])')].forEach((b, i) => setTimeout(() => flip(b), i * 110)); }; dlg.onclose = then; if (first !== undefined) flip(dlg.querySelectorAll('.flip')[first]);
   }
@@ -288,9 +297,9 @@
     Battle.start({ decks: [save.deck.map(s => [...s]), foe], levels: [{ ...save.owned }, lv], map: pickMap(r), seed, ...(save.games % 2 ? (g => ({ goal: g, gauge: g === 'ravit' ? undefined : [2600, 2600], title: GOALS[g] }))(['zone', 'convoi', 'ravit'][Math.floor(r() * 3)]) : {}), fps: save.fps, pilot: lvl(), ctrl: [...save.ctrl], pref: [...save.pref], skill: [Engine.autoSkill(lvl()), .1 + save.rank * .09], supports: [[...save.support], foeSup], aids: [save.aid.map(s => [...s]), aid] }, end);
   }
   function end(s) {
-    const win = s.over === 0, scrap = win ? 250 + save.rank * 15 : 120; save.scrap += scrap; const extra = payout(s, win), note = tally(s, 'sortie');
-    const pool = CARDS.filter(c => c.r <= (win ? 1 : 0)), gift = Gacha.add(save, pool[Math.floor(rand() * pool.length)].id), c = BY_ID[gift.id]; store(); go('home');
-    open(`<div class="detail">${face(c, gift.level, 'div')}<div><h2>${win ? 'Le câble tient' : s.over < 0 ? 'Égalité' : 'Repli général'}</h2>${note.html}<dl><dt>Ferraille</dt><dd>+${scrap + note.scrap}</dd><dt>Carte de sortie</dt><dd>${c.name}${gift.isNew ? ', nouvelle' : ''}</dd>${extra}${save.fps && s.perf ? `<dt>Fluidité</dt><dd>${s.perf}</dd>` : ''}</dl><div class="row"><button class="main big" id="again">Rejouer</button><button data-close>Retour</button></div></div></div>`);
+    const win = s.over === 0, scrap = win ? 200 + save.rank * 15 : 90; save.scrap += scrap; const extra = payout(s, win), note = tally(s, 'sortie');
+    const carte = butin(s, win); store(); go('home');
+    livre(carte, `<h2>${win ? 'Le câble tient' : s.over < 0 ? 'Égalité' : 'Repli général'}</h2>${note.html}<dl><dt>Ferraille</dt><dd>+${scrap + note.scrap}</dd>${extra}${save.fps && s.perf ? `<dt>Fluidité</dt><dd>${s.perf}</dd>` : ''}</dl><div class="row"><button class="main big" id="again">Rejouer</button><button data-close>Retour</button></div>`);
     $('#again').onclick = () => { dlg.close(); sortie(); };
   }
   let here = 'home', attendu = false;

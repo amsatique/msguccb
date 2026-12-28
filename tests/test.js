@@ -12,6 +12,8 @@ assert.deepEqual(play(o).gauge, play(o).gauge);
 const s = G.fresh(), r = E.rng(1), n = [0, 0, 0, 0]; let p = 0, q = 0;
 for (let i = 0; i < 20000; i++) { const c = D.BY_ID[G.roll(s, r).id]; n[c.r]++; p = c.r >= 2 ? 0 : p + 1; q = c.r === 3 ? 0 : q + 1; assert(p < 10 && q < 50); }
 console.log('Tirages observés (garanties comprises) :', n.map(x => (x / 200).toFixed(1) + ' %').join(' / '));
+// Carte de sortie : toutes les raretés, garanties du tirage intactes
+for (const win of [false, true]) { const v = G.fresh(), k = [0, 0, 0, 0], x = E.rng(4); for (let i = 0; i < 20000; i++) k[D.BY_ID[G.sortie(v, x, win).id].r]++; G.SORTIE[+win].forEach((p, i) => assert(Math.abs(k[i] / 20000 - p) < .015, 'taux de sortie')); assert.equal(v.pityP + v.pityR, 0); }
 // Import hostile
 assert.equal(G.sanitize({ v: 2 }), null); assert(!('view' in G.sanitize({ v: 1, view: '2d' })));
 // Anciennes parties : rien n'est perdu, la Dépanneuse est ajoutée

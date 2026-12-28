@@ -112,7 +112,7 @@ const Battle = (() => {
     if (!s || paused || s.over !== null) return; paused = true; const d = $('dlg');
     d.innerHTML = '<h2>Pause</h2><p>Glissez une carte pour déplacer l’unité, tournez sa poignée pour l’orienter.</p><div class="row"><button class="main" value="1">Reprendre</button><button value="2">Abandonner</button></div>';
     d.onclose = null; const [a, b] = d.querySelectorAll('button'); const resume = () => { paused = false; prev = 0; };
-    a.onclick = () => d.close(); b.onclick = () => { d.onclose = null; d.close(); s.over = 1; paused = false; };
+    a.onclick = () => d.close(); b.onclick = () => { d.onclose = null; d.close(); s.over = 1; s.quit = true; paused = false; };
     d.onclose = resume; d.showModal();
   }
   // --- Tactile : chaque doigt pilote une unité ---

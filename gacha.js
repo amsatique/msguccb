@@ -21,6 +21,13 @@
     const c = l[Math.floor(rand() * l.length)], got = add(save, c.id); save.jetons++;
     if (rand() < FOIL && !save.foil[c.id]) { save.foil[c.id] = 1; got.foil = true; } return got;
   }
+  // Carte de sortie : la borne en donne une après chaque combat, perdu ou gagné. Hors garanties et sans jeton
+  const SORTIE = [[.78, .18, .035, .005], [.62, .28, .08, .02]];
+  function sortie(save, rand, win) {
+    let r = 0, x = rand(); const p = SORTIE[win ? 1 : 0]; while (r < 3 && x >= p[r]) x -= p[r++];
+    const l = pool('ligne', r), got = add(save, l[Math.floor(rand() * l.length)].id);
+    if (rand() < FOIL && !save.foil[got.id]) { save.foil[got.id] = 1; got.foil = true; } return got;
+  }
   function add(save, id) {
     const lv = save.owned[id] || 0, c = D.BY_ID[id];
     if (lv >= D.MAX_LEVEL) { const s = D.RARITIES[c.r].salvage; save.scrap += s; save.jetons += DUP[c.r]; return { id, level: lv, salvage: s, jet: DUP[c.r] }; }
@@ -72,6 +79,6 @@
     const b = o.jobs || {}; f.jobs = { day: int(b.day, 0, 0, 1e7), prog: [0, 1, 2].map(i => int(Array.isArray(b.prog) ? b.prog[i] : 0, 0, 0, 99)) };
     return f;
   }
-  const api = { equipe, force, fresh, roll, add, buy, pool, sanitize, FOIL, PRICE, DUP, PITY_PROTO, PITY_RELIC };
+  const api = { equipe, force, fresh, roll, sortie, SORTIE, add, buy, pool, sanitize, FOIL, PRICE, DUP, PITY_PROTO, PITY_RELIC };
   if (typeof module !== 'undefined') module.exports = api; else root.Gacha = api;
 })(typeof window !== 'undefined' ? window : globalThis);
