@@ -8,9 +8,9 @@ const Tuto = (() => {
   const STEPS = [
     { text: 'Faites glisser votre machine, à gauche, vers le milieu du terrain.', set: (s, u, e) => { e.x = e.tx = 1050; }, ok: (s, u) => u.x > 330 },
     { text: 'La zone colorée est votre zone de tir. Approchez-vous de la cible : le tir part tout seul.', set: (s, u, e) => { e.x = e.tx = 820; }, ok: s => s.tally.first === 0 },
-    { text: 'Chaque posture en bat une autre. Le trait vert montre celle qui bat la cible : touchez Garde.', look: '[data-st="3"]', ok: (s, u) => u.stance === 3 },
+    { text: 'Chaque posture en bat une autre. Le coin vert montre celle qui bat la cible : touchez Garde. Des chevrons verts sur elle confirment votre avantage.', look: '[data-st="3"]', ok: (s, u) => u.stance === 3 },
     { text: 'Une posture peut aussi changer d’arme. Essayez Éclair : la zone devient courte et large.', look: '[data-st="1"]', ok: (s, u) => u.stance === 1 },
-    { text: 'Une machine abîmée s’ouvre quelques secondes, avec des équerres autour d’elle. Gardez-la en zone pour remplir Visée, puis touchez Percée : c’est gratuit.', look: ['.sa'], keep: (s, u, e) => { e.open = Engine.OPEN; lockOn(u, e); }, ok: s => s.count.percee > 0 },
+    { text: 'Une machine abîmée s’ouvre quelques secondes, avec des équerres autour d’elle. Gardez-la en zone pour remplir Visée : le gros bouton devient Percée, et c’est gratuit.', look: ['.sa'], keep: (s, u, e) => { e.open = Engine.OPEN; lockOn(u, e); }, ok: s => s.count.percee > 0 },
     { text: 'La Rupture se paie en points tactiques, gagnés avec la cadence. Touchez son bouton : le combat s’arrête. Engagez votre Soutien si vous voulez, puis lancez.', look: ['#duel .main', '.go'], set: (s, u, e) => { e.open = 0; }, keep: (s, u, e) => { ready(s, u); lockOn(u, e); }, ok: s => s.count.rupture > 0 },
     { text: 'Rouvrez cet écran : il propose d’autres manœuvres. Choisissez Égide, puis activez-la.', look: ['#duel [data-op="1"]:not(.on)', '#duel .main', '.go'], set: s => { s.lvl[0] = 3; }, keep: ready, ok: (s, u) => u.bstT > 0 },
     { text: 'Appelez votre Renfort. Il se bat quelques secondes et apporte sa compétence.', look: '.tr', set: (s, u) => { u.tros.forEach(a => { a.cd = 0; }); }, ok: s => s.count.renfort > 0 },
