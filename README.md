@@ -53,6 +53,8 @@ node tests/campaign.js      # difficulté de chaque mission, IA contre IA
 node tests/balance.js 2000  # IA contre IA, victoires par carte
 ```
 
+Manœuvres (`ops` dans `data.js`) : chaque machine a sa Rupture, puis un réglage sur elle-même et/ou une Rupture majeure, débloqués par la cadence. Le pilote automatique gagne un niveau à l'usage (1 à 10) et suit la tactique choisie en combat.
+
 | Fichier | Rôle |
 |---|---|
 | `data.js` | Cartes, armes, terrains, raretés |

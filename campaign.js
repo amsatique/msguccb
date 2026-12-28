@@ -11,7 +11,7 @@ const MISSIONS = [
   { name: 'Dernière navette', who: 'nadja', map: 3, goal: 'hold', time: 80, gauge: [1500, 9999], skill: .38, foe: [['noctuelle','sorel',null],['crecelle','nadja','condensateur'],['pilon','anselme',null]], sup: ['batterie'], text: 'Tout le monde évacue la lune basse. Quatre-vingts secondes, pas une de moins.' },
   { name: 'Rouage de trop', who: 'hermance', map: 1, goal: 'gauge', gauge: [1500, 1000], skill: .42, foe: [['grandecrecelle','brume','surpresseur'],['noctuelle','celeste','gyro'],['cabestan','ruben','double']], sup: ['barrage','depanneuse'], text: 'J’ai dessiné ces prototypes. Ils sont précis, mais leur énergie remonte lentement après une Rupture.' },
   { name: 'Les hauts-fourneaux', who: 'ivo', map: 0, goal: 'gauge', gauge: [1500, 1000], skill: .5, foe: [['braisier','maud','plaque'],['pilon','hermance','lunette'],['etambot','ivo','graisse']], sup: ['blindage','barrage'], text: 'La fonderie d’Orvane se défend elle-même. Faites tomber le Braisier et le reste suivra.' },
-  { name: 'Ligne de rupture', who: 'brume', map: 3, goal: 'boss', boost: { hp: 4.6, power: 2 }, skill: 1, foe: [['vieillereine','brume','oeil']], sup: ['signal','depanneuse'], text: 'La Vieille-Reine tient le dernier câble. Je l’ai pilotée trente ans. Je sais qu’on peut l’arrêter.' },
+  { name: 'Ligne de rupture', who: 'brume', map: 3, goal: 'boss', boost: { hp: 4.3, power: 1.9 }, skill: 1, foe: [['vieillereine','brume','oeil']], sup: ['signal','depanneuse'], text: 'La Vieille-Reine tient le dernier câble. Je l’ai pilotée trente ans. Je sais qu’on peut l’arrêter.' },
 ];
 const GOALS = { gauge: 'Videz la jauge adverse', hold: 'Tenez jusqu’à la fin du temps', boss: 'Détruisez la machine renforcée' };
 const Campaign = {

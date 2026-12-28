@@ -1,7 +1,7 @@
 'use strict';
 // Données du jeu : tout l'univers (noms, machines, équipages) est original.
 // Affichée sur l'accueil ; même numéro que CACHE dans sw.js (un test le vérifie).
-const VERSION = { n: 17, date: '28/12/2026' };
+const VERSION = { n: 18, date: '28/12/2026' };
 // Machines qui ont un modèle 3D dans modeles/ ; à défaut, view3d.js les construit par code
 const MODELES = ['bricole', 'palan', 'chalumeau', 'pelle', 'cabestan', 'musaraigne', 'crecelle', 'longuevue', 'etambot', 'noctuelle', 'pilon', 'grandecrecelle', 'vieillereine', 'braisier'];
 const RARITIES = [
@@ -56,6 +56,19 @@ MACHINES.push(
   AS('noctuelle','zephyrin','noctuelle_as','Noctuelle d’aube',3,380,930,124,3.4,1.38,'Premier rayon',455,65,2.2,30,'Ses ailes ont gardé la couleur du dernier matin.'),
   AS('crecelle','brume','crecelle_as','Crécelle de la Commandante',3,385,990,102,2.9,1.38,'Trente ans de cordée',440,60,3.4,240,'Elle fait moins de bruit. C’est bien plus inquiétant.'),
 );
+// Manœuvres : la Rupture de base, un réglage qui renforce la machine elle-même, une Rupture majeure.
+// need : cadence d'équipe exigée ; x : dégâts ; acc : précision
+const BOOSTS = {
+  power: { label: 'Fièvre', val: .28, desc: 'dégâts +28 %' }, speed: { label: 'Turbo', val: .40, desc: 'vitesse +40 %, esquive +8 %' },
+  armor: { label: 'Égide', val: .28, desc: 'dégâts subis −28 %' }, lock: { label: 'Acuité', val: .60, desc: 'visée +60 %, précision +6 %' },
+};
+const BOOST = { bricole: 'armor', palan: 'lock', chalumeau: 'speed', pelle: 'power', cabestan: 'armor', noctuelle: 'speed', pilon: 'power', grandecrecelle: 'power', vieillereine: 'armor', braisier: 'power', bricole_as: 'speed', palan_as: 'lock', chalumeau_as: 'power', cabestan_as: 'armor', longuevue_as: 'lock', musaraigne_as: 'speed', noctuelle_as: 'lock', crecelle_as: 'power' };
+const MAJOR = { musaraigne: 'Terrier sans fond', crecelle: 'Tambour vidé', longuevue: 'Point de fuite', etambot: 'Tuyère ouverte', noctuelle: 'Nuit tranchée', pilon: 'Pont effondré', grandecrecelle: 'Grand vacarme', vieillereine: 'Toutes amarres larguées', braisier: 'Gueule du four', bricole_as: 'Dernier virage', palan_as: 'Angle parfait', chalumeau_as: 'Nuit blanche', cabestan_as: 'Dernier mot', longuevue_as: 'Seconde munition', musaraigne_as: 'Porte dérobée', noctuelle_as: 'Plein soleil', crecelle_as: 'Ordre de la Commandante' };
+MACHINES.forEach(m => {
+  m.ops = [{ label: 'Frappe', name: m.rupture, en: m.energy, need: 1, x: 1, acc: 0 }]; const b = BOOST[m.id];
+  if (b) m.ops.push({ label: BOOSTS[b].label, name: BOOSTS[b].label, en: 35, need: 2, boost: b, desc: BOOSTS[b].desc });
+  if (MAJOR[m.id]) m.ops.push({ label: 'Majeure', name: MAJOR[m.id], en: Math.min(95, m.energy + 25), need: m.r === 2 ? 4 : 3, x: 1.55, acc: -.06 });
+});
 const P = (id, name, r, cost, aim, dodge, fav, skill, val, text) => ({ id, type: 'pilote', name, r, cost, aim, dodge, fav, skill, val, text });
 // skill : lock (verrouillage), energy (énergie), armor (blindage), speed (vitesse), burst (Rupture), lowhp (rage)
 const SKILLS = {
@@ -118,4 +131,4 @@ const MAPS = [
   { name: 'Anneau brisé', theme: 'anneau', terrain: 'vide', obs: [[600,320,84],[330,320,30],[870,320,30]] },
 ];
 const COST_LIMIT = 1000, AID_LIMIT = 800, PULL_COST = 100, PULL10_COST = 900, MAX_LEVEL = 5;
-if (typeof module !== 'undefined') module.exports = { VERSION, MODELES, TALENTS, AID_LIMIT, RARITIES, WEAPONS, TERRAINS, MACHINES, PILOTS, EQUIPS, SUPPORTS, SKILLS, MODS, CARDS, BY_ID, MAPS, COST_LIMIT, PULL_COST, PULL10_COST, MAX_LEVEL };
+if (typeof module !== 'undefined') module.exports = { VERSION, MODELES, BOOSTS, TALENTS, AID_LIMIT, RARITIES, WEAPONS, TERRAINS, MACHINES, PILOTS, EQUIPS, SUPPORTS, SKILLS, MODS, CARDS, BY_ID, MAPS, COST_LIMIT, PULL_COST, PULL10_COST, MAX_LEVEL };

@@ -36,6 +36,16 @@ for (const c of D.SUPPORTS) {
 for (let i = 0; i < 4; i++) { assert(E.affinity(i, (i + 1) % 4) > 1 && E.affinity((i + 1) % 4, i) < 1); assert.equal(E.affinity(i, (i + 2) % 4), 1); assert.equal(E.affinity(i, i), 1); }
 for (const m of D.MACHINES) assert(m.modes.length === 4 && m.modes.filter(Boolean).length >= 3 && (m.r < 2 || m.modes.every(Boolean)), m.id);
 { const s = E.create({ decks: [G.fresh().deck, G.fresh().deck] }), u = s.units[0]; assert.equal(E.setStance(u, 2), false, 'bricole sans Fracas'); assert(E.setStance(u, 3)); assert.equal(E.setStance(u, 0), false, 'délai'); }
+// Manœuvres : cadence, énergie, réglage sans cible, majeure plus forte ; pilote automatique
+for (const m of D.MACHINES) { assert(m.ops.length >= 2 && m.ops.length <= 3 && m.ops.every(o => o.en <= 100 && o.label.length < 9), m.id); if (m.r > 1) assert.equal(m.ops.length, 3); }
+assert.equal(new Set(D.MACHINES.flatMap(m => m.ops.filter(o => !o.boost).map(o => o.name))).size, D.MACHINES.flatMap(m => m.ops.filter(o => !o.boost)).length, 'noms de Rupture uniques');
+{
+  const dk = [['pilon', 'odile', null], ...G.fresh().deck.slice(1)], s = E.create({ decks: [dk, dk] }), [u, , , e] = s.units; u.en = 100;
+  assert.equal(E.rupture(s, u, false, 1), false, 'cadence'); s.lvl[0] = 4; assert(E.rupture(s, u, false, 1)); assert(u.bstT > 0 && u.en === 65 && !u.wind); assert.equal(E.canOp(s, u, 1), false, 'pas deux fois');
+  u.en = 100; assert.equal(E.canOp(s, u, 2), false, 'sans cible'); u.lock = 1; u.lockOn = e; const a = E.estimate(s, u, e, false, 0), b = E.estimate(s, u, e, false, 2); assert(b.dmg > a.dmg * 1.5 && b.acc < a.acc); assert(E.rupture(s, u, false, 2)); assert.equal(u.windOp, 2); assert.equal(u.en, 100 - u.m.ops[2].en);
+  assert.equal(E.autoLevel(0), 1); assert.equal(E.autoLevel(9999), 10); assert(E.autoSkill(10) < 1); assert.equal(G.sanitize({ v: 1, games: 30 }).auto, 30);
+  for (const t of [0, 1, 2]) { const s = E.create({ decks: [dk, dk], seed: 5 }); s.tactic = t; s.units.forEach(q => (q.ctrl = 2)); while (s.over === null) { E.step(s); s.fx.length = 0; } }
+}
 // Escouades : renfort, soutien, parade, percée, talents
 {
   const deck = G.fresh().deck, s = E.create({ decks: [deck, deck], aids: [[['pelle', 'maud']], []] }), [u, , , e] = s.units;
