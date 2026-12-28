@@ -45,6 +45,7 @@ HTML + JavaScript, sans dépendance ni build.
 python3 -m http.server 8000
 node tests/test.js          # moteur, tirage, import, cache hors ligne
 node tests/ui.js [dossier]  # parcours réel dans Chromium, captures facultatives
+node tests/ui.js [dossier] objectifs  # zone, convoi, capsules et ralenti de fin
 node tests/ui.js [dossier] camp    # campagne : missions, étoiles, chapitres, hors ligne
 node tests/ui.js [dossier] 3d  # vue 3D : fiches, combat, Rupture
 node tests/ui.js [dossier] lieux   # les 4 terrains et les portraits
@@ -73,7 +74,7 @@ Manœuvres (`ops` dans `data.js`) : chaque machine a sa Rupture, puis un réglag
 | `view3d.js` | Vue 3D : machines, terrain, effets, caméra (three.js, dans `vendor/`, licence MIT) |
 | `app.js` | Écrans |
 | `pilotes/` | Portraits de l'équipage, une image par pilote |
-| `art.js`, `sound.js` | Dessins et sons procéduraux |
+| `art.js`, `sound.js` | Illustrations des cartes (`pilotes/`, `cartes/`) et sons procéduraux |
 
 ## Déploiement
 

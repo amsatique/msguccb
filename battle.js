@@ -10,7 +10,7 @@ const Battle = (() => {
   function start(opts, onEnd) {
     // Premier lancement : les machines finissent d'arriver, le combat part juste après
     if (!window.View3D) { $('attente').hidden = false; addEventListener('view3d', () => { $('attente').hidden = true; start(opts, onEnd); }, { once: true }); return; }
-    s = Engine.create({ human: true, ...opts }); mine().forEach((u, i) => { u.ctrl = opts.ctrl?.[i] ?? 1; u.pref = opts.pref?.[i] ?? -1; }); done = onEnd; parts = []; touches.clear(); sel = 0; Duel.close(); note = { t: 2.5, text: opts.title || s.map.name + ' · ' + TERRAINS[s.map.terrain] }; paused = false; shake = acc = cine = gel = 0; finCoupe(); perf = { n: 0, t: 0, frames: 0, time: 0, low: Infinity, worst: 0, during: '', rup: '', until: 0 }; prev = 0;
+    bande = []; clip = null; vus = 0; s = Engine.create({ human: true, ...opts }); mine().forEach((u, i) => { u.ctrl = opts.ctrl?.[i] ?? 1; u.pref = opts.pref?.[i] ?? -1; }); done = onEnd; parts = []; touches.clear(); sel = 0; Duel.close(); note = { t: 2.5, text: opts.title || s.map.name + ' · ' + TERRAINS[s.map.terrain] }; paused = false; shake = acc = cine = gel = 0; finCoupe(); perf = { n: 0, t: 0, frames: 0, time: 0, low: Infinity, worst: 0, during: '', rup: '', until: 0 }; prev = 0;
     $('battle').hidden = false; document.body.classList.add('fighting'); cv = $('field'); g = cv.getContext('2d'); 
     if (!View3D.start($('gl'), s, Engine)) { s = null; $('battle').hidden = true; document.body.classList.remove('fighting'); const d = $('dlg'); d.innerHTML = '<h2>Affichage 3D indisponible</h2><p>Ce navigateur n’a pas pu ouvrir la vue du combat. Fermez les autres onglets, puis rechargez la page.</p><button class="main big">Fermer</button>'; d.onclose = null; d.querySelector('button').onclick = () => d.close(); d.showModal(); return; }
     v3 = View3D; v3.handle = handle; build(); $('fps').hidden = opts.fps === false; $('fps').textContent = '… FPS'; resize(); v3.warm(); guide?.stop(); guide = opts.guide || null; guide?.start(s); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
@@ -28,7 +28,7 @@ const Battle = (() => {
       <div class="gauges"><label>Coque<i><u class="hp"></u></i></label><label>Visée<i><u class="lk"></u></i></label><label>Points<i class="pip"><u class="en"></u><s style="left:${u.m.ops[0].tp * 10}%"></s></i></label></div>
       <div class="st" role="group" aria-label="Posture">${Engine.STANCES.map((n, j) => `<button data-st="${j}">${n}</button>`).join('')}</div>
       <button class="ct"></button><div class="act"><button class="sa">Percée</button><button class="go">${u.m.rupture}</button><button class="tr"></button></div><em></em></article>`).join('') + (s.sup[0].length ? `<aside aria-label="Appuis">${s.sup[0].map((q, i) => `<button data-sup="${i}"><strong>${q.c.name}</strong><small></small></button>`).join('')}</aside>` : '');
-    $('units').classList.toggle('sup', !!s.sup[0].length);
+    $('units').classList.toggle('sup', !!s.sup[0].length); { const o = s.obj, b = $('but'); b.hidden = !o; b.innerHTML = o ? `<b>${{ zone: 'Tenez la zone', convoi: 'Escortez le convoi', ravit: 'Ramassez les capsules' }[o.k]}</b><i><u></u></i>${o.k === 'convoi' ? '' : '<i class="foe"><u></u></i>'}<small></small>` : ''; }
     SUP = [...$('units').querySelectorAll('[data-sup]')]; SUP.forEach((b, i) => (b.onclick = () => Engine.support(s, 0, i)));
     H = mine().map((u, i) => {
       const a = $('units').children[i], q = c => a.querySelector(c);
@@ -55,6 +55,7 @@ const Battle = (() => {
   function hud() {
     const h = $('hud'), us = h.querySelectorAll('u'), sp = h.querySelectorAll('span'), left = Math.max(0, Math.ceil(s.time - s.t));
     s.gauge.forEach((v, i) => { set(us[i], 'w', v / s.max[i]); set(sp[i], 'text', s.goal === 'hold' && i ? 'Tenez' : String(v)); });
+    if (s.obj) { const o = s.obj, b = $('but'), us = b.querySelectorAll('u'); us.forEach((q, i) => set(q, 'w', Math.min(1, o.p[i] / o.need).toFixed(3))); set(b.querySelector('small'), 'text', o.k === 'ravit' ? `${o.p[0]} contre ${o.p[1]}, il en faut ${o.need}` : o.who === 0 ? 'Vous avancez' : o.who === 1 ? (o.k === 'convoi' ? 'Repoussé' : 'L’adversaire avance') : o.who === 2 ? 'Disputé : il faut être plus nombreux' : 'Personne : placez une machine dans le cercle'); }
     if (s.goal === 'boss') set(us[1], 'w', (s.units[3].hp / s.units[3].maxhp).toFixed(3));
     SUP.forEach((b, i) => { const q = s.sup[0][i], can = Engine.canSupport(s, 0, i); if (b.disabled === can) b.disabled = !can; set(b.lastChild, 'text', q.used ? 'Utilisé' : s.lvl[0] < q.c.need ? `Cadence ${s.lvl[0]} sur ${q.c.need}` : can ? 'Appeler' : 'Pas encore utile'); });
     set(h.querySelector('time'), 'text', `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`);
@@ -74,6 +75,35 @@ const Battle = (() => {
       if (e.mal !== !!mal) { e.mal = !!mal; e.a.classList.toggle('menace', e.mal); }
       set(e.em, 'cls', vise || mal ? 'alerte' : ''); set(e.em, 'text', u.dead ? `Retour dans ${Math.ceil(u.dead)} s` : u.wind ? 'Rupture en cours' : mal ? `Rupture adverse${mal.t >= 1 ? ` dans ${Math.ceil(mal.t)}\u00a0s` : ' imminente'} : écartez-vous` : vise ? 'Exposée et visée : éloignez-vous ou cachez-vous' : sa ? `Percée possible encore ${Math.ceil(cible.open)}\u00a0s` : cible ? 'Cible ouverte : remplissez la visée' : u.lock < .3 ? 'Gardez une cible dans la zone' : manque > 0 ? `Rupture : encore ${manque} point${manque > 1 ? 's' : ''}` : u.lock > .95 ? 'Visée pleine : lancez la Rupture' : 'Rupture prête, plus précise visée pleine');
     });
+  }
+  // --- Ralenti de fin : les dernières secondes sont gardées en permanence, la meilleure action du joueur est mise de côté ---
+  const N = 9; let bande = [], clip = null, vus = 0;
+  const acteurs = e => [...e.units, ...e.aids];
+  function photo(e) {
+    const l = acteurs(e), p = new Float32Array(l.length * N + 2); l.forEach((u, i) => p.set([u.x, u.y, u.a, u.dead, u.hp, u.wind || 0, u.tx, u.ty, u.ta], i * N)); if (e.obj) { p[l.length * N] = e.obj.x; p[l.length * N + 1] = e.obj.y; }
+    bande.push({ p, f: [] }); if (bande.length > 170) bande.shift(); if (clip && clip.ap > 0) { clip.l.push(bande.at(-1)); clip.ap--; } range(e);
+  }
+  // Événements pas encore rangés : ceux du moteur et ceux lancés du doigt entre deux pas
+  function range(e) {
+    const f = e.fx.slice(vus); vus = e.fx.length; if (!f.length || !bande.length) return; bande.at(-1).f.push(...f);
+    let best = null, val = 0; const mort = f.filter(q => q.k === 'boom' && q.u && q.u.team === 0);
+    for (const q of f) { if (q.k === 'wind') q.u.manoeuvre = q.op.name; if ((q.k === 'rupture' || q.k === 'percee') && q.dmg && q.u.team === 0 && e.units.includes(q.u) && q.dmg > val) { best = q; val = q.dmg; } }
+    const m = mort.find(q => e.units.includes(q.u)); if (!best && m) { best = m; val = 60; } if (best) { val += mort.length * 260; if (!clip || val >= clip.val) { const q = mort.find(w => w.e === best.e); clip = { val, u: best.u, e: best.e, k: best.k, dmg: best.dmg, mort: !!q, nom: best.k === 'rupture' ? best.u.manoeuvre : best.k === 'percee' ? 'Percée' : 'Coup décisif', av: Math.min(bande.length - 1, best.k === 'rupture' ? Math.round((Engine.WIND + .25) / Engine.DT) : 34), l: null, ap: 40 }; clip.l = bande.slice(-clip.av - 1); } }
+  }
+  // Rejoue la séquence au ralenti : l'attaquant d'abord, la cible à l'impact ; un doigt suffit pour passer
+  function film(e, fin) {
+    const c = clip, l = acteurs(e), avant = l.map(u => [u.x, u.y, u.a, u.dead, u.hp, u.wind, u.tx, u.ty, u.ta]), but = e.obj && [e.obj.x, e.obj.y], b = $('film'), total = c.av + 42; let t = 0, der = -1, last = 0, id = 0;
+    const met = (u, q) => { [u.x, u.y, u.a, u.dead, u.hp, u.wind, u.tx, u.ty, u.ta] = q; };
+    const stop = () => { cancelAnimationFrame(id); b.hidden = true; b.onclick = null; document.body.classList.remove('cinema'); v3.film = false; l.forEach((u, i) => met(u, avant[i])); if (but) [e.obj.x, e.obj.y] = but; fin(); };
+    const pose = x => { const i = Math.min(c.l.length - 1, Math.floor(x)), A = c.l[i].p, B = c.l[Math.min(c.l.length - 1, i + 1)].p, q = Math.min(1, x - i); l.forEach((u, j) => { const o = j * N, v = Array.from(A.subarray(o, o + N)); if (!A[o + 3] && !B[o + 3] && Math.hypot(B[o] - A[o], B[o + 1] - A[o + 1]) < 60) { v[0] += (B[o] - A[o]) * q; v[1] += (B[o + 1] - A[o + 1]) * q; v[2] += Math.atan2(Math.sin(B[o + 2] - A[o + 2]), Math.cos(B[o + 2] - A[o + 2])) * q; } met(u, v); }); if (but) { const o = l.length * N; e.obj.x = A[o]; e.obj.y = A[o + 1]; } };
+    b.innerHTML = `<div><small>Votre meilleure action</small><b>${c.nom}</b><span>${c.u.m.name}, ${c.u.p.name}${c.dmg ? ` · ${c.dmg} dégâts` : ''}${c.mort ? ` · ${c.e.m.name} détruite` : ''}</span></div><em>Touchez pour passer</em>`; b.hidden = false; b.onclick = stop; document.body.classList.add('cinema');
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); pose(0); v3.rejoue(c.u, c.e, total * Engine.DT + 1);
+    const pas = now => {
+      id = requestAnimationFrame(pas); const dt = last ? Math.min(.1, (now - last) / 1000) * .5 : 0; last = now; t += dt / Engine.DT; pose(t);
+      for (let i = der + 1; i <= Math.min(t, c.l.length - 1); i++) { der = i; for (const f of c.l[i].f) { v3.event(f); if (f.k === 'shot') Sound.shot(f.w); else if (f.k === 'rupture') Sound.rupture(f.u.w.id); else if (f.k === 'boom') Sound.boom(); else if (f.k === 'wind' || f.k === 'percee') Sound.wind(); } if (i === c.av) v3.impact(c.e, c.u); }
+      v3.render(-1, dt, 0, true); if (t >= total) stop();
+    };
+    id = requestAnimationFrame(pas); return stop;
   }
   function pause() {
     if (!s || paused || s.over !== null) return; paused = true; const d = $('dlg');
@@ -108,6 +138,7 @@ const Battle = (() => {
   }
   const up = e => touches.delete(e.pointerId);
   function fx() {
+    range(s); vus = 0;
     for (const f of s.fx) {
       v3.event(f); if (f.k === 'wind' && !calm.matches) { v3.focus(f.u, f.e); cine = 1.7; touches.clear(); }
       if (f.k === 'shot') { Sound.shot(f.w); if (f.hit) parts.push({ x: f.ex, y: f.ey - 30, text: f.crit ? f.dmg + ' !' : f.dmg, big: f.crit || f.aff > 1, t: .7, d: .7 }); else if (f.dodge) parts.push({ x: f.ex, y: f.ey - 30, text: 'Esquive', t: .6, d: .6 }); }
@@ -120,6 +151,7 @@ const Battle = (() => {
       else if (f.k === 'esc') parts.push({ esc: f.u, x: f.u.x, y: f.u.y - 78 - 34 * parts.filter(p => p.esc === f.u).length, text: f.text, big: 1, t: 1.4, d: 1.4 });
       else if (f.k === 'evade') parts.push({ x: f.e.x, y: f.e.y - 40, text: 'Esquivé', big: 2, t: 1.2, d: 1.2 });
       else if (f.k === 'boom') { Sound.boom(); shake = 14; gel = Math.max(gel, .14); note = { t: 1.6, text: `${f.e.m.name} détruite · −${f.e.cost}`, team: f.u.team }; }
+      else if (f.k === 'ravit') { Sound.card(f.u.team ? 0 : 1); parts.push({ x: f.x, y: f.y - 40, text: f.u.team ? 'Capsule perdue' : '+2 points, coque réparée', big: 1, t: 1.3, d: 1.3 }); }
       else if (f.k === 'support') { Sound.card(f.c.r + 1); note = { t: 1.8, text: f.c.name, team: f.team }; }
       else if (f.k === 'strike') { shake = 7; parts.push({ x: f.e.x, y: f.e.y - 40, text: f.dmg, big: 1, t: 1, d: 1 }); }
       else if (f.k === 'level' && f.team === 0) note = { t: f.got.length ? 2.2 : 1.4, text: `Cadence ${f.lvl}` + (f.got.length ? ` · talent : ${f.got.map(u => prenom(u.p)).join(', ')}` : ' : 2 points pour toute l’équipe'), team: 0 };
@@ -144,11 +176,11 @@ const Battle = (() => {
   function loop(now) {
     if (!s) return; raf = requestAnimationFrame(loop); if (!prev) prev = now; measure(now - prev); const dt = Math.min(.1, (now - prev) / 1000); prev = now;
     if (!paused) {
-      cine = Math.max(0, cine - dt); if (coupeT && (coupeT -= dt) <= 0) finCoupe(); if (gel > 0 && !calm.matches) gel -= dt; else if (!Duel.on) acc += dt; while (acc >= Engine.DT) { for (const l of [s.units, s.aids]) for (const u of l) { u.lx = u.x; u.ly = u.y; u.la = u.a; } Engine.step(s); acc -= Engine.DT; }
+      cine = Math.max(0, cine - dt); if (coupeT && (coupeT -= dt) <= 0) finCoupe(); if (gel > 0 && !calm.matches) gel -= dt; else if (!Duel.on) acc += dt; while (acc >= Engine.DT) { for (const l of [s.units, s.aids]) for (const u of l) { u.lx = u.x; u.ly = u.y; u.la = u.a; } Engine.step(s); photo(s); acc -= Engine.DT; }
       guide?.tick(s); vitesses(gel > 0 || Duel.on ? 0 : dt); if (s.duel?.wait && !Duel.on) touches.clear(); Duel.tick(s); fx(); if (!cine) parts = parts.filter(p => (p.t -= dt) > 0); shake = Math.max(0, shake - dt * 30); if (note && (note.t -= dt) <= 0) note = null;
     }
     const real = glide(); draw(dt); real.forEach(([u, x, y, a]) => { u.x = x; u.y = y; u.a = a; }); hud();
-    if (s.over !== null && !paused) { const r = s; r.perf = report(); cancelAnimationFrame(raf); s = null; finCoupe(); Duel.close(); guide?.stop(); guide = null; setTimeout(() => { v3.stop(); $('battle').hidden = true; document.body.classList.remove('fighting'); done(r); }, 900); }
+    if (s.over !== null && !paused) { const r = s; r.perf = report(); cancelAnimationFrame(raf); s = null; finCoupe(); Duel.close(); guide?.stop(); guide = null; const fini = () => { v3.stop(); $('battle').hidden = true; document.body.classList.remove('fighting'); done(r); }; setTimeout(() => { if (clip && !r.drill && !calm.matches) film(r, fini); else fini(); }, 900); }
   }
   // Machine ouverte : quatre équerres, verte à prendre, rouge à protéger
   function mark(u, x, y, r) {

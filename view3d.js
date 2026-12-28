@@ -1,6 +1,6 @@
 // Vue 3D : machines, terrain et effets (modèles originaux).
 import * as T from './vendor/three.module.js';
-import { lieu, terrain, hangar, chargeLieux, LIEUX, CAISSE, chargeCaisse } from './lieux.js';
+import { lieu, terrain, hangar, chargeLieux, LIEUX, CAISSE, chargeCaisse, convoi, capsule } from './lieux.js';
 const INK = '#151b19', TEAM = ['#f0b429', '#c2478a'], CREAM = '#f2ead6', STEEL = '#59635f', DARK = '#2f3835';
 const ramp = new T.DataTexture(new Uint8Array([95, 175, 255]), 3, 1, T.RedFormat); ramp.needsUpdate = true;
 const glow = new T.MeshBasicMaterial({ vertexColors: true });
@@ -171,9 +171,10 @@ const View3D = {
   start(cv, s, E) {
     this.stop();
     try { this.r ??= new T.WebGLRenderer({ canvas: cv, antialias: true, stencil: true, powerPreference: 'high-performance' }); } catch { this.ok = false; return false; }
-    this.E = E; this.s = s; this.cv = cv; this.shade(true); this.t = 0; this.cine = this.gros = null; this.load = []; if (this.best === undefined) { try { const q = JSON.parse(localStorage.getItem('rupture-3d')); if (q && q.n === VERSION.n) { this.best = clamp(+q.best || 0, 0, 1.5); } } catch { /* réglage absent */ } } this.pr = this.best || Math.min(1.5, devicePixelRatio || 1); if (this.banc) this.pr = this.banc;
+    this.E = E; this.s = s; this.cv = cv; this.shade(true); this.t = 0; this.film = false; this.cine = this.gros = null; this.load = []; if (this.best === undefined) { try { const q = JSON.parse(localStorage.getItem('rupture-3d')); if (q && q.n === VERSION.n) { this.best = clamp(+q.best || 0, 0, 1.5); } } catch { /* réglage absent */ } } this.pr = this.best || Math.min(1.5, devicePixelRatio || 1); if (this.banc) this.pr = this.banc;
     const kind = s.map.theme, q = THEME[kind], sc = this.sc = new T.Scene(); sc.background = new T.Color(q.sky); sc.fog = new T.Fog(q.sky, 1700, 3600); this.sun = lights(sc, q); sc.add(ground(kind), decor(s, kind, q));
     this.cam = new T.PerspectiveCamera(30, 1, 20, 9000); this.home = V(); this.look = V(600, 0, 320); this.fx = []; this.u = new Map();
+    this.pose_but(s);
     for (const u of [...s.units, ...s.aids]) {
       const v = mech(u.m, u.team, this.fin ?? '-b', '#' + u.i + u.team); v.phase = u.i; v.gros = u.taille || 1; v.choc = 0; v.px = u.x; v.py = u.y; v.recoil = v.wind = v.walk = 0; if (u.boss) v.root.scale.multiplyScalar(u.taille); pose(v, 0, 0, 0, 0); v.top = extent(v).top;
       v.zone = new T.Mesh(area(u.w), flat(TEAM[u.team], .15)); v.zone.rotation.x = Math.PI / 2; v.pivot = new T.Group(); v.pivot.add(v.zone); v.pivot.position.y = 1.5 + u.i * .3 + u.team; sc.add(v.pivot, v.root);
@@ -240,6 +241,7 @@ const View3D = {
     else if (f.k === 'rupture') this.salve(f, hit(f.dmg ? f.e : { x: f.e.x + 46, y: f.e.y + 34 }));
     else if (f.k === 'percee') { const a = this.muzzle(f.u), b = hit(f.e); for (let i = 0; i < 3; i++) { const p = b.clone().add(V((i - 1) * 16, (i % 2) * 18, (1 - i) * 12)); this.bolt(a, p, 4, i % 2 ? '#fffaf0' : TEAM[f.u.team], .22 + i * .07).full = true; } if (f.dmg) { this.explose(b, .5); this.u.get(f.e).choc = .8; } this.u.get(f.u).recoil = 1; }
     else if (f.k === 'parry' || f.k === 'boost') this.ball(V(f.u.x, 40, f.u.y), 74, TEAM[f.u.team], .6);
+    else if (f.k === 'ravit') { this.ball(V(f.x, 30, f.y), 60, '#8dffb0', .5); this.onde(f.x, f.y, 70, '#8dffb0', .5); }
     else if (f.k === 'leave') this.ball(V(f.u.x, 30, f.u.y), 44, '#cfd8d2', .35);
     else if (f.k === 'boom') { this.explose(V(f.x, 40, f.y), f.e.boss ? 1.8 : 1.15); this.tard(.35, () => this.explose(V(f.x + 18, 26, f.y - 10), .55)); this.tard(.85, () => { this.puff(f.x, 6, f.y, 12, this.sol, { r: 20, r2: 62, a: .5, d: 1.2, sp: 110, haut: 10 }); Sound.step(1); }); }
     else if (f.k === 'strike') { const b = hit(f.e); this.bolt(V(b.x - 60, 500, b.z - 90), b, 7, '#fff3cf', .3).full = true; this.explose(b, .8); this.u.get(f.e).choc = .7; }
@@ -274,15 +276,31 @@ const View3D = {
     for (const [f, d] of [[95, 105], [95, -105], [135, 45], [135, -45], [20, 140], [20, -140], [-70, 125], [-70, -125]]) { const p = at(f, d * s, 30); if (this.clear(p, u)) return p; }
     return at(70, 80 * s, 165);
   },
+  // Ralenti de fin de combat : terrain sans repères, caméra sur l'attaquant puis sur la cible
+  rejoue(u, e, d) { this.film = true; this.fx.forEach(f => { this.sc.remove(f.m); drop(f.m); if (f.cable) { this.sc.remove(f.cable); drop(f.cable); } }); this.fx = []; this.suite = []; this.puf.forEach(b => { b.t = 0; }); this.bit.forEach(b => { b.t = 0; }); for (const [q, v] of this.u) { if (q.dead) v.chute = 9; v.px = q.x; v.py = q.y; } this.focus(u, e); Object.assign(this.cine, { d, t: .4, garde: true }); },
+  impact(e, u) { const c = this.cine; if (!c) return; this.focus(e, u); Object.assign(this.cine, { d: c.d, t: Math.max(.4, c.t), garde: true }); },
   focus(u, e) { this.cine = { u, e, t: 0, d: 1.7, p: this.spot(u, e) }; },
+  // Objectif de mission : cercle au sol à la couleur du camp qui avance, camion, capsules parachutées
+  pose_but(s) {
+    const o = s.obj; this.but = null; if (!o) return; const g = new T.Group(), b = this.but = { g, caps: new Map() }; this.sc.add(g);
+    if (o.k !== 'ravit') { b.bord = new T.Mesh(new T.RingGeometry(o.r - 5, o.r, 72), flat('#fff', .9)); b.fond = new T.Mesh(new T.CircleGeometry(o.r - 5, 60), flat('#fff', .16)); for (const m of [b.bord, b.fond]) { m.rotation.x = -Math.PI / 2; m.position.y = 1.6; g.add(m); } }
+    if (o.k === 'convoi') { b.camion = convoi(); g.add(b.camion); b.route = new T.Mesh(new T.PlaneGeometry(980, 7), flat('#fff', .35)); b.route.rotation.x = -Math.PI / 2; b.route.position.set(600, 1.4, o.y); this.sc.add(b.route); }
+    if (o.k === 'ravit') { b.pool = [0, 1].map(() => { const m = capsule(), h = new T.Mesh(new T.RingGeometry(30, 36, 40), flat('#8dffb0', .8)); h.rotation.x = -Math.PI / 2; const q = new T.Group(); q.add(m, h); q.userData = { m, h }; q.visible = false; g.add(q); return q; }); }
+  },
+  bouge_but(s, dt) {
+    const o = s.obj, b = this.but; if (!b) return; const c = o.who === 0 ? TEAM[0] : o.who === 1 ? TEAM[1] : '#f2ead6';
+    if (b.bord) { b.g.position.set(o.x, 0, o.y); b.bord.material.color.set(c); b.fond.material.color.set(c); b.fond.material.opacity = .13 + (o.who === 0 || o.who === 1 ? .07 * Math.sin(this.t * 5) : 0); }
+    if (b.camion && o.who === 0 && dt && Math.random() < dt * 14) this.puff(o.x - 50, 5, o.y + (Math.random() - .5) * 26, 1, this.sol, { r: 6, r2: 24, a: .35, d: .8, sp: 14, haut: 10 });
+    if (b.pool) b.pool.forEach((q, i) => { const l = o.l.find(l => l.id % 2 === i); q.visible = !!l; if (!l) return; if (q.userData.id !== l.id) { q.userData.id = l.id; q.userData.t = 0; } const u = q.userData; u.t += dt; const k = Math.min(1, u.t / .7); if (k === 1 && !u.sol) { u.sol = 1; this.puff(l.x, 5, l.y, 8, this.sol, { r: 12, r2: 40, a: .45, d: .9, sp: 60, haut: 8 }); } else if (k < 1) u.sol = 0; q.position.set(l.x, 0, l.y); u.m.position.y = (1 - k) * (1 - k) * 420; u.h.scale.setScalar(1 + .12 * Math.sin(this.t * 4)); });
+  },
   render(sel, dt, shake, live) {
-    const s = this.s, c = this.cam; this.t += dt;
+    const s = this.s, c = this.cam; this.t += dt; this.bouge_but(s, dt);
     // Sous 54 images/s de moyenne sur 45 images : définition réduite.
     // Fait avant le dessin, car changer la taille efface l'image.
     if (dt && !this.banc) this.load.push(dt);
     if (this.load.length >= 45) { const m = this.load.reduce((a, b) => a + b, 0) / this.load.length; this.load = []; if (m > 1 / 54) { if (this.pr > 1) { this.best = this.pr = Math.max(1, this.pr - .25); this.r.setPixelRatio(this.pr); this.r.setSize(this.w, this.h, false); this.keep(); } } }
     for (const [u, v] of this.u) {
-      const on = !u.dead; v.root.visible = v.ring.visible = v.pivot.visible = on; if (v.mark) { v.mark.visible = on; v.knob.visible = on && u.ctrl === 0; } if (!on && u.aid) { v.px = u.x; v.py = u.y; continue; }
+      const on = !u.dead; v.root.visible = on; v.ring.visible = v.pivot.visible = on && !this.film; if (v.mark) { v.mark.visible = on && !this.film; v.knob.visible = on && !this.film && u.ctrl === 0; } if (!on && u.aid) { v.px = u.x; v.py = u.y; continue; }
       if (!on) { v.px = u.x; v.py = u.y; this.wreck(v, u, dt); continue; }
       if (v.chute !== undefined) { v.chute = undefined; v.root.rotation.z = 0; } this.wear(v, u, live ? dt : 0);
       const m = Math.hypot(u.x - v.px, u.y - v.py); v.px = u.x; v.py = u.y; if (live && dt) { v.phase += Math.min(m, 20) * .09; const n = Math.floor(v.phase / Math.PI + .5); if (v.pasN !== undefined && n !== v.pasN && v.walk > .3) this.pas(v, u, n); v.pasN = n; v.walk += (clamp(m / dt / 45, 0, 1) - v.walk) * Math.min(1, dt * 9); } v.recoil = Math.max(0, v.recoil - dt * 7); v.choc = Math.max(0, v.choc - dt * 2.2); v.wind += ((u.wind ? 1 : 0) - v.wind) * Math.min(1, dt * 7);
@@ -301,7 +319,7 @@ const View3D = {
     this.nuage.visible = vifs > 0; if (vifs) { np.needsUpdate = nc.needsUpdate = nt.needsUpdate = true; this.nuage.material.uniforms.h.value = this.h * this.pr; }
     // Caméra : plan large, ou rapprochée au départ d'une Rupture
     const pos = this.home.clone(), look = this.look.clone(); let fov = 30;
-    if (this.cine) { const q = this.cine; q.t += dt; if (q.t >= q.d || q.u.dead) this.cine = null; else { const e = clamp(Math.min(q.t / .4, (q.d - q.t) / .35), 0, 1), k = e * e * (3 - 2 * e), h = clamp(this.u.get(q.u).top / 88, 1, 1.9); pos.lerp(q.p, k); look.lerp(V(q.u.x, 46 * h, q.u.y), k); fov = 30 + 12 * k; } }
+    if (this.cine) { const q = this.cine; q.t += dt; if (q.t >= q.d || (q.u.dead && !q.garde)) this.cine = null; else { const e = clamp(Math.min(q.t / .4, (q.d - q.t) / .35), 0, 1), k = e * e * (3 - 2 * e), h = clamp(this.u.get(q.u).top / 88, 1, 1.9); pos.lerp(q.p, k); look.lerp(V(q.u.x, 46 * h, q.u.y), k); fov = 30 + 12 * k; } }
     if (this.cine) for (const [u, v] of this.u) if (u !== this.cine.u && !u.dead) { const dx = this.cine.u.x - pos.x, dz = this.cine.u.y - pos.z, k = clamp(((u.x - pos.x) * dx + (u.y - pos.z) * dz) / (dx * dx + dz * dz), 0, 1); if (k < .97 && Math.hypot(pos.x + dx * k - u.x, pos.z + dz * k - u.y) < 62) v.root.visible = false; }
     const gros = this.cine && this.cine.u; if (gros !== this.gros) { this.u.get(this.gros)?.pres?.(false); this.u.get(gros)?.pres?.(true); this.gros = gros; }
     if (shake) pos.add(V((Math.random() - .5) * shake * 1.5, (Math.random() - .5) * shake * 1.5, 0)); c.position.copy(pos); if (c.fov !== fov) { c.fov = fov; c.updateProjectionMatrix(); } c.lookAt(look); c.updateMatrixWorld(); this.r.render(this.sc, c);

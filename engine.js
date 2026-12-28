@@ -48,6 +48,40 @@
   function place(u) {
     u.x = u.tx = u.team ? W - 90 : 90; u.y = u.ty = u.solo ? H / 2 : 150 + u.i * 170; u.a = u.ta = u.team ? Math.PI : 0;
   }
+  // Bonus d'équipe : trois machines qui vont ensemble. Renvoie les bonus actifs, pour le combat et pour le hangar
+  const ACCORDS = [
+    ['Arsenal complet', 'Trois armes différentes', '+6 % de visée', l => new Set(l.map(q => q.m.weapon)).size === 3, u => { u.lockRate *= 1.06; }],
+    ['Batterie', 'Trois fois la même arme', '+7 % de dégâts', l => new Set(l.map(q => q.m.weapon)).size === 1, u => { u.power *= 1.07; }],
+    ['Terrain d’élection', 'Trois machines du même terrain', '+7 % de vitesse', l => new Set(l.map(q => q.m.terrain)).size === 1, u => { u.speed *= 1.07; }],
+    ['Vieux complices', 'Deux duos ou plus', '+8 % de points tactiques', l => l.filter(q => q.p && q.m.duo === q.p.id).length > 1, u => { u.tpRate *= 1.08; }],
+    ['Débrouille', 'Équipe à 850 ou moins', '+8 % de coque', l => l.reduce((n, q) => n + q.m.cost + (q.p?.cost || 0) + (q.e?.cost || 0), 0) <= 850, u => { u.hp = u.maxhp = Math.round(u.maxhp * 1.08); }],
+  ];
+  const accords = d => { const l = d.map(q => ({ m: D.BY_ID[q[0]], p: D.BY_ID[q[1]], e: D.BY_ID[q[2]] })); return l.length === 3 && l.every(q => q.m) ? ACCORDS.filter(a => a[3](l)) : []; };
+  // Objectifs : zone à tenir, convoi à escorter, ravitaillement à ramasser. Placés loin des obstacles
+  const BUTS = { zone: 32, convoi: 1, ravit: 6 }, libre = (s, x, y, r) => s.obs.every(o => Math.hypot(o.x - x, o.y - y) > o.r + r);
+  function objectif(s) {
+    const k = s.goal; if (!BUTS[k]) return null; const o = { k, need: BUTS[k], p: [0, 0], r: 115, x: W / 2, y: H / 2, who: -1, l: [], next: 2 };
+    if (k === 'zone') { let best = 1e9; for (let x = 420; x <= 780; x += 20) for (let y = 160; y <= 480; y += 20) { const d = Math.hypot((x - 600) * 4, y - 320); if (d < best && libre(s, x, y, 34)) { best = d; o.x = x; o.y = y; } } }
+    if (k === 'convoi') { let best = -1; for (let y = 110; y <= 530; y += 10) { const m = Math.min(90, ...s.obs.map(q => Math.abs(q.y - y) - q.r)) - Math.abs(y - 320) * .05; if (m > best) { best = m; o.y = y; } } o.x = 110; o.r = 135; }
+    return o;
+  }
+  function stepBut(s) {
+    const o = s.obj; if (!o) return; const live = s.units.filter(u => !u.dead), dans = t => live.filter(u => u.team === t && dist(u, o) < o.r).length;
+    if (o.k === 'ravit') {
+      if ((o.next -= DT) <= 0 && o.l.length < 2) { o.next = 7; for (let i = 0; i < 40; i++) { const x = 300 + s.rand() * 600, y = 90 + s.rand() * 460; if (libre(s, x, y, 40) && live.every(u => Math.hypot(u.x - x, u.y - y) > 110)) { o.l.push({ x, y, id: o.n = (o.n || 0) + 1 }); s.fx.push({ k: 'largage', x, y, id: o.n }); break; } } }
+      o.l = o.l.filter(q => { const u = live.find(u => dist(u, q) < 48); if (!u) return true; o.p[u.team]++; addTp(u, 2); u.hp = Math.min(u.maxhp, u.hp + u.maxhp * .12); s.fx.push({ k: 'ravit', u, x: q.x, y: q.y, id: q.id, n: o.p[u.team] }); return false; });
+    } else {
+      const a = dans(0), b = dans(1), who = a > b ? 0 : b > a ? 1 : a ? 2 : -1; if (who !== o.who) { o.who = who; s.fx.push({ k: 'zone', who }); }
+      if (o.k === 'zone') { if (who === 0 || who === 1) o.p[who] += DT; } else { if (who === 0) o.x += 62 * (1 + .25 * (a - b - 1)) * DT; else if (who === 1) o.x = Math.max(110, o.x - 6 * DT); o.p[0] = (o.x - 110) / 980; }
+    }
+    if (o.p[0] >= o.need) s.over = 0; else if (o.p[1] >= o.need) s.over = 1;
+  }
+  // Où une machine pilotée par l'IA doit aller pour l'objectif : deux sur trois s'en occupent, la troisième se bat librement
+  function poste(s, u) {
+    const o = s.obj; if (!o || u.boss) return null;
+    if (o.k === 'ravit') { const q = [...o.l].sort((a, b) => dist(u, a) - dist(u, b))[0]; return q && s.units.every(a => a === u || a.dead || a.team !== u.team || dist(a, q) >= dist(u, q)) ? q : null; }
+    const t = s.units.filter(a => a.team === u.team && !a.dead).sort((a, b) => dist(a, o) - dist(b, o)); if (t.indexOf(u) > (o.who === 1 - u.team ? 2 : 1)) return null; const a = u.i * 2.1 + u.team; return { x: o.x + Math.cos(a) * o.r * .55, y: o.y + Math.sin(a) * o.r * .55 };
+  }
   function create({ decks, levels = [{}, {}], map = 0, seed = 1, skill = [1, 1], time = TIME, gauge = [GAUGE, GAUGE], goal = 'gauge', boost = null, supports = [[], []], aids = [[], []], theme = null, pilot = 1, drill = false, human = false, obs = null, tp = null }) {
     const mp = D.MAPS[map];
     const s = { t: 0, time, map: mp, obs: (drill ? [] : obs || mp.obs).map(([x, y, r]) => ({ x, y, r })), rand: rng(seed), skill, goal, pilot, drill, human, duel: null, tactic: 1, max: [...gauge], gauge: [...gauge], losses: [0, 0], autoSup: [false, true], status: [{}, {}], sup: supports.map((l, t) => l.filter(Boolean).map(id => ({ c: D.BY_ID[id], lv: 1 + 0.03 * ((levels[t][id] || 1) - 1), used: false }))), xp: [0, 0], lvl: [1, 1], units: [], aids: [], tally: { first: -1, op: 0, one: 0, percee: 0 }, count: { percee: 0, rupture: 0, renfort: 0, parade: 0 }, fx: [], over: null };
@@ -59,7 +93,8 @@
       (ps || []).forEach(p => { const c = D.BY_ID[p], l = 1 + 0.03 * ((levels[team][p] || 1) - 1); u.strs.push({ c, cd: 0, off: (0.16 + 0.05 * c.r) * l, def: Math.min(0.75, (0.4 + 0.07 * c.r) * l) }); });
       if (theme) for (const a of [u, ...u.tros]) a.theme = theme;
     }));
-    return s;
+    decks.forEach((d, team) => accords(d).forEach(a => s.units.forEach(u => { if (u.team === team && !u.boss) a[4](u); })));
+    s.obj = drill ? null : objectif(s); return s;
   }
   function blocked(s, a, b) {
     const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy || 1;
@@ -204,7 +239,7 @@
     if (e.dead) return; if (s.tally.first < 0) s.tally.first = u.team; const full = e.hp > e.maxhp * 0.9;
     dmg *= 1 - aidSkill(e, 'abri');
     if (on(s, e.team, 'shield')) dmg *= 1 - s.status[e.team].shieldBy;
-    e.hp -= dmg;
+    u.deal = (u.deal || 0) + Math.min(dmg, e.hp); e.hp -= dmg;
     gain(s, u.team, dmg);
     if (e.hp <= 0 && !e.dead) {
       e.hp = 0; e.dead = RESPAWN; e.brkT = e.bstT = 0; e.lock = e.open = e.wind = 0; e.lockOn = e.target = null; u.kills++; if (!u.team) { if (src === 'op') s.tally.op++; if (full) s.tally.one++; } s.losses[e.team]++;
@@ -234,6 +269,7 @@
     const want = reach(u) * (u.hp < u.maxhp * [0.15, 0.3, 0.6][tac] ? 0.95 : [0.6, 0.72, 0.86][tac]), back = Math.atan2(u.y - e.y, u.x - e.x) + (s.rand() - 0.5) * 1.1;
     u.tx = clamp(e.x + Math.cos(back) * want, 40, W - 40); u.ty = clamp(e.y + Math.sin(back) * want, 40, H - 40);
     if (!u.w.arc && blocked(s, u, e)) { u.tx = e.x; u.ty = e.y; }
+    const but = poste(s, u); if (but) { u.tx = clamp(but.x, 40, W - 40); u.ty = clamp(but.y, 40, H - 40); }
     manage(s, u, e, sk, tac);
   }
   // Posture, Renfort, Percée et manœuvres. En Semi-auto (ctrl 3), c'est tout ce que fait l'IA : le joueur garde le déplacement et la Percée
@@ -319,9 +355,10 @@
       if (u.target && u.cool <= 0 && !(s.drill && u.team)) shoot(s, u, u.target, u);
     }
     if (!s.duel) for (const a of s.aids) if (!a.dead) stepAid(s, a);
+    stepBut(s); if (s.over !== null) return;
     const [a, b] = s.gauge;
     if (!a || !b) s.over = a ? 0 : b ? 1 : -1;
-    else if (s.t >= s.time) s.over = s.goal === 'hold' ? 0 : s.goal === 'boss' ? 1 : a === b ? -1 : a > b ? 0 : 1;
+    else if (s.t >= s.time) s.over = s.goal === 'hold' ? 0 : s.goal === 'boss' || s.goal === 'convoi' ? 1 : s.obj && s.obj.p[0] !== s.obj.p[1] ? (s.obj.p[0] > s.obj.p[1] ? 0 : 1) : a === b ? -1 : a > b ? 0 : 1;
   }
   // Deck adverse légal selon le grade (1 à 10).
   function enemyDeck(rank, rand) {
@@ -344,6 +381,6 @@
     for (let j = 0; j < k; j++) for (let i = 0; i < n; i++) { const share = left / todo--, p = one(D.PILOTS, Math.min(100, share)), m = one(D.MACHINES, Math.min(left, Math.max(share, 240) - 30)); if (m) out[i][0].push(m); if (p) out[i][1].push(p); }
     return out;
   }
-  const api = { W, H, DT, R, GAUGE, WIND, STANCES, rng, create, step, inZone, reach, estimate, rupture, defend, canStrike, strike, readyStr, STR_TP, TP_MAX, IMPACT, OPEN, canAid, callAid, orderAid, nextAid, reachAt, aidCost, aidError, enemyAids, canSupport, support, on, setStance, slotCost, deckCost, deckError, enemyDeck, affinity, blocked, BREAK, BOOST_TIME, canOp, suited, MISFIT, TACTICS, autoLevel, autoSkill };
+  const api = { ACCORDS, accords, BUTS, W, H, DT, R, GAUGE, WIND, STANCES, rng, create, step, inZone, reach, estimate, rupture, defend, canStrike, strike, readyStr, STR_TP, TP_MAX, IMPACT, OPEN, canAid, callAid, orderAid, nextAid, reachAt, aidCost, aidError, enemyAids, canSupport, support, on, setStance, slotCost, deckCost, deckError, enemyDeck, affinity, blocked, BREAK, BOOST_TIME, canOp, suited, MISFIT, TACTICS, autoLevel, autoSkill };
   if (typeof module !== 'undefined') module.exports = api; else root.Engine = api;
 })(typeof window !== 'undefined' ? window : globalThis);

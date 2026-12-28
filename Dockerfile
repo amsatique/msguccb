@@ -4,6 +4,7 @@ COPY index.html styles.css manifest.webmanifest icon.svg icon-*.png *.js /usr/sh
 COPY vendor /usr/share/nginx/html/vendor
 COPY modeles /usr/share/nginx/html/modeles
 COPY pilotes /usr/share/nginx/html/pilotes
+COPY cartes /usr/share/nginx/html/cartes
 COPY decors /usr/share/nginx/html/decors
 EXPOSE 80
 HEALTHCHECK --interval=30s --timeout=3s --retries=3 CMD wget -q -O /dev/null http://127.0.0.1/healthz || exit 1
