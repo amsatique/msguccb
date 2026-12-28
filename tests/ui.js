@@ -27,19 +27,26 @@ let live; const stop = setTimeout(() => { console.error('Test bloqué : arrêt a
     await send('Page.navigate', { url: url + (process.env.TOUS ? '?tous' : '') }); await wait(1200);
     if (process.argv[3] === 'modele') {
       assert(await js('!!window.View3D'), 'module 3D');
-      for (const k of [0, 5, 10]) { await js(`document.querySelector('#pz')?.remove();View3D.poses(document.body.appendChild(Object.assign(document.createElement('canvas'),{id:'pz',style:'position:fixed;inset:0;z-index:99'})),${k})`); await shot('m-poses-' + k); }
+      for (const [k, f] of [[0, ''], [5, ''], [10, ''], [0, '-b'], [5, '-b'], [10, '-b']]) { await js(`document.querySelector('#pz')?.remove();View3D.poses(document.body.appendChild(Object.assign(document.createElement('canvas'),{id:'pz',style:'position:fixed;inset:0;z-index:99'})),${k},'${f}')`); await shot('m-poses-' + k + f); }
       await js(`document.querySelector('#pz').remove();localStorage['ligne-de-rupture']=JSON.stringify({...Gacha.fresh(),help:true,owned:Object.fromEntries(CARDS.map(c=>[c.id,1]))})`); await send('Page.reload'); await wait(1500);
       await click('[data-go=cards]'); await shot('m-collection'); await click('[data-id=chalumeau]'); await wait(900); await shot('m-fiche'); await click('[data-close]');
       await js(`Battle.start({decks:[[['chalumeau','odile',null],['pilon','anselme',null],['noctuelle','celeste',null]],[['chalumeau','brume',null],['grandecrecelle','nadja',null],['crecelle','ismene',null]]],map:0,seed:4},()=>{})`); await wait(3500); await shot('m-combat');
       await js(`(()=>{const s=Battle.state,u=s.units[0],e=s.units[3];u.dead=e.dead=0;u.x=u.tx=330;u.y=u.ty=200;e.x=e.tx=480;e.y=e.ty=200;e.hp=e.maxhp;u.hp=u.maxhp;u.a=0;u.lock=1;u.lockOn=e;u.en=100;Engine.rupture(s,u)})()`); await wait(1300); await shot('m-rupture'); assert.deepEqual(errs, []); console.log('Parcours modèle OK'); return;
     }
+    if (process.argv[3] === 'banc') {
+      // Test de fluidité lancé depuis l'accueil : une ligne par réglage, puis retour à un état normal
+      await js(`localStorage['ligne-de-rupture']=JSON.stringify({...Gacha.fresh(),help:true,fps:true})`); await send('Page.reload'); await wait(1500);
+      await js(`(()=>{const r=Banc.run;Banc.run=()=>r(700,500)})()`); await click('#banc'); for (let i = 0; i < 600 && !await js(`!!document.querySelector('dialog[open] dl')`); i++) await wait(100);
+      const l = await js(`[...document.querySelectorAll('dialog dd')].map((d,i)=>document.querySelectorAll('dialog dt')[i].textContent+' : '+d.textContent)`); console.log(l.join('\n')); assert.equal(l.length, 9); await shot('b-banc');
+      assert(await js(`View3D.banc===undefined&&View3D.fin===undefined&&Battle.state===null`)); assert.deepEqual(errs, []); console.log('Parcours banc OK'); return;
+    }
     if (process.argv[3] === 'mesure') {
       // Coût d'un combat chargé : appels de dessin, temps de calcul, géométries créées en jeu
       await js(`localStorage['ligne-de-rupture']=JSON.stringify({...Gacha.fresh(),help:true})`); await send('Page.reload'); await wait(1200);
       await js(`Battle.start({decks:[[['braisier','odile',null],['pilon','anselme',null],['noctuelle','celeste',null]],[['vieillereine','brume',null],['grandecrecelle','nadja',null],['crecelle','ismene',null]]],map:0,seed:4},()=>{})`); await wait(1500);
-      const m = await js(`(async()=>{const o=View3D.render,R=View3D.r,L=[],B=WebGL2RenderingContext.prototype,cb=B.createBuffer;let n=0;B.createBuffer=function(){n++;return cb.call(this)};Battle.state.units.forEach((u,i)=>{u.hp=u.maxhp=1e7;u.ctrl=2});
-        View3D.render=function(...a){const t=performance.now();o.apply(this,a);L.push([performance.now()-t,R.info.render.calls,R.info.render.triangles])};await new Promise(r=>setTimeout(r,12000));View3D.render=o;B.createBuffer=cb;L.sort((a,b)=>a[0]-b[0]);return{appels:Math.max(...L.map(x=>x[1])),triangles:Math.max(...L.map(x=>x[2])),calcul_ms:+L[L.length>>1][0].toFixed(1),tampons:n,images:L.length}})()`);
-      console.log(JSON.stringify(m)); if (!process.env.LIBRE) { assert(m.appels < 190, 'trop d’appels de dessin'); assert(m.tampons < 10, 'géométries créées en plein combat'); } assert.deepEqual(errs, []); return;
+      const m = await js(`(async()=>{const o=View3D.render,R=View3D.r,L=[],B=WebGL2RenderingContext.prototype,cb=B.createBuffer;let n=0;B.createBuffer=function(){n++;return cb.call(this)};const tx=B.texSubImage2D;let envois=0;B.texSubImage2D=function(...a){envois++;return tx.apply(this,a)};Battle.state.units.forEach((u,i)=>{u.hp=u.maxhp=1e7;u.ctrl=2});
+        View3D.render=function(...a){const t=performance.now();o.apply(this,a);L.push([performance.now()-t,R.info.render.calls,R.info.render.triangles])};await new Promise(r=>setTimeout(r,12000));View3D.render=o;B.createBuffer=cb;B.texSubImage2D=tx;L.sort((a,b)=>a[0]-b[0]);return{appels:Math.max(...L.map(x=>x[1])),triangles:Math.max(...L.map(x=>x[2])),calcul_ms:+L[L.length>>1][0].toFixed(1),tampons:n,envois,images:L.length}})()`);
+      console.log(JSON.stringify(m)); if (!process.env.LIBRE) { assert(m.appels < 190, 'trop d’appels de dessin'); assert(m.tampons < 10, 'géométries créées en plein combat'); assert(m.envois < 10, 'textures envoyées en plein combat'); } assert.deepEqual(errs, []); return;
     }
     if (['lieux', 'caisse'].includes(process.argv[3])) {
       const load = async x => { await js(`localStorage['ligne-de-rupture']=JSON.stringify({...Gacha.fresh(),help:true,scrap:5000,owned:Object.fromEntries(CARDS.map(c=>[c.id,1]))${x}})`); await send('Page.reload'); await wait(1200); };
