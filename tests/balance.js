@@ -5,7 +5,7 @@ const D = require('../data.js'), E = require('../engine.js');
 if (!isMainThread) {
   const { from, to } = workerData, a = { left: 0, ko: 0, kills: 0, T: 0, draw: 0, st: {} };
   for (let i = from; i < to; i++) {
-    const r = E.rng(i * 7919 + 77), decks = [E.enemyDeck(9, r), E.enemyDeck(9, r)], s = E.create({ decks, map: i % D.MAPS.length, seed: i });
+    const r = E.rng(i * 7919 + 77), decks = [E.enemyDeck(9, r), E.enemyDeck(9, r)], aids = decks.map(d => E.enemyAids(9, r, d)), s = E.create({ decks, aids, map: i % D.MAPS.length, seed: i });
     s.units.forEach(u => (u.ctrl = 2)); while (s.over === null) { E.step(s); s.fx.length = 0; }
     if (s.over === 0) a.left++; if (s.over < 0) a.draw++; if (!s.gauge[0] || !s.gauge[1]) a.ko++; a.T += s.t; a.kills += s.units.reduce((n, u) => n + u.kills, 0);
     decks.forEach((d, t) => d.flat().filter(Boolean).forEach(id => { (a.st[id] ??= [0, 0])[0]++; if (s.over === t) a.st[id][1]++; }));

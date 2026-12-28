@@ -70,8 +70,8 @@ async function model(id) {
 }
 // Les zones rose vif de la texture prennent la couleur de l'équipe ; la suie gagne avec les dégâts (usure de 0 à 1).
 // Une matière par machine en combat (qui), mais un seul programme graphique pour toutes.
-function skin(q, tint, qui = '') {
-  return q.mats[tint + qui] ??= (() => { const m = new T.MeshToonMaterial({ map: q.t, vertexColors: true, gradientMap: ramp }), u = { value: new T.Color(tint) }, us = m.userData.usure = { value: 0 }; m.onBeforeCompile = s => { s.uniforms.equipe = u; s.uniforms.usure = us; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 equipe;\nuniform float usure;\nvarying vec3 vP;').replace('#include <map_fragment>', '#include <map_fragment>\nfloat rose = clamp((min(diffuseColor.r, diffuseColor.b) - diffuseColor.g) * 2.2 - .25, 0., 1.); diffuseColor.rgb = mix(diffuseColor.rgb, equipe, rose);\nfloat tache = .5 + .25 * (sin(vP.x * 31. + 3. * sin(vP.y * 13.)) + sin(vP.z * 27. + vP.y * 21. + 2. * sin(vP.x * 17.))), bord = 1. - usure;\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(.03, .026, .024), smoothstep(bord, bord + .07, tache) * .88);'); }; m.customProgramCacheKey = () => 'equipe'; return m; })();
+function skin(q, tint, qui = '', teinte = 0) {
+  return q.mats[tint + qui + '/' + teinte] ??= (() => { const m = new T.MeshToonMaterial({ map: q.t, vertexColors: true, gradientMap: ramp }), u = { value: new T.Color(tint) }, us = m.userData.usure = { value: 0 }; m.onBeforeCompile = s => { s.uniforms.equipe = u; s.uniforms.usure = us; s.uniforms.teinte = { value: teinte }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 equipe;\nuniform float usure;\nuniform float teinte;\nvarying vec3 vP;').replace('#include <map_fragment>', '#include <map_fragment>\nfloat rose = clamp((min(diffuseColor.r, diffuseColor.b) - diffuseColor.g) * 2.2 - .25, 0., 1.); if (teinte > 0.) { vec3 gris = vec3(.57735); diffuseColor.rgb = max(vec3(0.), diffuseColor.rgb * cos(teinte) + cross(gris, diffuseColor.rgb) * sin(teinte) + gris * dot(gris, diffuseColor.rgb) * (1. - cos(teinte))); diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .59, .11))), diffuseColor.rgb, .68); }\ndiffuseColor.rgb = mix(diffuseColor.rgb, equipe, rose);\nfloat tache = .5 + .25 * (sin(vP.x * 31. + 3. * sin(vP.y * 13.)) + sin(vP.z * 27. + vP.y * 21. + 2. * sin(vP.x * 17.))), bord = 1. - usure;\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(.03, .026, .024), smoothstep(bord, bord + .07, tache) * .88);'); }; m.customProgramCacheKey = () => 'equipe'; return m; })();
 }
 const LOAD = Promise.all(MODELES.flatMap(id => [id, id + '-b']).map(id => model(id).catch(e => console.warn('modèle absent', e.message))));
 function skinned(q, m, team, qui) {
@@ -80,11 +80,11 @@ function skinned(q, m, team, qui) {
   PARENT.forEach((p, i) => { const a = at(i), o = p < 0 ? [0, 0, 0] : at(p); bones[i].position.set(a[0] - o[0], a[1] - o[1], a[2] - o[2]); (p < 0 ? hold : bones[p]).add(bones[i]); });
   hold.updateMatrixWorld(true); const inv = hold.matrixWorld.clone().invert(), sk = new T.Skeleton(bones, bones.map(b => inv.clone().multiply(b.matrixWorld).invert()));
   sk.computeBoneTexture(); const os = sk.boneMatrices; os.elements = new T.Matrix4().elements; // tableau des 12 os, lu tel quel par le programme graphique
-  for (const [g, mat] of [[q.g, skin(q, tint, qui)], [q.s, ghost]]) { const o = new T.SkinnedMesh(g, mat); o.bind(sk, new T.Matrix4()); o.bindMatrix = os; o.boundingSphere = new T.Sphere(V(), 1); o.frustumCulled = false; if (mat === ghost) o.renderOrder = -1; hold.add(o); }
+  for (const [g, mat] of [[q.g, skin(q, tint, qui, m.teinte)], [q.s, ghost]]) { const o = new T.SkinnedMesh(g, mat); o.bind(sk, new T.Matrix4()); o.bindMatrix = os; o.boundingSphere = new T.Sphere(V(), 1); o.frustumCulled = false; if (mat === ghost) o.renderOrder = -1; hold.add(o); }
   let gm = new T.Group(), tip = 0; const on = q.canon ? 0 : 3, a = at(on);
   if (!q.canon) { const w = arm(m, team === null ? undefined : tint); gm = w.g; tip = w.tip; gm.rotation.z = -Math.PI / 2; }
   gm.scale.setScalar(1.05 / size); gm.position.set(q.hand[0] - a[0], q.hand[1] - a[1], q.hand[2] - a[2]); bones[on].add(gm);
-  return { phase: 0, root, bones, base: q.J[1], leg: q.J[19] + .5, sk, body: bones[0], legs: [], usure: skin(q, tint, qui).userData.usure, gm, tip, hip: 40, moves: [], skin: true, smoke: m.id === 'braisier' ? V(.03, .52, 0) : null };
+  return { phase: 0, root, bones, base: q.J[1], leg: q.J[19] + .5, sk, body: bones[0], legs: [], usure: skin(q, tint, qui, m.teinte).userData.usure, gm, tip, hip: 40, moves: [], skin: true, smoke: m.id === 'braisier' ? V(.03, .52, 0) : null };
 }
 function pose2(v, t, walk, recoil, wind) {
   const b = v.bones, s = Math.sin(v.phase), run = clamp(walk, 0, 1), breath = Math.sin(t * 1.7) * .003, L = v.leg;
@@ -144,7 +144,7 @@ function arm(m, tc = '#d9a22e', K = () => new Kit(.95)) {
   return { g: gun.build(), tip };
 }
 function mech(m, team, fin = '', qui = '') {
-  const q = MODEL[m.id + fin]; if (q) return skinned(q, m, team, qui);
+  const q = MODEL[(m.model || m.id) + fin]; if (q) return skinned(q, m, team, qui);
   const l = m.look, main = `hsl(${l.hue}, 36%, 47%)`, deep = `hsl(${l.hue}, 34%, 27%)`, num = MACHINES.indexOf(m) * 6 + 7, tc = team === null ? `hsl(${(l.hue + 24) % 360}, 62%, 62%)` : TEAM[team], heavy = clamp((m.hp - 600) / 640, 0, 1), root = new T.Group(), body = new T.Group(), legs = [], K = () => new Kit(.95);
   const at = (g, x, y, z, to = body) => { g.position.set(x, y, z); to.add(g); return g; };
   // Jambes : deux porteuses à tibia évasé, ou un train de 3, 4 ou 6 pattes d'engin
@@ -308,12 +308,12 @@ const View3D = {
     this.E = E; this.s = s; this.cv = cv; this.shade(true); this.t = 0; this.cine = null; this.load = []; if (this.best === undefined) { try { const q = JSON.parse(localStorage.getItem('rupture-3d')); if (q && q.n === VERSION.n) { this.best = clamp(+q.best || 0, 0, 1.5); } } catch { /* réglage absent */ } } this.pr = this.best || Math.min(1.5, devicePixelRatio || 1); if (this.banc) this.pr = this.banc;
     const kind = s.map.theme, q = THEME[kind], sc = this.sc = new T.Scene(); sc.background = new T.Color(q.sky); sc.fog = new T.Fog(q.sky, 1700, 3600); this.sun = lights(sc, q); sc.add(ground(kind, q), decor(s, kind, q));
     this.cam = new T.PerspectiveCamera(30, 1, 20, 9000); this.home = V(); this.look = V(600, 0, 320); this.fx = []; this.u = new Map();
-    for (const u of s.units) {
+    for (const u of [...s.units, ...s.aids]) {
       const v = mech(u.m, u.team, this.fin ?? '-b', '#' + u.i + u.team); v.phase = u.i; v.px = u.x; v.py = u.y; v.recoil = v.wind = v.walk = 0; if (u.boss) v.root.scale.multiplyScalar(1.45); pose(v, 0, 0, 0, 0); v.top = extent(v).top;
       const sh = new T.Shape(); if (u.w.shape === 'lane') { sh.moveTo(0, -u.w.width); sh.lineTo(1000, -u.w.width); sh.lineTo(1000, u.w.width); sh.lineTo(0, u.w.width); } else { sh.moveTo(0, 0); sh.lineTo(1000 * Math.cos(u.w.half), -1000 * Math.sin(u.w.half)); sh.absarc(0, 0, 1000, -u.w.half, u.w.half, false); }
       v.zone = new T.Mesh(new T.ShapeGeometry(sh, 28), flat(TEAM[u.team], .15)); v.zone.rotation.x = Math.PI / 2; v.pivot = new T.Group(); v.pivot.add(v.zone); v.pivot.position.y = 1.5 + u.i * .3 + u.team; sc.add(v.pivot, v.root);
       v.ring = new T.Mesh(new T.RingGeometry(27, 32, 32), flat(TEAM[u.team], .95)); v.ring.rotation.x = -Math.PI / 2; v.ring.position.y = 4; sc.add(v.ring);
-      if (!u.team) { v.mark = new T.Group(); const f = flat(TEAM[0], .9); for (const [x, z, w, d] of [[0, -28, 76, 4], [0, 28, 76, 4], [-36, 0, 4, 56], [36, 0, 4, 56]]) { const q = new T.Mesh(new T.PlaneGeometry(w, d), f); q.rotation.x = -Math.PI / 2; q.position.set(x, 5, z); v.mark.add(q); } v.knob = new T.Mesh(new T.CylinderGeometry(15, 15, 7, 20), own(new T.MeshToonMaterial({ color: TEAM[0], gradientMap: ramp }))); sc.add(v.mark, v.knob); }
+      if (!u.team && !u.aid) { v.mark = new T.Group(); const f = flat(TEAM[0], .9); for (const [x, z, w, d] of [[0, -28, 76, 4], [0, 28, 76, 4], [-36, 0, 4, 56], [36, 0, 4, 56]]) { const q = new T.Mesh(new T.PlaneGeometry(w, d), f); q.rotation.x = -Math.PI / 2; q.position.set(x, 5, z); v.mark.add(q); } v.knob = new T.Mesh(new T.CylinderGeometry(15, 15, 7, 20), own(new T.MeshToonMaterial({ color: TEAM[0], gradientMap: ramp }))); sc.add(v.mark, v.knob); }
       if (!u.boss) pose(v, 0, 0, 0, 0); caster(v); this.u.set(u, v);
     }
     this.bits = new T.InstancedMesh(new T.BoxGeometry(1, 1, 1), own(new T.MeshBasicMaterial()), 160); this.bits.frustumCulled = false; this.bit = [...Array(160)].map(() => ({ t: 0, p: V(), v: V(), s: 1, d: 1 })); this.bi = 0; for (let i = 0; i < 160; i++) this.bits.setColorAt(i, new T.Color('#fff')); sc.add(this.bits);
@@ -344,6 +344,9 @@ const View3D = {
     if (!this.sc) return; const hit = e => V(e.x, 34, e.y);
     if (f.k === 'shot') { const v = this.u.get(f.u), a = this.muzzle(f.u), b = hit({ x: f.ex + (f.hit ? 0 : 34), y: f.ey + (f.hit ? 0 : 26) }), w = f.u.m.weapon; v.recoil = 1; this.ball(a, 6, '#ffe9a6', .09); if (w === 'torche') { const d = b.clone().sub(a); for (let i = 0; i < 5; i++) { const p = a.clone().addScaledVector(d, .15 + i * .18); this.spark(p.x, p.y, p.z, 1, 30, i % 2 ? '#ffb14a' : '#ffe9a6', 12); } } else Object.assign(this.bolt(a, b, w === 'rivet' ? 1.6 : w === 'harpon' ? 2.4 : 6, w === 'mortier' ? '#ffb14a' : '#fff6dc', w === 'mortier' ? .4 : .16), { arc: w === 'mortier' ? 120 : 0 }); if (f.hit) this.spark(b.x, b.y, b.z, 3, 130, '#ffd27a', 4); }
     else if (f.k === 'rupture') { const a = this.muzzle(f.u), b = hit(f.e); this.bolt(a, b, 13, TEAM[f.u.team], .55).full = true; this.bolt(a, b, 6, '#fffaf0', .5).full = true; this.ball(b, 60, '#fff3cf', .4); this.spark(b.x, b.y, b.z, 34, 330, TEAM[f.u.team], 8); }
+    else if (f.k === 'percee') { const a = this.muzzle(f.u), b = hit(f.e); for (let i = 0; i < 3; i++) { const p = b.clone().add(V((i - 1) * 16, (i % 2) * 18, (1 - i) * 12)); this.bolt(a, p, 4, i % 2 ? '#fffaf0' : TEAM[f.u.team], .22 + i * .07).full = true; } if (f.dmg) { this.ball(b, 40, '#ffe9a6', .25); this.spark(b.x, b.y, b.z, 16, 260, TEAM[f.u.team], 6); } this.u.get(f.u).recoil = 1; }
+    else if (f.k === 'parry') this.ball(V(f.u.x, 40, f.u.y), 74, TEAM[f.u.team], .6);
+    else if (f.k === 'leave') this.ball(V(f.u.x, 30, f.u.y), 44, '#cfd8d2', .35);
     else if (f.k === 'boom') { const p = V(f.x, 30, f.y); this.ball(p, 78, '#fff3cf', .3); this.ball(p, 58, '#ff9a4a', .6); this.spark(f.x, 30, f.y, 30, 360, '#ffb14a', 8); this.spark(f.x, 30, f.y, 14, 220, '#3b4440', 11); }
     else if (f.k === 'strike') { const b = hit(f.e); this.bolt(V(b.x - 60, 500, b.z - 90), b, 7, '#fff3cf', .3).full = true; this.ball(b, 46, '#ffb14a', .4); }
     else if (f.k === 'spawn') this.ball(V(f.u.x, 30, f.u.y), 50, '#fff6dc', .4);
@@ -376,7 +379,8 @@ const View3D = {
     if (dt && !this.banc) this.load.push(dt);
     if (this.load.length >= 45) { const m = this.load.reduce((a, b) => a + b, 0) / this.load.length; this.load = []; if (m > 1 / 54) { if (this.pr > 1) { this.best = this.pr = Math.max(1, this.pr - .25); this.r.setPixelRatio(this.pr); this.r.setSize(this.w, this.h, false); this.keep(); } } }
     for (const [u, v] of this.u) {
-      const on = !u.dead; v.root.visible = v.ring.visible = v.pivot.visible = on; if (v.mark) { v.mark.visible = on; v.knob.visible = on && u.ctrl === 0; } if (!on) { v.px = u.x; v.py = u.y; this.wreck(v, u, dt); continue; }
+      const on = !u.dead; v.root.visible = v.ring.visible = v.pivot.visible = on; if (v.mark) { v.mark.visible = on; v.knob.visible = on && u.ctrl === 0; } if (!on && u.aid) { v.px = u.x; v.py = u.y; continue; }
+      if (!on) { v.px = u.x; v.py = u.y; this.wreck(v, u, dt); continue; }
       if (v.chute !== undefined) { v.chute = undefined; v.root.rotation.z = 0; } this.wear(v, u, live ? dt : 0);
       const m = Math.hypot(u.x - v.px, u.y - v.py); v.px = u.x; v.py = u.y; if (live && dt) { v.phase += Math.min(m, 20) * .09; v.walk += (clamp(m / dt / 45, 0, 1) - v.walk) * Math.min(1, dt * 9); } v.recoil = Math.max(0, v.recoil - dt * 7); v.wind += ((u.wind ? 1 : 0) - v.wind) * Math.min(1, dt * 7);
       v.root.position.set(u.x, 0, u.y); v.root.rotation.y = -u.a; pose(v, this.t + u.i, v.walk, v.recoil, v.wind); v.ring.position.set(u.x, 4, u.y);

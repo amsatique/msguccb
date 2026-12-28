@@ -7,7 +7,7 @@ if (!isMainThread) {
     let w = 0, w3 = 0, T = 0; const c = Campaign.setup(i);
     for (let k = 0; k < workerData.N; k++) {
       const d = E.enemyDeck(i + 1, E.rng(k * 97 + i)), lv = Object.fromEntries(d.flat().filter(Boolean).map(id => [id, 1 + Math.floor(i / 3)]));
-      const s = E.create({ decks: [d, c.foe], levels: [lv, c.foeLevels], map: c.map, seed: k, skill: [.6, c.foeSkill], time: c.time, gauge: c.gauge, goal: c.goal, boost: c.boost, supports: [['depanneuse', 'batterie'], c.foeSup] });
+      const s = E.create({ decks: [d, c.foe], levels: [lv, c.foeLevels], map: c.map, seed: k, skill: [.6, c.foeSkill], time: c.time, gauge: c.gauge, goal: c.goal, boost: c.boost, supports: [['depanneuse', 'batterie'], c.foeSup], aids: [E.enemyAids(i + 1, E.rng(k + 5), d), c.foeAid] });
       s.autoSup[0] = true; s.units.forEach(u => (u.ctrl = 2)); while (s.over === null) { E.step(s); s.fx.length = 0; }
       const r = Campaign.stars(i, s); w += r[0]; w3 += r.every(Boolean); T += s.t;
     }

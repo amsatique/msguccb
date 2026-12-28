@@ -32,6 +32,33 @@ for (const c of D.SUPPORTS) {
   const en = a.en, hp = b.hp; assert(E.support(s, 0, 0), c.id); assert.equal(E.support(s, 0, 0), false);
   assert({ heal: a.hp > 100, energy: a.en > en, smoke: b.lock === 0 && E.on(s, 1, 'smoke'), slow: E.on(s, 1, 'slow'), shield: E.on(s, 0, 'shield'), strike: b.hp < hp, revive: a.dead < 1, lock: a.lock === 1 }[c.effect], c.id);
 }
+// Escouades : renfort, soutien, parade, percée, talents
+{
+  const deck = G.fresh().deck, s = E.create({ decks: [deck, deck], aids: [[['pelle', 'maud']], []] }), [u, , , e] = s.units;
+  assert.equal(E.callAid(s, u), false, 'cadence exigée'); s.lvl[0] = 2; assert(E.callAid(s, u)); assert.equal(E.callAid(s, u), false, 'recharge');
+  assert(!s.units.includes(u.tro) && !u.tro.dead); for (let i = 0; i < 30 * 10; i++) E.step(s); assert(u.tro.dead, 'le renfort repart'); assert.equal(s.count.renfort, 1);
+  assert.equal(E.strike(s, u), false, 'percée sans visée'); u.dead = e.dead = 0; Object.assign(u, { x: 300, y: 60, a: 0, lock: 1, lockOn: e, en: 0, wind: 0 }); Object.assign(e, { x: 420, y: 60, hp: e.maxhp }); const hp = e.hp; s.rand = () => .1; assert(E.strike(s, u)); assert(e.hp < hp && !u.lock, 'percée');
+  Object.assign(u, { lock: .5, lockOn: e, en: 100, strCd: 0 }); const solo = E.estimate(s, u).dmg, duo = E.estimate(s, u, e, true).dmg; assert(duo > solo * 1.15, 'soutien offensif'); assert(E.rupture(s, u, true)); assert(u.strCd > 0 && u.windOff > 0);
+  u.wind = 0; u.windOn = null; e.wind = 1; e.windOn = u; u.strCd = 0; assert(E.parry(s, u)); assert(u.guard > 0 && !E.canParry(s, u), 'parade');
+}
+for (const p of D.PILOTS) assert(D.TALENTS[p.id] && D.SKILLS[D.TALENTS[p.id][0]] && D.TALENTS[p.id][0] !== p.skill, 'talent ' + p.id);
+for (const m of D.MACHINES) if (m.model) assert(D.MODELES.includes(m.model) && D.BY_ID[m.duo].type === 'pilote', m.id);
+assert(E.aidError(G.fresh().deck, [['bricole', null]]) && E.aidError(G.fresh().deck, [['braisier', null], ['vieillereine', null], ['noctuelle_as', null]]) && !E.aidError(G.fresh().deck, [['pelle', 'maud']]));
+for (let k = 1; k <= 10; k++) for (let i = 0; i < 20; i++) { const q = E.rng(i * 17 + k), d = E.enemyDeck(k, q); assert.equal(E.aidError(d, E.enemyAids(k, q, d)), null); }
+// Caisses : taux des vedettes, garantie, comptoir, planche, ligue, contrats
+const S = require('../season.js');
+{
+  const f = S.info(0).feat, q = E.rng(4), g = G.fresh(); let rel = 0, v = 0, miss = 0;
+  for (let i = 0; i < 30000; i++) { const c = D.BY_ID[G.roll(g, q, 'saison', f).id]; if (c.r === 3) { rel++; if (f.includes(c.id)) { v++; miss = 0; } else assert(++miss < 2, 'vedette garantie'); } }
+  assert(v / rel > .62 && v / rel < .71, 'vedettes ' + v / rel); for (let i = 0; i < 500; i++) assert.equal(D.BY_ID[G.roll(g, q, 'machine').id].type, 'machine');
+  const b = G.fresh(); b.jetons = 220; assert.equal(G.buy(b, 'braisier').level, 1); assert.equal(b.jetons, 0); assert.equal(G.buy(b, 'braisier'), null); b.bons[1] = 1; assert.equal(G.buy(b, 'braisier', true).level, 2); assert.equal(G.buy(b, 'bricole', true), null);
+  const p = G.fresh(); p.grat = 13; const all = [...Array(12)].map((_, i) => S.scratch(p, i)).sort(); assert.deepEqual(all, [...S.LOTS(0)].sort()); assert.equal(p.sheet.n, 1); assert.equal(p.bons[0], 1);
+  for (let n = 0; n < 24; n++) { const z = S.info(n); assert(z.feat.length >= 2 && z.feat.every(id => D.BY_ID[id]) && D.BY_ID[z.feat[0]].r === 3); }
+  const day = new Date(2027, 1, 14); for (const pts of [0, 300, 900, 2000]) for (const o of S.opponents(2, day, pts, 1)) { assert.equal(E.deckError(o.deck), null); assert.equal(E.aidError(o.deck, o.aid), null); assert(o.name && o.skill <= 1); }
+  assert.equal(S.score(125, false, { lose: 14 }), 120); const w = G.fresh(); w.season = { n: 0, pts: 500, games: 4 }; const x = S.roll(w, day); assert.equal(x.c.name, 'Second'); assert.equal(w.season.pts, 200); assert.equal(w.bons[0], 1); assert.equal(S.roll(w, day), null);
+  const j = S.today(w, day); assert.equal(j.length, 3); assert.equal(S.progress(w, day, Object.fromEntries(j.map(a => [a.key, 99]))).length, 3); assert.equal(S.progress(w, day, { [j[0].key]: 9 }).length, 0);
+  const t = G.sanitize(JSON.parse(JSON.stringify({ ...G.fresh(), aid: [['bricole', 'x'], ['__proto__'], 3], sheet: { open: [99, 1, 1] }, bons: 'x', season: null }))); assert.deepEqual(t.aid, [[null, null], [null, null], [null, null]]); assert.deepEqual(t.sheet.open, [1]); assert.deepEqual(t.bons, [0, 0]);
+}
 const { MISSIONS, Campaign } = require('../campaign.js'); assert.equal(MISSIONS.length, 10);
 for (const m of MISSIONS) { assert(m.foe.every(s => s[0] && s[1])); [...m.foe.flat(), ...m.sup, m.who].forEach(id => assert(!id || D.BY_ID[id], id)); }
 { const c = Campaign.setup(2), s = E.create({ decks: [G.fresh().deck, c.foe], goal: 'hold', time: .1, gauge: c.gauge }); while (s.over === null) E.step(s); assert.equal(s.over, 0, 'tenir'); }

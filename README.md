@@ -9,14 +9,26 @@ les dessins et les sons sont originaux.
 - Une unité = une machine + un pilote + un équipement facultatif. Trois unités, 1 000 points au plus.
 - Glisser la carte déplace l'unité ; elle tire seule quand un ennemi est dans sa zone.
 - Assaut bat Tir, Tir bat Garde, Garde bat Assaut.
-- Garder la cible en zone remplit la visée. Visée pleine + énergie = Rupture, à confirmer après lecture des chiffres.
+- **Percée** : garder la cible en zone remplit la visée ; visée pleine, attaque gratuite et immédiate, perdue au bout de 7 s.
+- **Rupture** : la grosse attaque, payée en énergie dès que la cible est accrochée, plus précise visée pleine, à confirmer après lecture des chiffres.
+- **Escorte** (800 points, facultative) : par unité, un Renfort (machine appelée 9 s, à partir de la cadence 2) et un Soutien (pilote qui appuie une Rupture ou pare celle d'en face).
+- Les dégâts font monter la cadence : énergie pour l'équipe, appuis débloqués, second talent des pilotes.
 - Une machine détruite retire son coût à la jauge de son camp (1 500), puis revient. Trois minutes au plus.
 - Trois pilotages par unité : manuel, visée auto, tout auto.
 
 ## Cartes
 
-44 cartes (14 machines, 14 pilotes, 8 équipements, 8 appuis), quatre raretés : Série 62 %, Renforcée 26 %, Prototype 9 %, Relique 3 %. Prototype ou mieux garanti en
+52 cartes (22 machines dont 8 versions d'as, 14 pilotes, 8 équipements, 8 appuis), quatre raretés : Série 62 %, Renforcée 26 %, Prototype 9 %, Relique 3 %. Prototype ou mieux garanti en
 10 caisses, Relique en 50. La ferraille se gagne en jouant, aucun achat n'existe. Un doublon améliore la carte (niveau 5 max).
+
+Trois caisses aux mêmes chances : vedettes de saison, toutes cartes, machines seules. Jetons et bons s'échangent au comptoir contre
+la carte de son choix. Chaque combat donne une ou deux cases de la planche à gratter, dont tous les lots finissent par sortir. 8 % de
+cartes brillantes, purement visuelles.
+
+## Ligue
+
+Saisons mensuelles avec une arme favorisée, six classes, trois adversaires au choix, contrats du jour (`season.js`). Les rivaux sont
+fictifs, joués par l'IA ; tout est calculé sur l'appareil.
 
 Deux appuis par deck, sans coût : les dégâts infligés font monter la cadence de l'équipe, qui débloque un appel par carte.
 
@@ -35,6 +47,7 @@ node tests/ui.js [dossier]  # parcours réel dans Chromium, captures facultative
 node tests/ui.js [dossier] 3d  # vue 3D : fiches, combat, Rupture
 node tests/ui.js [dossier] lieux   # les 4 terrains et les portraits
 node tests/ui.js [dossier] caisse  # l'ouverture de caisse
+node tests/ui.js [dossier] ligue   # ligue, tirage, escorte et combat classé
 node tests/ui.js [dossier] mesure  # coût du rendu 3D : appels de dessin, tampons créés
 node tests/campaign.js      # difficulté de chaque mission, IA contre IA
 node tests/balance.js 2000  # IA contre IA, victoires par carte
@@ -46,6 +59,8 @@ node tests/balance.js 2000  # IA contre IA, victoires par carte
 | `engine.js` | Combat à pas et graine fixes, IA |
 | `gacha.js` | Tirage, garanties, sauvegarde |
 | `campaign.js` | Missions et étoiles |
+| `season.js` | Ligue, saisons, contrats, planche à gratter |
+| `banc.js` | Test de fluidité lancé depuis l'accueil |
 | `battle.js` | Terrain, tactile, tableau de bord |
 | `view3d.js` | Vue 3D : machines, terrain, effets, caméra (three.js, dans `vendor/`, licence MIT) |
 | `app.js` | Écrans |

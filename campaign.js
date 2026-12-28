@@ -18,7 +18,7 @@ const Campaign = {
   setup(i) {
     const m = MISSIONS[i], cost = m.foe.reduce((n, s) => n + s.reduce((a, id) => a + (id ? BY_ID_C(id).cost : 0), 0), 0), lv = {};
     m.foe.flat().concat(m.sup).forEach(id => { if (id) lv[id] = 1 + Math.floor(i / 3); });
-    return { foe: m.foe, foeLevels: lv, map: m.map, goal: m.goal, time: m.time || 180, gauge: m.goal === 'boss' ? [1500, cost] : m.gauge, boost: m.boost, foeSup: m.sup, foeSkill: m.skill };
+    return { foe: m.foe, foeLevels: lv, map: m.map, goal: m.goal, time: m.time || 180, gauge: m.goal === 'boss' ? [1500, cost] : m.gauge, boost: m.boost, foeSup: m.sup, foeAid: m.aid || [], foeSkill: m.skill };
   },
   // Trois étoiles : réussir, garder la moitié de sa jauge, ne perdre aucune machine ou finir vite.
   stars(i, s) {

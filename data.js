@@ -1,7 +1,7 @@
 'use strict';
 // Données du jeu : tout l'univers (noms, machines, équipages) est original.
 // Affichée sur l'accueil ; même numéro que CACHE dans sw.js (un test le vérifie).
-const VERSION = { n: 15, date: '28/12/2026' };
+const VERSION = { n: 16, date: '28/12/2026' };
 // Machines qui ont un modèle 3D dans modeles/ ; à défaut, view3d.js les construit par code
 const MODELES = ['bricole', 'palan', 'chalumeau', 'pelle', 'cabestan', 'musaraigne', 'crecelle', 'longuevue', 'etambot', 'noctuelle', 'pilon', 'grandecrecelle', 'vieillereine', 'braisier'];
 const RARITIES = [
@@ -15,7 +15,7 @@ const WEAPONS = {
   rivet:   { name: 'Riveteuse', shape: 'cone', range: 275, half: 0.52, dmg: 20, cd: 0.62 },
   harpon:  { name: 'Harpon', shape: 'lane', range: 430, width: 30, dmg: 54, cd: 2.1 },
   torche:  { name: 'Torche', shape: 'cone', range: 190, half: 0.9, dmg: 19, cd: 0.32 },
-  mortier: { name: 'Mortier', shape: 'cone', range: 370, half: 0.3, dmg: 44, cd: 2.3, arc: true },
+  mortier: { name: 'Mortier', shape: 'cone', range: 370, half: 0.3, dmg: 40, cd: 2.3, arc: true },
 };
 const TERRAINS = { vide: 'Vide', sol: 'Sol' };
 // look : pattes, coque, bras, teinte — sert au dessin procédural
@@ -37,6 +37,18 @@ const MACHINES = [
   M('vieillereine','Vieille-Reine',3,385,1190,82,2.4,1.40,'harpon','vide','Dernier amarrage',450,65,{legs:6,hull:'tall',w:.46,h:.50,boom:.58,hue:348},'La première Haleuse. Personne ne sait qui l’a construite.'),
   M('braisier','Grand Braisier',3,380,1090,98,2.9,1.36,'torche','sol','Coulée blanche',440,60,{legs:4,hull:'round',w:.50,h:.44,boom:.34,hue:18},'Un haut-fourneau qui a appris à courir.'),
 ];
+// Machines d'as : un modèle existant, repeint et réglé pour un pilote. duo : +8 % de dégâts et visée plus rapide avec lui.
+const AS = (model, duo, id, name, r, cost, hp, speed, turn, power, rupture, burst, energy, teinte, hue, text) => { const b = MACHINES.find(m => m.id === model); return { ...b, id, model, duo, name, r, cost, hp, speed, turn, power, rupture, burst, energy, teinte, look: { ...b.look, hue }, text }; };
+MACHINES.push(
+  AS('bricole','nadja','bricole_as','Bricole de course',2,285,760,124,3.2,1.22,'Tour d’honneur',330,50,2.6,190,'Allégée au chalumeau. Nadja a gardé les freins, par politesse.'),
+  AS('palan','sorel','palan_as','Palan au cordeau',2,295,860,82,2.4,1.26,'Fil à plomb',350,55,3.0,20,'Chaque boulon est à sa place. Sorel a vérifié deux fois.'),
+  AS('chalumeau','maud','chalumeau_as','Chalumeau de minuit',2,290,830,110,3.1,1.24,'Heure supplémentaire',345,50,3.9,215,'Il travaille encore quand le quai est fermé.'),
+  AS('cabestan','ruben','cabestan_as','Cabestan bavard',2,310,1120,70,2.0,1.16,'Longue réponse',340,55,2.2,100,'Sa radio grésille même débranchée.'),
+  AS('longuevue','celeste','longuevue_as','Longue-Vue d’Ondoyer',2,315,790,86,2.4,1.30,'Coup unique',375,60,2.4,300,'Une seule munition à bord. Elle suffit.'),
+  AS('musaraigne','ivo','musaraigne_as','Musaraigne Sans-Port',3,365,900,134,3.7,1.38,'Sortie de secours',430,60,1.7,60,'Immatriculée nulle part, vue partout.'),
+  AS('noctuelle','zephyrin','noctuelle_as','Noctuelle d’aube',3,380,930,124,3.4,1.38,'Premier rayon',455,65,2.2,30,'Ses ailes ont gardé la couleur du dernier matin.'),
+  AS('crecelle','brume','crecelle_as','Crécelle de la Commandante',3,385,990,102,2.9,1.38,'Trente ans de cordée',440,60,3.4,240,'Elle fait moins de bruit. C’est bien plus inquiétant.'),
+);
 const P = (id, name, r, cost, aim, dodge, fav, skill, val, text) => ({ id, type: 'pilote', name, r, cost, aim, dodge, fav, skill, val, text });
 // skill : lock (verrouillage), energy (énergie), armor (blindage), speed (vitesse), burst (Rupture), lowhp (rage)
 const SKILLS = {
@@ -59,6 +71,13 @@ const PILOTS = [
   P('brume','La Commandante Brume',3,100,.11,.09,'rivet','lock',.40,'Trente ans de cordée, aucun équipier perdu.'),
   P('zephyrin','Zéphyrin Aulne',3,100,.10,.12,'harpon','lowhp',.38,'Sourit seulement quand l’alarme sonne.'),
 ];
+// Second talent de chaque pilote, actif quand la cadence de l'équipe atteint le niveau indiqué : [effet, valeur, cadence]
+const TALENTS = {
+  odile: ['speed', .08, 3], tiburce: ['burst', .10, 3], yelda: ['lowhp', .12, 2], anselme: ['armor', .07, 3], ismene: ['lock', .15, 2],
+  sorel: ['burst', .14, 3], maud: ['speed', .12, 2], ruben: ['energy', .20, 3], nadja: ['lock', .22, 2],
+  celeste: ['lock', .28, 3], ivo: ['lowhp', .28, 2], hermance: ['burst', .18, 3],
+  brume: ['armor', .14, 2], zephyrin: ['burst', .24, 3],
+};
 const Q = (id, name, r, cost, mod, val, text) => ({ id, type: 'equipement', name, r, cost, mod, val, text });
 const MODS = { hp: 'Coque', speed: 'Vitesse', range: 'Portée', power: 'Dégâts', lock: 'Verrouillage', energy: 'Énergie' };
 const EQUIPS = [
@@ -91,5 +110,5 @@ const MAPS = [
   { name: 'Fosse de tri', theme: 'fosse', terrain: 'sol', obs: [[480,250,50],[720,390,50],[330,470,30],[870,170,30],[600,560,28],[600,80,28]] },
   { name: 'Anneau brisé', theme: 'anneau', terrain: 'vide', obs: [[600,320,84],[330,320,30],[870,320,30]] },
 ];
-const COST_LIMIT = 1000, PULL_COST = 100, PULL10_COST = 900, MAX_LEVEL = 5;
-if (typeof module !== 'undefined') module.exports = { VERSION, MODELES, RARITIES, WEAPONS, TERRAINS, MACHINES, PILOTS, EQUIPS, SUPPORTS, SKILLS, MODS, CARDS, BY_ID, MAPS, COST_LIMIT, PULL_COST, PULL10_COST, MAX_LEVEL };
+const COST_LIMIT = 1000, AID_LIMIT = 800, PULL_COST = 100, PULL10_COST = 900, MAX_LEVEL = 5;
+if (typeof module !== 'undefined') module.exports = { VERSION, MODELES, TALENTS, AID_LIMIT, RARITIES, WEAPONS, TERRAINS, MACHINES, PILOTS, EQUIPS, SUPPORTS, SKILLS, MODS, CARDS, BY_ID, MAPS, COST_LIMIT, PULL_COST, PULL10_COST, MAX_LEVEL };
