@@ -10,6 +10,7 @@ const Banc = (() => {
   const time = ms => new Promise(ok => { const l = []; let t0 = 0, last = 0; const f = t => { if (!t0) t0 = t; else l.push(t - last); last = t; t - t0 < ms ? requestAnimationFrame(f) : ok(l); }; requestAnimationFrame(f); });
   async function run(ms = 4000, pause = 1200) {
     const out = [], lock = await navigator.wakeLock?.request('screen').catch(() => null);
+    await View3D.besoin([decks, aids].flat(9).map(id => BY_ID[id]).filter(c => c?.type === 'machine'));
     try {
       for (const [name, o] of CAS) {
         if (o) {

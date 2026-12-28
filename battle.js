@@ -7,9 +7,12 @@ const Battle = (() => {
   const handle = u => ({ x: u.tx + Math.cos(u.ta) * GRAB / Math.min(1, k * 1.1), y: u.ty + Math.sin(u.ta) * GRAB / Math.min(1, k * 1.1) });
   const inView = (x, y, h = 0) => v3.project(x, y, h);
   const mine = () => s.units.filter(u => u.team === 0);
-  function start(opts, onEnd) {
+  let tour = 0;
+  function start(opts, onEnd, essai) {
     // Premier lancement : les machines finissent d'arriver, le combat part juste après
     if (!window.View3D) { $('attente').hidden = false; addEventListener('view3d', () => { $('attente').hidden = true; start(opts, onEnd); }, { once: true }); return; }
+    const l = [opts.decks, opts.aids || []].flat(9).map(id => BY_ID[id]).filter(c => c?.type === 'machine');
+    if (!essai && !View3D.pret(l)) { const n = ++tour; $('attente').hidden = false; View3D.besoin(l).then(() => { if (n === tour) { $('attente').hidden = true; start(opts, onEnd, true); } }); return; } View3D.besoin(l);
     bande = []; clip = null; vus = 0; s = Engine.create({ human: true, ...opts }); mine().forEach((u, i) => { u.ctrl = opts.ctrl?.[i] ?? 1; u.pref = opts.pref?.[i] ?? -1; }); done = onEnd; parts = []; touches.clear(); sel = 0; Duel.close(); note = { t: 2.5, text: opts.title || s.map.name + ' · ' + TERRAINS[s.map.terrain] }; paused = false; shake = acc = cine = gel = 0; finCoupe(); perf = { n: 0, t: 0, frames: 0, time: 0, low: Infinity, worst: 0, during: '', rup: '', until: 0 }; prev = 0;
     $('battle').hidden = false; document.body.classList.add('fighting'); cv = $('field'); g = cv.getContext('2d'); 
     if (!View3D.start($('gl'), s, Engine)) { s = null; $('battle').hidden = true; document.body.classList.remove('fighting'); const d = $('dlg'); d.innerHTML = '<h2>Affichage 3D indisponible</h2><p>Ce navigateur n’a pas pu ouvrir la vue du combat. Fermez les autres onglets, puis rechargez la page.</p><button class="main big">Fermer</button>'; d.onclose = null; d.querySelector('button').onclick = () => d.close(); d.showModal(); return; }

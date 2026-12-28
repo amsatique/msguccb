@@ -13,5 +13,5 @@ const POSES = { // a : cap ; cam, vx, vy : caméra et visée depuis la tête ; b
 };
 module.exports = async ({ js, wait }) => {
   for (let i = 0; i < 200 && !await js('!!window.View3D&&typeof MACHINES!=="undefined"').catch(() => 0); i++) await wait(150);
-  for (const id of process.env.ID ? process.env.ID.split(',') : Object.keys(L)) { const [p, d] = L[id], u = await js(`View3D.studio(MACHINES.find(m=>m.id==='${id}'),${JSON.stringify({ fov: 31, c: LUEUR[d], ...POSES[p] })})`); fs.writeFileSync(`${process.env.SORTIE}/${id}.png`, Buffer.from(u.split(',')[1], 'base64')); }
+  for (const id of process.env.ID ? process.env.ID.split(',') : Object.keys(L)) { await js(`View3D.besoin([BY_ID['${id}']]).then(()=>1)`); const [p, d] = L[id], u = await js(`View3D.studio(MACHINES.find(m=>m.id==='${id}'),${JSON.stringify({ fov: 31, c: LUEUR[d], ...POSES[p] })})`); fs.writeFileSync(`${process.env.SORTIE}/${id}.png`, Buffer.from(u.split(',')[1], 'base64')); }
 };

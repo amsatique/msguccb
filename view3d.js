@@ -43,7 +43,16 @@ async function objet(id) {
 }
 // Pièce posée sur le terrain, avec son ombre
 function piece(id, l) { const q = OBJET[id], g = new T.Group(); if (!q) return g; const o = new T.Mesh(q.s, ghost); o.renderOrder = -1; o.frustumCulled = false; g.add(new T.Mesh(q.g, skin(q, '#c8742c')), o); g.scale.setScalar(l); return g; }
-const LOAD = Promise.all([...OBJETS.map(id => objet(id).catch(e => console.warn('objet absent', e.message))), ...MODELES.flatMap(id => [id, id + '-b']).map(id => model(id).catch(e => console.warn('modèle absent', e.message)))]);
+const LOAD = Promise.all([...OBJETS.map(id => objet(id).catch(e => console.warn('objet absent', e.message)))]);
+// Machines chargées à la demande : celles du combat ou de l'écran ouvert. Au-delà de GARDE, les plus anciennes rendent leur mémoire
+const VENUE = new Map(), GARDE = 10, socle = m => m.model || m.id;
+function besoin(list) {
+  const ids = [...new Set(list.filter(Boolean).map(socle))];
+  for (const id of ids) { const p = VENUE.get(id) || Promise.all([id, id + '-b'].map(model)).catch(e => { VENUE.delete(id); console.warn('modèle absent', e.message); }); VENUE.delete(id); VENUE.set(id, p); }
+  for (const id of [...VENUE.keys()].slice(0, Math.max(0, VENUE.size - Math.max(GARDE, ids.length)))) if (!ids.includes(id) && MODEL[id + '-b'] && MODEL[id]) { VENUE.delete(id); for (const k of [id, id + '-b']) { const q = MODEL[k]; delete MODEL[k]; q.t.dispose(); q.rl.dispose(); q.g.dispose(); q.s.dispose(); Object.values(q.mats).forEach(m => m.dispose()); } }
+  return Promise.all(ids.map(id => VENUE.get(id)));
+}
+const pret = list => list.every(m => !m || (MODEL[socle(m)] && MODEL[socle(m) + '-b']));
 function skinned(q, m, team, qui) {
   const root = new T.Group(), hold = new T.Group(), bones = PARENT.map(() => new T.Bone()), size = 102 + clamp((m.hp - 600) / 640, 0, 1) * 20 + (m.r === 3 ? 8 : 0), at = i => [q.J[i * 3], q.J[i * 3 + 1], q.J[i * 3 + 2]], tint = team === null ? '#efe6cf' : TEAM[team];
   hold.scale.setScalar(size); hold.position.y = size * .5; root.add(hold);
@@ -148,9 +157,9 @@ function area(w) {
   const g = AREA[w.id] = new T.ShapeGeometry(sh, 28); g.userData.keep = true; return g;
 }
 const View3D = {
-  r: null, ok: true,
+  r: null, ok: true, besoin, pret, charges: () => Object.keys(MODEL),
   start(cv, s, E) {
-    this.stop();
+    this.stop(); if (!this.charges().length) return false;
     try { this.r ??= new T.WebGLRenderer({ canvas: cv, antialias: true, stencil: true, powerPreference: 'high-performance' }); } catch { this.ok = false; return false; }
     this.E = E; this.s = s; this.cv = cv; this.shade(true); this.t = 0; this.film = false; this.cine = this.gros = null; this.load = []; if (this.best === undefined) { try { const q = JSON.parse(localStorage.getItem('rupture-3d')); if (q && q.n === VERSION.n) { this.best = clamp(+q.best || 0, 0, 1.5); } } catch { /* réglage absent */ } } this.pr = this.best || Math.min(1.5, devicePixelRatio || 1); if (this.banc) this.pr = this.banc;
     const kind = s.map.theme, q = THEME[kind], sc = this.sc = new T.Scene(); sc.background = new T.Color(q.sky); sc.fog = new T.Fog(q.sky, 1700, 3600); this.sun = lights(sc, q); sc.add(ground(kind), decor(s, kind, q));

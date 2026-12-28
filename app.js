@@ -16,7 +16,7 @@
     const st = c.type === 'machine' ? row('Coque', Math.round(c.hp * 1.9)) + row('Vitesse', c.speed) + row('Rotation', c.turn) + row('Puissance', c.power.toFixed(2)) + row('Arme', `${WEAPONS[c.weapon].name}, portée ${WEAPONS[c.weapon].range}${WEAPONS[c.weapon].arc ? ', passe les obstacles' : ''}`) + row('Postures', c.modes.map((v, i) => (v ? `${Engine.STANCES[i]} : ${WEAPONS[c.arms[i]].name.toLowerCase()} ${Math.round(WEAPONS[c.arms[i]].range * v)}` : '')).filter(Boolean).join('<br>')) + row('Percée', `Rend la cible ${[...new Set(c.arms.filter((_, i) => c.modes[i]))].map(w => `${Engine.BREAK[w][2]} (${WEAPONS[w].name.toLowerCase()})`).join(' ou ')} pendant 8 s`) + row('Terrain', TERRAINS[c.terrain]) + c.ops.map((o, i) => row(o.boost ? 'Réglage' : i ? 'Rupture majeure' : 'Rupture', `${o.name}, ${o.boost ? o.desc + ` pendant ${Engine.BOOST_TIME} s` : Math.round(c.burst * Engine.IMPACT * o.x) + ' dégâts'}, ${o.tp} point${o.tp > 1 ? 's' : ''}${o.need > 1 ? `, cadence ${o.need}` : ''}${o.x > 1 ? `. Pilote ${WEAPONS[c.weapon].name}${c.duo ? ' ou du duo' : ''}, sinon −${Math.round((1 - Engine.MISFIT) * 100)} %` : ''}`)).join('') + (c.duo ? row('Duo', `${BY_ID[c.duo].name} : +8 % de dégâts, visée plus rapide`) : '') + row('En renfort', `${c.esc.name} : ${c.esc.text}, cadence ${ESC_NEED}`)
       : c.type === 'pilote' ? row('Précision', pct(c.aim)) + row('Esquive', pct(c.dodge)) + row('Arme favorite', WEAPONS[c.fav].name + ' (+12 % de dégâts)') + row(SKILLS[c.skill], pct(c.val)) + row('Talent', `${SKILLS[TALENTS[c.id][0]]} ${pct(TALENTS[c.id][1])}, à la cadence ${TALENTS[c.id][2]}`) + row('Duo', CARDS.filter(m => m.duo === c.id).map(m => m.name).join(', ')) + row('En soutien', `${pct(.16 + .05 * c.r)} de dégâts en attaque, −${Math.round((.4 + .07 * c.r) * 100)} % en défense, 1 point`) + row('Avec lui', `${c.esc.name} : ${c.esc.text}, cadence ${ESC_NEED}`) : c.type === 'appui' ? row('Effet', c.desc) + row('Valeur', { heal: '28 % de la coque', energy: '2 points tactiques', slow: '−45 % de vitesse', shield: '−35 % de dégâts', strike: '190 dégâts' }[c.effect] || 'Immédiat') + (c.dur ? row('Durée', c.dur + ' s') : '') + row('Disponible', `Cadence ${c.need}, une fois par combat`) : row(MODS[c.mod], modText(c));
     open(`<div class="detail"><div>${c.type === 'machine' && lv && window.View3D ? `<canvas class="turn" aria-label="${c.name} en 3D, à tourner au doigt"></canvas>` : ''}${face(c, lv, 'div')}</div><div><h2>${c.name}</h2><p>${c.text}</p><dl>${c.cost ? row('Coût', c.cost) : ''}${st}</dl><p class="dim">${lv ? `Niveau ${lv} sur ${MAX_LEVEL}. Chaque doublon ajoute 3 %.` : 'Carte pas encore obtenue.'}${save.foil[c.id] ? ' Version brillante.' : ''}</p><button class="main" data-close>Fermer</button></div></div>`);
-    const cv = dlg.querySelector('.turn'); if (cv) { const end = View3D.preview(cv, c); if (end) dlg.onclose = end; else cv.remove(); }
+    const cv = dlg.querySelector('.turn'); if (cv) View3D.besoin([c]).then(() => { if (!cv.isConnected || !dlg.open) return; const end = View3D.preview(cv, c); if (end) dlg.onclose = end; else cv.remove(); });
   }
   let chap = null; // chapitre affiché ; par défaut, celui de la prochaine mission
   const SCREENS = {
@@ -27,7 +27,7 @@
       $('.missions').onclick = e => { const b = e.target.closest('[data-m]'); if (b && !b.disabled) brief(+b.dataset.m); };
     },
     home() {
-      const err = problem(), jobs = Season.today(save, new Date()), fait = jobs.filter(j => j.prog >= j.goal).length, trois = !!window.View3D;
+      const err = problem(), jobs = Season.today(save, new Date()), fait = jobs.filter(j => j.prog >= j.goal).length, equipe = save.deck.map(q => BY_ID[q[0]] || null), trois = !!window.View3D && View3D.pret(equipe); if (window.View3D && !trois && !attendu) { attendu = true; View3D.besoin(equipe).then(() => { if (here === 'home' && View3D.pret(equipe) && !document.body.classList.contains('fighting')) go('home'); attendu = false; }); }
       scr.innerHTML = `<section class="accueil ${trois ? 'salle' : ''}">${trois ? '<canvas id="salle" aria-label="Votre équipe dans le hangar, à tourner au doigt"></canvas>' : ''}
         <div class="haut">${rung()}<details class="jobs"><summary>Contrats du jour <b>${fait} / ${jobs.length}</b></summary><ul>${jobs.map(j => `<li class="${j.prog >= j.goal ? 'got' : ''}"><span>${j.text}</span><b>${j.prog} / ${j.goal}</b></li>`).join('')}</ul></details></div>
         ${trois ? `<div class="noms">${save.deck.map((q, i) => (q[0] ? `<button data-u="${i}"><b>${BY_ID[q[0]].name}</b><small>${q[1] ? BY_ID[q[1]].name : 'Sans pilote'}</small></button>` : '')).join('')}</div>` : `<div class="trio">${save.deck.map(q => (q[0] ? face(BY_ID[q[0]], save.owned[q[0]], 'button') : '')).join('')}</div>`}
@@ -36,7 +36,7 @@
       if ($('.trio')) $('.trio').onclick = e => e.target.closest('.card') && go('deck');
       if (trois) {
         const noms = $('.noms'), at = i => { vise = [i, 0]; go('deck'); }; noms.onclick = e => { const b = e.target.closest('[data-u]'); if (b) at(+b.dataset.u); };
-        fin = View3D.hangar($('#salle'), save.deck.map(q => BY_ID[q[0]] || null), [0, 1, 2].map(i => noms.querySelector(`[data-u="${i}"]`)), at); if (!fin) { $('.accueil').classList.remove('salle'); $('#salle').remove(); }
+        fin = View3D.hangar($('#salle'), equipe, [0, 1, 2].map(i => noms.querySelector(`[data-u="${i}"]`)), at); if (!fin) { $('.accueil').classList.remove('salle'); $('#salle').remove(); }
       }
     },
     deck() {
@@ -171,6 +171,7 @@
   const affiche = i => `missions/${String(i + 1).padStart(2, '0')}.webp`;
   function brief(i) {
     const m = MISSIONS[i], p = BY_ID[m.who], got = save.stars[i] || 0, err = problem();
+    window.View3D?.besoin([...save.deck, ...m.foe].map(q => BY_ID[q[0]])); // les machines arrivent pendant la lecture
     open(`<div class="affiche"><img src="${affiche(i)}" alt=""><h2>${i + 1}. ${m.name}</h2></div><div class="brief"><figure>${Art.card(p)}<figcaption>${p.name}</figcaption></figure><div><p class="say">${m.text}</p><p><b>${GOALS[m.goal]}</b> · ${m.lieu || MAPS[m.map].name}, ${TERRAINS[MAPS[m.map].terrain].toLowerCase()}</p><ul>${Campaign.starText(i).map((t, j) => `<li class="${got & (1 << j) ? 'got' : ''}">${t}</li>`).join('')}</ul>${err ? `<p class="err">${err}</p>` : ''}<div class="row"><button class="main big" id="fight" ${err ? 'disabled' : ''}>Lancer la mission</button><button id="hang">Hangar</button><button data-close>Fermer</button></div></div></div>`);
     $('#fight').onclick = () => { dlg.close(); if (save.help) mission(i); else intro(() => mission(i)); }; $('#hang').onclick = () => { dlg.close(); go('deck'); };
   }
@@ -215,7 +216,8 @@
   function pull(n, cost, box = 'ligne') {
     if (save.scrap < cost) return; save.scrap -= cost; const got = [...Array(n)].map(() => Gacha.roll(save, rand, box, Season.info(save.season.n).feat)); store();
     const then = () => go('pull'), rank = g => BY_ID[g.id].r * 4 + (BY_ID[g.id].type === 'machine' ? 2 : 0) + (g.isNew ? 1 : 0) + (g.foil ? .5 : 0), best = got.reduce((b, g, i) => (rank(g) > rank(got[b]) ? i : b), 0);
-    if (!window.View3D || matchMedia('(prefers-reduced-motion: reduce)').matches || !unbox(got, best, then)) reveal(got, then);
+    if (!window.View3D || matchMedia('(prefers-reduced-motion: reduce)').matches || !View3D.ok) return reveal(got, then);
+    const c = BY_ID[got[best].id]; (c.type === 'machine' ? View3D.besoin([c]) : Promise.resolve()).then(() => { if (!unbox(got, best, then)) reveal(got, then); });
   }
   // La plus belle carte du tirage sort d'une caisse en 3D ; les autres suivent dans la grille
   function unbox(got, best, then) {
@@ -266,7 +268,7 @@
     open(`<div class="detail">${face(c, gift.level, 'div')}<div><h2>${win ? 'Le câble tient' : s.over < 0 ? 'Égalité' : 'Repli général'}</h2>${note.html}<dl><dt>Ferraille</dt><dd>+${scrap + note.scrap}</dd><dt>Carte de sortie</dt><dd>${c.name}${gift.isNew ? ', nouvelle' : ''}</dd>${extra}${save.fps && s.perf ? `<dt>Fluidité</dt><dd>${s.perf}</dd>` : ''}</dl><div class="row"><button class="main big" id="again">Rejouer</button><button data-close>Retour</button></div></div></div>`);
     $('#again').onclick = () => { dlg.close(); sortie(); };
   }
-  let here = 'home';
+  let here = 'home', attendu = false;
   addEventListener('view3d', () => { if (!dlg.open && !document.body.classList.contains('fighting')) go(here); });
   function go(n) { quitte(); here = n; scr.className = 's-' + n; scr.onclick = null; document.querySelectorAll('[data-go]').forEach(b => (b.dataset.go === n ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'))); SCREENS[n](); scr.scrollTop = 0; }
   $('#bar').onclick = e => { const b = e.target.closest('[data-go]'); if (b) { Sound.tap(); go(b.dataset.go); } };

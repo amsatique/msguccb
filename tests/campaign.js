@@ -1,7 +1,7 @@
 'use strict';
-// Difficulté des missions : l'IA joue le camp du joueur. node tests/campaign.js [parties par mission]
+// Difficulté des missions : l'IA joue le camp du joueur. node tests/campaign.js [parties par mission] [missions, « 9,24 »]
 const { Worker, isMainThread, workerData, parentPort } = require('worker_threads');
-const E = require('../engine.js'), { MISSIONS, Campaign } = require('../campaign.js'), N = +process.argv[2] || 60;
+const E = require('../engine.js'), { MISSIONS, Campaign } = require('../campaign.js'), N = +process.argv[2] || 60, LISTE = process.argv[3] ? process.argv[3].split(',').map(n => n - 1) : MISSIONS.map((_, i) => i);
 if (!isMainThread) {
   for (const i of workerData.list) {
     let w = 0, w3 = 0, T = 0; const c = Campaign.setup(i);
@@ -15,5 +15,5 @@ if (!isMainThread) {
   }
 } else {
   const k = Math.max(1, Math.min(5, require('os').availableParallelism() - 2)), out = []; let live = k;
-  for (let j = 0; j < k; j++) new Worker(__filename, { workerData: { N, list: MISSIONS.map((_, i) => i).filter(i => i % k === j) } }).on('message', m => out.push(m)).on('exit', () => { if (!--live) out.sort((a, b) => a[0] - b[0]).forEach(([i, w, w3, T]) => console.log(String(i + 1).padStart(2), MISSIONS[i].name.padEnd(22), `réussite ${(w / N * 100).toFixed(0)} %, trois étoiles ${(w3 / N * 100).toFixed(0)} %, ${(T / N).toFixed(0)} s`)); });
+  for (let j = 0; j < k; j++) new Worker(__filename, { workerData: { N, list: LISTE.filter((_, i) => i % k === j) } }).on('message', m => out.push(m)).on('exit', () => { if (!--live) out.sort((a, b) => a[0] - b[0]).forEach(([i, w, w3, T]) => console.log(String(i + 1).padStart(2), MISSIONS[i].name.padEnd(22), `réussite ${(w / N * 100).toFixed(0)} %, trois étoiles ${(w3 / N * 100).toFixed(0)} %, ${(T / N).toFixed(0)} s`)); });
 }

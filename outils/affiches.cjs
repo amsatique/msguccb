@@ -3,7 +3,7 @@
 const fs = require('fs');
 module.exports = async ({ js, wait }) => {
   for (let i = 0; i < 200 && !await js('!!window.View3D&&typeof Campaign!=="undefined"').catch(() => 0); i++) await wait(150);
-  const liste = process.env.M ? process.env.M.split(',').map(Number) : [...Array(await js('MISSIONS.length')).keys()];
+  await js('View3D.besoin(MACHINES).then(()=>1)'); const liste = process.env.M ? process.env.M.split(',').map(Number) : [...Array(await js('MISSIONS.length')).keys()];
   for (const i of liste) {
     const url = await js(`(()=>{
       View3D.banc=1;const T=${process.env.TRIO||'null'},c=T||Campaign.setup(${i}),d=[['bricole','odile',null],['palan','tiburce',null],['chalumeau','yelda',null]];
