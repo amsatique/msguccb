@@ -19,7 +19,7 @@ les dessins et les sons sont originaux.
 
 ## Cartes
 
-52 cartes (22 machines dont 8 versions d'as, 14 pilotes, 8 équipements, 8 appuis), quatre raretés : Série 62 %, Renforcée 26 %, Prototype 9 %, Relique 3 %. Prototype ou mieux garanti en
+62 cartes (28 machines dont 14 versions d'as, une par pilote, 14 pilotes, 12 équipements, 8 appuis), quatre raretés : Série 62 %, Renforcée 26 %, Prototype 9 %, Relique 3 %. Prototype ou mieux garanti en
 10 caisses, Relique en 50. La ferraille se gagne en jouant, aucun achat n'existe. Un doublon améliore la carte (niveau 5 max).
 
 Trois caisses aux mêmes chances : vedettes de saison, toutes cartes, machines seules. Jetons et bons s'échangent au comptoir contre

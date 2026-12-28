@@ -1,7 +1,7 @@
 'use strict';
 // Données du jeu : tout l'univers (noms, machines, équipages) est original.
 // Affichée sur l'accueil ; même numéro que CACHE dans sw.js (un test le vérifie).
-const VERSION = { n: 24, date: '28/12/2026' };
+const VERSION = { n: 25, date: '28/12/2026' };
 // Machines qui ont un modèle 3D dans modeles/ ; à défaut, view3d.js les construit par code
 const MODELES = ['bricole', 'palan', 'chalumeau', 'pelle', 'cabestan', 'musaraigne', 'crecelle', 'longuevue', 'etambot', 'noctuelle', 'pilon', 'grandecrecelle', 'vieillereine', 'braisier'];
 const RARITIES = [
@@ -62,6 +62,12 @@ MACHINES.push(
   AS('musaraigne','ivo','musaraigne_as','Musaraigne Sans-Port',3,365,900,134,3.7,1.38,'Sortie de secours',430,60,1.7,60,'Immatriculée nulle part, vue partout.'),
   AS('noctuelle','zephyrin','noctuelle_as','Noctuelle d’aube',3,380,930,124,3.4,1.38,'Premier rayon',455,65,2.2,30,'Ses ailes ont gardé la couleur du dernier matin.'),
   AS('crecelle','brume','crecelle_as','Crécelle de la Commandante',3,385,990,102,2.9,1.38,'Trente ans de cordée',440,60,3.4,240,'Elle fait moins de bruit. C’est bien plus inquiétant.'),
+  AS('pelle','anselme','pelle_as','Pelle du dimanche',2,290,830,78,2.1,1.22,'Dernier sermon',345,55,2.7,250,'Elle ne sort qu’après l’office. Les absents sont notés.'),
+  AS('etambot','yelda','etambot_as','Étambot express',2,300,1040,84,2.4,1.18,'Livraison contre signature',345,55,3.2,165,'Yelda a retiré tout ce qui ne servait pas à arriver.'),
+  AS('pilon','tiburce','pilon_as','Marteau aux mille nœuds',3,375,1110,72,2.1,1.28,'Compte à rebours',445,65,2.5,140,'Tiburce a noué chaque câble lui-même. Il connaît leur nombre.'),
+  AS('grandecrecelle','ismene','grandecrecelle_as','Double-Crécelle débridée',3,375,960,108,3.0,1.38,'Bouton d’arrêt absent',435,60,3.8,290,'Ismène a démonté le limiteur. Elle cherche encore où il allait.'),
+  AS('vieillereine','odile','vieillereine_as','Vieille-Reine des quais',3,385,1220,80,2.4,1.38,'Quai dégagé',445,65,2.0,110,'Odile l’a repeinte en une nuit, sans réveiller personne.'),
+  AS('braisier','hermance','braisier_as','Braisier d’essai',3,385,1060,104,3.0,1.38,'Hors tolérance',445,60,3.3,205,'Le plan disait impossible. Hermance a corrigé le plan.'),
 );
 // Manœuvres : la Rupture de base, un réglage qui renforce la machine elle-même, une Rupture majeure.
 // need : cadence d'équipe exigée ; x : dégâts ; acc : précision
@@ -69,8 +75,8 @@ const BOOSTS = {
   power: { label: 'Fièvre', val: .28, desc: 'dégâts +28 %' }, speed: { label: 'Turbo', val: .40, desc: 'vitesse +40 %, esquive +8 %' },
   armor: { label: 'Égide', val: .28, desc: 'dégâts subis −28 %' }, lock: { label: 'Acuité', val: .60, desc: 'visée +60 %, précision +6 %' },
 };
-const BOOST = { bricole: 'armor', palan: 'lock', chalumeau: 'speed', pelle: 'power', cabestan: 'armor', noctuelle: 'speed', pilon: 'power', grandecrecelle: 'power', vieillereine: 'armor', braisier: 'power', bricole_as: 'speed', palan_as: 'lock', chalumeau_as: 'power', cabestan_as: 'armor', longuevue_as: 'lock', musaraigne_as: 'speed', noctuelle_as: 'lock', crecelle_as: 'power' };
-const MAJOR = { musaraigne: 'Terrier sans fond', crecelle: 'Tambour vidé', longuevue: 'Point de fuite', etambot: 'Tuyère ouverte', noctuelle: 'Nuit tranchée', pilon: 'Pont effondré', grandecrecelle: 'Grand vacarme', vieillereine: 'Toutes amarres larguées', braisier: 'Gueule du four', bricole_as: 'Dernier virage', palan_as: 'Angle parfait', chalumeau_as: 'Nuit blanche', cabestan_as: 'Dernier mot', longuevue_as: 'Seconde munition', musaraigne_as: 'Porte dérobée', noctuelle_as: 'Plein soleil', crecelle_as: 'Ordre de la Commandante' };
+const BOOST = { bricole: 'armor', palan: 'lock', chalumeau: 'speed', pelle: 'power', cabestan: 'armor', noctuelle: 'speed', pilon: 'power', grandecrecelle: 'power', vieillereine: 'armor', braisier: 'power', bricole_as: 'speed', palan_as: 'lock', chalumeau_as: 'power', cabestan_as: 'armor', longuevue_as: 'lock', musaraigne_as: 'speed', noctuelle_as: 'lock', crecelle_as: 'power', pelle_as: 'armor', etambot_as: 'speed', pilon_as: 'lock', grandecrecelle_as: 'speed', vieillereine_as: 'power', braisier_as: 'lock' };
+const MAJOR = { musaraigne: 'Terrier sans fond', crecelle: 'Tambour vidé', longuevue: 'Point de fuite', etambot: 'Tuyère ouverte', noctuelle: 'Nuit tranchée', pilon: 'Pont effondré', grandecrecelle: 'Grand vacarme', vieillereine: 'Toutes amarres larguées', braisier: 'Gueule du four', bricole_as: 'Dernier virage', palan_as: 'Angle parfait', chalumeau_as: 'Nuit blanche', cabestan_as: 'Dernier mot', longuevue_as: 'Seconde munition', musaraigne_as: 'Porte dérobée', noctuelle_as: 'Plein soleil', crecelle_as: 'Ordre de la Commandante', pelle_as: 'Cloches à la volée', etambot_as: 'Colis piégé', pilon_as: 'Millième nœud', grandecrecelle_as: 'Roulement sans fin', vieillereine_as: 'Relève de l’équipe', braisier_as: 'Prototype numéro neuf' };
 MACHINES.forEach(m => {
   m.ops = [{ label: 'Frappe', name: m.rupture, tp: Math.round(m.energy / 20) + 1, need: 1, x: 1, acc: 0 }]; const b = BOOST[m.id];
   if (b) m.ops.push({ label: BOOSTS[b].label, name: BOOSTS[b].label, tp: 1, need: 2, boost: b, desc: BOOSTS[b].desc });
@@ -128,12 +134,14 @@ const SOUTIENS = {
 };
 const ESC = {
   bricole: 'soin', palan: 'grappin', chalumeau: 'energie', pelle: 'brouillage', cabestan: 'abri', musaraigne: 'brouillage', crecelle: 'reperage', longuevue: 'reperage', etambot: 'abri', noctuelle: 'brouillage', pilon: 'grappin',
-  grandecrecelle: 'energie', vieillereine: 'soin', braisier: 'energie', bricole_as: 'soin', palan_as: 'reperage', chalumeau_as: 'energie', cabestan_as: 'abri', longuevue_as: 'reperage', musaraigne_as: 'brouillage', noctuelle_as: 'grappin', crecelle_as: 'soin',
+  grandecrecelle: 'energie', vieillereine: 'soin', braisier: 'energie', bricole_as: 'soin', palan_as: 'reperage', chalumeau_as: 'energie', cabestan_as: 'abri', longuevue_as: 'reperage', musaraigne_as: 'brouillage', noctuelle_as: 'grappin', crecelle_as: 'soin', pelle_as: 'brouillage', etambot_as: 'abri', pilon_as: 'grappin', grandecrecelle_as: 'reperage', vieillereine_as: 'soin', braisier_as: 'energie',
   odile: 'soin', tiburce: 'visee', yelda: 'energie', anselme: 'cadence', ismene: 'energie', sorel: 'precision', maud: 'soin', ruben: 'cadence', nadja: 'visee', celeste: 'precision', ivo: 'visee', hermance: 'energie', brume: 'cadence', zephyrin: 'precision',
 };
 for (const [l, t] of [[MACHINES, RENFORTS], [PILOTS, SOUTIENS]]) l.forEach(c => { const k = ESC[c.id], q = t[k], val = q.val * (1 + .2 * c.r); c.esc = { k, val, name: q.name, text: q.text(val) }; });
 const Q = (id, name, r, cost, mod, val, text) => ({ id, type: 'equipement', name, r, cost, mod, val, text });
-const MODS = { hp: 'Coque', speed: 'Vitesse', range: 'Portée', power: 'Dégâts', lock: 'Verrouillage', energy: 'Points tactiques' };
+const MODS = { hp: 'Coque', speed: 'Vitesse', range: 'Portée', power: 'Dégâts', lock: 'Verrouillage', energy: 'Points tactiques', start: 'Départ', breach: 'Dégâts de Percée', shut: 'Durée d’ouverture', call: 'Présence des Renforts' };
+// Effet d'un équipement, en clair
+const modText = c => (c.mod === 'start' ? `+${c.val} point tactique` : `${c.mod === 'shut' ? '−' : '+'}${Math.round(c.val * 100)} %`);
 const EQUIPS = [
   Q('plaque','Plaque soudée',0,15,'hp',.08,'Une porte de soute, en gros.'),
   Q('graisse','Graisse de course',0,15,'speed',.08,'Sent très mauvais.'),
@@ -143,6 +151,10 @@ const EQUIPS = [
   Q('gyro','Gyroscope de quai',1,28,'lock',.25,'Garde le cap même quand vous le perdez.'),
   Q('surpresseur','Surpresseur',2,45,'power',.17,'Interdit par trois règlements.'),
   Q('oeil','Œil d’Orvane',3,60,'range',.17,'Regarde parfois ailleurs.'),
+  Q('cor','Cor d’appel',0,15,'call',.30,'Trois notes. Tout le quai connaît la troisième.'),
+  Q('jonction','Boîte de jonction',1,28,'start',1,'Déjà chargée. Ne demandez pas où.'),
+  Q('coin','Coin d’abattage',1,28,'breach',.45,'Il suffit d’une fissure.'),
+  Q('volet','Volet rapide',2,40,'shut',.40,'Se referme avant qu’on ait fini de regarder.'),
 ];
 // Appuis : un seul appel par combat, disponible à partir d'une cadence d'équipe.
 const S = (id, name, r, need, effect, val, dur, desc, text) => ({ id, type: 'appui', name, r, need, effect, val, dur, desc, text });

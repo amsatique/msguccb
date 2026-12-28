@@ -95,6 +95,15 @@ for (const m of D.MACHINES) assert(m.arms.length === 4 && m.arms.every(w => D.WE
 // Majeure : pleine puissance avec l'arme favorite du pilote ou son duo
 { const dmg = (m, p) => { const s = E.create({ decks: [[[m, p, null]], [['cabestan', 'odile', null]]] }), [u, e] = s.units; u.burst = 100; u.power = 1; return E.estimate(s, u, e, 2).dmg / E.estimate(s, u, e, 0).dmg; }; assert(Math.abs(dmg('pilon', 'anselme') / dmg('pilon', 'odile') - 1 / E.MISFIT) < .02); assert(E.suited(D.BY_ID.cabestan_as, D.BY_ID.ruben)); }
 assert.deepEqual(G.sanitize({ v: 1, ctrl: [3, 9, 'x'], pref: [2, -5] }).ctrl, [3, 3, 1]); assert.deepEqual(G.sanitize({ v: 1, pref: [2, -5] }).pref, [2, -1, -1]);
+for (const p of D.PILOTS) assert.equal(D.MACHINES.filter(m => m.duo === p.id).length, 1, 'une machine d’as pour ' + p.id);
+for (const m of D.MACHINES.filter(m => m.r > 1)) assert(m.ops.length === 3 && m.ops.every(o => o.name), m.id);
+// Équipements liés aux règles : points de départ, Percée, ouverture, présence du Renfort
+{
+  const mk = q => E.create({ decks: [[['bricole', 'odile', q]], [['palan', 'tiburce', null]]], aids: [[[['pelle'], []]], []] }), [a, b] = [mk(null).units[0], mk('jonction').units[0]]; assert.equal(b.tp, a.tp + 1); assert(E.create({ decks: [[['bricole', 'odile', 'jonction']], [['palan', 'tiburce', null]]], tp: [0, 4] }).units[0].tp === 1);
+  const hit = q => { const s = mk(q), [u, e] = s.units; Object.assign(u, { x: 300, y: 60, a: 0, lock: 1, lockOn: e }); Object.assign(e, { x: 420, y: 60, open: 5 }); s.rand = () => .1; const h = e.hp; E.strike(s, u); return h - e.hp; }; assert(Math.abs(hit('coin') / hit(null) - 1.45) < .01);
+  const left = q => { const s = mk(q); s.lvl[0] = 2; E.callAid(s, s.units[0]); return s.units[0].tro.left; }; assert(left('cor') > left(null) * 1.29);
+  const open = q => { const s = E.create({ decks: [[['palan', 'tiburce', null]], [['bricole', 'odile', q]]], drill: true }), [u, e] = s.units; Object.assign(u, { x: 300, y: 60, tx: 300, ty: 60, cool: 0 }); Object.assign(e, { x: 420, y: 60, tx: 420, ty: 60, hp: e.maxhp * .751 }); s.rand = () => .1; for (let i = 0; i < 200 && !e.open; i++) E.step(s); return e.open; }; assert(Math.abs(open('volet') / open(null) - .6) < .02);
+}
 for (const p of D.PILOTS) assert(D.TALENTS[p.id] && D.SKILLS[D.TALENTS[p.id][0]] && D.TALENTS[p.id][0] !== p.skill, 'talent ' + p.id);
 for (const m of D.MACHINES) if (m.model) assert(D.MODELES.includes(m.model) && D.BY_ID[m.duo].type === 'pilote', m.id);
 assert(E.aidError(G.fresh().deck, [['bricole', null]]) && E.aidError(G.fresh().deck, [[['braisier', 'vieillereine', 'noctuelle_as'], []], [['crecelle_as', 'musaraigne_as'], []], []]) && !E.aidError(G.fresh().deck, [['pelle', 'maud']]));

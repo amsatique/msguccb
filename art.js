@@ -32,6 +32,7 @@ const Art = (() => {
   const ICON = {
     hp: '<path d="M55 38h90v52l-45 32l-45-32z"/><path d="M75 58h50M75 78h50" stroke-width="7"/>', speed: '<circle cx="100" cy="78" r="38"/><path d="M100 78l22-22M40 60h22M32 80h22" stroke-width="7"/>',
     range: '<circle cx="100" cy="76" r="40"/><path d="M100 22v34M100 96v34M46 76h34M120 76h34" stroke-width="6"/>', power: '<path d="M112 24L64 86h30l-8 42l50-64h-32z"/>',
+    start: '<path d="M58 46h84v66H58z"/><path d="M76 46V30M124 46V30M100 62v34M83 79h34" stroke-width="8"/>', breach: '<path d="M74 28h52l-26 96z"/><path d="M52 46l14 14M148 46l-14 14" stroke-width="7"/>', shut: '<path d="M52 34h96v84H52z"/><path d="M52 55h96M52 76h96M52 97h96" stroke-width="7"/>', call: '<path d="M52 66h22l52-30v80l-52-30H52z"/><path d="M140 56q14 20 0 40" fill="none" stroke-width="8"/>',
     lock: '<circle cx="100" cy="76" r="44"/><ellipse cx="100" cy="76" rx="16" ry="44" fill="none"/><path d="M56 76h88"/>', energy: '<path d="M66 40h68v78H66zM86 28h28v12H86z"/><path d="M80 98h40M80 82h40" stroke-width="8"/>',
   };
   const equip = e => svg(`<g fill="hsl(${seedOf(e.id) % 360} 38% 56%)" stroke="${INK}" stroke-width="5" stroke-linejoin="round">${ICON[e.mod]}</g>`, `hsl(${seedOf(e.id) % 360} 14% 76%)`);

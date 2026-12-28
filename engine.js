@@ -43,7 +43,7 @@
       power: m.power * lv(m.id) * mod('power') * (m.duo === p.id ? 1.08 : 1), rmod: mod('range'), theme: null,
       aim: p.aim - (fit ? 0 : 0.06), dodge: p.dodge, armor: 1 - sk('armor'), lockRate: mod('lock') * (1 + sk('lock')) * (m.duo === p.id ? 1.1 : 1) / 4.2, duo: m.duo === p.id,
       tpRate: mod('energy') * (1 + sk('energy')), burst: m.burst * lv(m.id) * (1 + sk('burst')), lowhp: sk('lowhp'),
-      ctrl: 1, pref: -1, stance, stanceCd: 0, brk: null, brkT: 0, bst: null, bstT: 0, windOp: 0, esc: null, cool: 0.5, lock: 0, lockOn: null, open: 0, seuil: 1, tro: null, tros: [], strs: [], post: false, cd: 0, tal: false, tp: TP_START, wind: 0, windOn: null, dead: 0, target: null, think: 0, kills: 0 };
+      ctrl: 1, pref: -1, stance, stanceCd: 0, brk: null, brkT: 0, bst: null, bstT: 0, windOp: 0, esc: null, cool: 0.5, lock: 0, lockOn: null, open: 0, seuil: 1, tro: null, tros: [], strs: [], post: false, cd: 0, tal: false, tp: TP_START + mod('start') - 1, breach: mod('breach'), shut: mod('shut') - 1, call: mod('call'), wind: 0, windOn: null, dead: 0, target: null, think: 0, kills: 0 };
   }
   function place(u) {
     u.x = u.tx = u.team ? W - 90 : 90; u.y = u.ty = u.solo ? H / 2 : 150 + u.i * 170; u.a = u.ta = u.team ? Math.PI : 0;
@@ -51,7 +51,7 @@
   function create({ decks, levels = [{}, {}], map = 0, seed = 1, skill = [1, 1], time = TIME, gauge = [GAUGE, GAUGE], goal = 'gauge', boost = null, supports = [[], []], aids = [[], []], theme = null, pilot = 1, drill = false, human = false, obs = null, tp = null }) {
     const mp = D.MAPS[map];
     const s = { t: 0, time, map: mp, obs: (drill ? [] : obs || mp.obs).map(([x, y, r]) => ({ x, y, r })), rand: rng(seed), skill, goal, pilot, drill, human, duel: null, tactic: 1, max: [...gauge], gauge: [...gauge], losses: [0, 0], autoSup: [false, true], status: [{}, {}], sup: supports.map((l, t) => l.filter(Boolean).map(id => ({ c: D.BY_ID[id], lv: 1 + 0.03 * ((levels[t][id] || 1) - 1), used: false }))), xp: [0, 0], lvl: [1, 1], units: [], aids: [], tally: { first: -1, op: 0, one: 0, percee: 0 }, count: { percee: 0, rupture: 0, renfort: 0, parade: 0 }, fx: [], over: null };
-    decks.forEach((d, team) => d.forEach((slot, i) => { const u = makeUnit(slot, team, i, levels[team], mp.terrain); u.solo = d.length === 1; if (tp) u.tp = tp[team]; if (team === 1 && boost) { u.hp = u.maxhp = Math.round(u.maxhp * boost.hp); u.power *= boost.power; u.boss = true; } place(u); s.units.push(u);
+    decks.forEach((d, team) => d.forEach((slot, i) => { const u = makeUnit(slot, team, i, levels[team], mp.terrain); u.solo = d.length === 1; if (tp) u.tp += tp[team] - TP_START; if (team === 1 && boost) { u.hp = u.maxhp = Math.round(u.maxhp * boost.hp); u.power *= boost.power; u.boss = true; } place(u); s.units.push(u);
       // Jusqu'à trois Renforts et trois Soutiens, appelés dans l'ordre du hangar
       const [ts, ps] = (aids[team][i] || []).map(v => [].concat(v ?? []).filter(Boolean));
       (ts || []).forEach((t, k) => { const a = makeUnit([t, slot[1], null], team, i, levels[team], mp.terrain); Object.assign(a, { aid: true, i: 10 + i + 3 * k, owner: u, dead: 1, left: 0, power: a.power * AID_POWER }); place(a); u.tros.push(a); s.aids.push(a); });
@@ -115,13 +115,13 @@
   // Une machine s'ouvre à chaque quart de coque perdu : la visée adverse repart de bas, il lui reste quelques secondes pour se cacher
   function expose(s, e) {
     const pas = e.boss ? 0.125 : 0.25, n = Math.ceil(e.hp / e.maxhp / pas) * pas; if (n >= e.seuil) return;
-    e.seuil = n; e.open = OPEN; for (const u of s.units) if (u.lockOn === e) u.lock = Math.min(u.lock, 0.35); s.fx.push({ k: 'open', u: e });
+    e.seuil = n; e.open = OPEN * (1 - e.shut); for (const u of s.units) if (u.lockOn === e) u.lock = Math.min(u.lock, 0.35); s.fx.push({ k: 'open', u: e });
   }
   function strike(s, u) {
     if (s.duel || !canStrike(u)) return false;
     const e = u.lockOn; u.lock = 0; e.open = 0; if (!u.team) s.count.percee++;
     if (dist(u, e) > reach(u) * 1.15 || (!u.w.arc && blocked(s, u, e))) { s.fx.push({ k: 'evade', u, e }); return true; }
-    const dmg = s.rand() < clamp(0.95 + sure(u) - elude(e), 0.5, 0.99) ? u.burst * 0.5 * dmgMult(u, e) / might(u) : 0;
+    const dmg = s.rand() < clamp(0.95 + sure(u) - elude(e), 0.5, 0.99) ? u.burst * 0.5 * u.breach * dmgMult(u, e) / might(u) : 0;
     if (dmg) { e.brk = BREAK[u.w.id]; e.brkT = BREAK_TIME; }
     s.fx.push({ k: 'percee', u, e, dmg: Math.round(dmg) }); if (dmg) { if (!u.team) s.tally.percee++; hurt(s, u, e, dmg); gain(s, u.team, dmg * 1.5); } return true;
   }
@@ -152,7 +152,7 @@
   const canAid = (s, u) => !!u.tro && !u.dead && !!u.tro.dead && !!nextAid(u) && s.lvl[u.team] >= 2 && s.over === null;
   function callAid(s, u) {
     if (!canAid(s, u)) return false;
-    const a = u.tro = nextAid(u); Object.assign(a, { dead: 0, cd: AID_CD, post: false, left: AID_TIME, cool: 0.6, x: clamp(u.x - Math.cos(u.a) * 60, R, W - R), y: clamp(u.y - Math.sin(u.a) * 60 + 30, R, H - R), a: u.a, ta: u.a, stance: a.m.modes[u.stance] ? u.stance : a.m.modes.findIndex(v => v > 0), target: null }); a.w = D.WEAPONS[a.m.arms[a.stance]];
+    const a = u.tro = nextAid(u); Object.assign(a, { dead: 0, cd: AID_CD, post: false, left: AID_TIME * u.call, cool: 0.6, x: clamp(u.x - Math.cos(u.a) * 60, R, W - R), y: clamp(u.y - Math.sin(u.a) * 60 + 30, R, H - R), a: u.a, ta: u.a, stance: a.m.modes[u.stance] ? u.stance : a.m.modes.findIndex(v => v > 0), target: null }); a.w = D.WEAPONS[a.m.arms[a.stance]];
     a.lx = a.tx = a.x; a.ly = a.ty = a.y; a.la = a.a; if (!u.team) s.count.renfort++; s.fx.push({ k: 'aid', u: a }, { k: 'spawn', u: a });
     a.esc = s.lvl[u.team] >= D.ESC_NEED ? a.m.esc : null;
     if (a.esc) {

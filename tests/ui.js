@@ -7,7 +7,7 @@ const base = path.join(os.homedir(), '.cache/ms-playwright');
 const found = fs.existsSync(base) ? fs.readdirSync(base).filter(d => d.startsWith('chromium_headless')).map(d => path.join(base, d, 'chrome-headless-shell-linux64/chrome-headless-shell'))[0] : null;
 const chrome = process.env.CHROME || found;
 if (!chrome) { console.log('Chromium absent, test ignoré'); process.exit(0); }
-let live; const stop = setTimeout(() => { console.error('Test bloqué : arrêt après 80 s'); live?.kill(); process.exit(1); }, 80000);
+let live; const stop = setTimeout(() => { console.error('Test bloqué : arrêt après 130 s'); live?.kill(); process.exit(1); }, 130000);
 (async () => {
   const srv = http.createServer((q, r) => { const f = path.join(ROOT, path.normalize(q.url.split('?')[0] === '/' ? '/index.html' : q.url.split('?')[0])); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': MIME[path.extname(f)] || 'text/plain' }); r.end(e ? '' : b); }); }).listen(0, '127.0.0.1');
   await new Promise(r => srv.on('listening', r)); const url = `http://127.0.0.1:${srv.address().port}/`, dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rupture-'));
@@ -100,7 +100,7 @@ let live; const stop = setTimeout(() => { console.error('Test bloqué : arrêt a
     }
     if (TROIS) {
       await js(`localStorage['ligne-de-rupture']=JSON.stringify({...Gacha.fresh(),help:true,owned:Object.fromEntries(CARDS.map(c=>[c.id,1])),stars:[7,7,7,7,7,7,7,7,7]})`); await send('Page.reload'); await wait(1200); assert(await js('!!window.View3D'), 'module 3D');
-      await shot('3d-accueil'); await click('[data-go=cards]'); assert.equal(await js(`document.querySelectorAll('.grid img').length`), 22); await shot('3d-collection'); for (const id of ['vieillereine', 'braisier', 'noctuelle', 'pilon', 'grandecrecelle']) { await click(`[data-id=${id}]`); await wait(900); await shot('3d-fiche-' + id); await click('[data-close]'); await wait(150); }
+      await shot('3d-accueil'); await click('[data-go=cards]'); assert.equal(await js(`document.querySelectorAll('.grid img').length`), await js('MACHINES.length')); await shot('3d-collection'); await js(`document.querySelector('.grid .card:last-child').scrollIntoView()`); await wait(100); await shot('3d-collection-as'); await click('[data-ty=equipement]'); await wait(80); await shot('3d-equipements'); await click('[data-ty=machine]'); for (const id of ['vieillereine', 'braisier', 'noctuelle', 'pilon', 'grandecrecelle']) { await click(`[data-id=${id}]`); await wait(900); await shot('3d-fiche-' + id); await click('[data-close]'); await wait(150); }
       await click('[data-go=camp]'); await click('[data-m="7"]'); await wait(100); await click('#fight'); await wait(2500); await shot('3d-combat');
       assert.equal(await js(`document.querySelector('#gl').hidden`), false, 'vue 3D active');
       // Aller-retour écran -> sol, puis glisser une unité
