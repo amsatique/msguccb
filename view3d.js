@@ -1,37 +1,9 @@
 // Vue 3D : machines, terrain et effets (modèles originaux).
 import * as T from './vendor/three.module.js';
-import { lieu, terrain, hangar, chargeLieux, LIEUX, CAISSE, chargeCaisse, convoi, capsule } from './lieux.js';
-const INK = '#151b19', TEAM = ['#f0b429', '#c2478a'], CREAM = '#f2ead6', STEEL = '#59635f', DARK = '#2f3835';
+import { lieu, terrain, hangar, chargeLieux, LIEUX, CAISSE, chargeCaisse } from './lieux.js';
+const TEAM = ['#f0b429', '#c2478a'];
 const ramp = new T.DataTexture(new Uint8Array([95, 175, 255]), 3, 1, T.RedFormat); ramp.needsUpdate = true;
-const glow = new T.MeshBasicMaterial({ vertexColors: true });
 const V = (x, y, z) => new T.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-
-const peint = new T.MeshLambertMaterial({ vertexColors: true });
-const RUST = new T.Color('#5a3220');
-// --- Atelier : solides à pans coupés pour les armes ---
-class Kit {
-  constructor() { this.p = []; this.c = []; this.lp = []; this.lc = []; }
-  solid(w, h, d, { ch = 0, tx = 1, tz = 1, ox = 0, oz = 0 }) {
-    const ring = (sx, sz, y, mx, mz) => { const a = w / 2 * sx, b = d / 2 * sz, k = Math.min(ch, a * .8, b * .8); return (k ? [[a, b - k], [a - k, b], [k - a, b], [-a, b - k], [-a, k - b], [k - a, -b], [a - k, -b], [a, k - b]] : [[a, b], [-a, b], [-a, -b], [a, -b]]).map(([x, z]) => [x + mx, y, z + mz]); };
-    const lo = ring(1, 1, -h / 2, 0, 0), hi = ring(tx, tz, h / 2, ox, oz), out = [], n = lo.length;
-    for (let i = 0; i < n; i++) { const j = (i + 1) % n; out.push(lo[i], hi[i], hi[j], lo[i], hi[j], lo[j]); if (i > 1) out.push(hi[0], hi[i], hi[i - 1], lo[0], lo[i - 1], lo[i]); }
-    return out;
-  }
-  add(w, h, d, x, y, z, color, o = {}) {
-    const m = new T.Matrix4().makeRotationFromEuler(new T.Euler(o.rx || 0, o.ry || 0, o.rz || 0)).setPosition(x, y, z), put = (l, to) => { for (const q of l) { const v = V(...q).applyMatrix4(m); to.push(v.x, v.y, v.z); } };
-    const s = this.solid(w, h, d, o), c = new T.Color(color), P = o.lit ? this.lp : this.p, C = o.lit ? this.lc : this.c;
-    put(s, P);
-    // Usure gratuite, dans la couleur des sommets : bas encrassé, tôles légèrement dépareillées
-    for (let i = 0; i < s.length; i++) { if (o.lit || o.thin) { C.push(c.r, c.g, c.b); continue; } const low = .5 - s[i][1] / h, d = 1 + ((((i / 6 | 0) * 37 + P.length) % 7) - 3) * .022, k = low * .3; C.push((c.r + (RUST.r - c.r) * k) * d, (c.g + (RUST.g - c.g) * k) * d, (c.b + (RUST.b - c.b) * k) * d); }
-    return this;
-  }
-  tube(r, len, x, y, z, color, o = {}) { return this.add(r * 2, len, r * 2, x, y, z, color, { ...o, ch: r * .58, rz: (o.rz ?? -Math.PI / 2) }); }
-  build() {
-    const g = new T.Group();
-    for (const [p, c, mat] of [[this.p, this.c, peint], [this.lp, this.lc, glow]]) if (p.length) { const b = new T.BufferGeometry(); b.setAttribute('position', new T.Float32BufferAttribute(p, 3)); b.setAttribute('color', new T.Float32BufferAttribute(c, 3)); b.computeVertexNormals(); const m = new T.Mesh(b, mat); if (mat === peint) m.userData.solid = p.length / 3; g.add(m); }
-    return g;
-  }
-}
 
 // --- Modèles externes : un maillage unique par machine, animé par un squelette de 12 os ---
 // Deux finesses par machine : « -b », légère, pour le combat vu de haut ; la complète pour les cartes et la caisse.
@@ -60,7 +32,18 @@ async function model(id) {
 function skin(q, tint, qui = '', teinte = 0) {
   return q.mats[tint + qui + '/' + teinte] ??= (() => { const m = new T.MeshLambertMaterial({ map: q.t, normalMap: q.rl, vertexColors: true }), u = { value: new T.Color(tint) }, us = m.userData.usure = { value: 0 }; m.onBeforeCompile = s => { s.uniforms.equipe = u; s.uniforms.usure = us; s.uniforms.teinte = { value: teinte }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 equipe;\nuniform float usure;\nuniform float teinte;\nvarying vec3 vP;').replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = min(vec3(1.), diffuseColor.rgb * 1.35 + .012);float vif = max(diffuseColor.r, diffuseColor.b), rose = smoothstep(.45, .75, (min(diffuseColor.r, diffuseColor.b) - diffuseColor.g) / (vif + .001)); if (teinte > 0.) { vec3 gris = vec3(.57735); diffuseColor.rgb = max(vec3(0.), diffuseColor.rgb * cos(teinte) + cross(gris, diffuseColor.rgb) * sin(teinte) + gris * dot(gris, diffuseColor.rgb) * (1. - cos(teinte))); diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .59, .11))), diffuseColor.rgb, .68); }\ndiffuseColor.rgb = mix(diffuseColor.rgb, equipe * min(1., vif * 1.25), rose);\nfloat tache = .5 + .25 * (sin(vP.x * 31. + 3. * sin(vP.y * 13.)) + sin(vP.z * 27. + vP.y * 21. + 2. * sin(vP.x * 17.))), bord = 1. - usure;\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(.03, .026, .024), smoothstep(bord, bord + .07, tache) * .88);'); s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight += vec3(.55, .62, .72) * pow(1. - clamp(dot(normalize(vViewPosition), normal), 0., 1.), 3.) * .14;\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => 'equipe-r'; return m; })();
 }
-const LOAD = Promise.all(MODELES.flatMap(id => [id, id + '-b']).map(id => model(id).catch(e => console.warn('modèle absent', e.message))));
+// --- Objets sans squelette : armes, camion et capsules des objectifs ---
+const OBJET = {}, OBJETS = ['ar-rivet', 'ar-harpon', 'ar-torche', 'ar-mortier', 'ob-convoi', 'ob-ravitaillement'];
+async function objet(id) {
+  const [b, t, rl] = await Promise.all([fetch(`objets/${id}.bin`).then(r => { if (!r.ok) throw Error(id); return r.arrayBuffer(); }), new T.TextureLoader().loadAsync(`objets/${id}.webp`), new T.TextureLoader().loadAsync(`objets/${id}-n.webp`)]);
+  const [n, k, sn, sk] = new Uint32Array(b, 0, 4); let o = 16; const take = (A, c) => { const a = new A(b, o, c); o += c * A.BYTES_PER_ELEMENT; return a; }, f = (a, d = 32767) => Float32Array.from(a, v => v / d), at = (g, nom, a, c) => g.setAttribute(nom, new T.BufferAttribute(a, c));
+  const pos = take(Int16Array, n * 3), uv = take(Int16Array, n * 2), sp = take(Int16Array, sn * 3), idx = take(Uint16Array, k), si = take(Uint16Array, sk), nor = take(Int8Array, n * 3), g = new T.BufferGeometry(), s = new T.BufferGeometry();
+  at(g, 'position', f(pos), 3); at(g, 'uv', f(uv), 2); at(g, 'normal', f(nor, 127), 3); at(g, 'color', new Float32Array(n * 3).fill(1), 3); g.setIndex(new T.BufferAttribute(idx, 1)); at(s, 'position', f(sp), 3); s.setIndex(new T.BufferAttribute(si, 1)); g.userData.keep = s.userData.keep = true;
+  t.flipY = rl.flipY = false; t.colorSpace = T.SRGBColorSpace; t.anisotropy = rl.anisotropy = 4; OBJET[id] = { g, s, t, rl, mats: {} };
+}
+// Pièce posée sur le terrain, avec son ombre
+function piece(id, l) { const q = OBJET[id], g = new T.Group(); if (!q) return g; const o = new T.Mesh(q.s, ghost); o.renderOrder = -1; o.frustumCulled = false; g.add(new T.Mesh(q.g, skin(q, '#c8742c')), o); g.scale.setScalar(l); return g; }
+const LOAD = Promise.all([...OBJETS.map(id => objet(id).catch(e => console.warn('objet absent', e.message))), ...MODELES.flatMap(id => [id, id + '-b']).map(id => model(id).catch(e => console.warn('modèle absent', e.message)))]);
 function skinned(q, m, team, qui) {
   const root = new T.Group(), hold = new T.Group(), bones = PARENT.map(() => new T.Bone()), size = 102 + clamp((m.hp - 600) / 640, 0, 1) * 20 + (m.r === 3 ? 8 : 0), at = i => [q.J[i * 3], q.J[i * 3 + 1], q.J[i * 3 + 2]], tint = team === null ? '#efe6cf' : TEAM[team];
   hold.scale.setScalar(size); hold.position.y = size * .5; root.add(hold);
@@ -69,7 +52,7 @@ function skinned(q, m, team, qui) {
   sk.computeBoneTexture(); const os = sk.boneMatrices; os.elements = new T.Matrix4().elements; // tableau des 12 os, lu tel quel par le programme graphique
   for (const [g, mat] of [[q.g, skin(q, tint, qui, m.teinte)], [q.s, ghost]]) { const o = new T.SkinnedMesh(g, mat); o.bind(sk, new T.Matrix4()); o.bindMatrix = os; o.boundingSphere = new T.Sphere(V(), 1); o.frustumCulled = false; if (mat === ghost) o.renderOrder = -1; hold.add(o); }
   let gm = new T.Group(), tip = 0; const on = q.canon ? 0 : 3, a = at(on);
-  if (!q.canon) { const w = arm(m, team === null ? undefined : tint); gm = w.g; tip = w.tip; gm.rotation.z = -Math.PI / 2; }
+  if (!q.canon) { const w = arm(m, tint); gm = w.g; tip = w.tip; gm.rotation.z = -Math.PI / 2; }
   gm.scale.setScalar(1.05 / size); gm.position.set(q.hand[0] - a[0], q.hand[1] - a[1], q.hand[2] - a[2]); bones[on].add(gm);
   // Gros plan : même squelette, maillage et textures complets
   const corps = hold.children.find(o => o.isSkinnedMesh), fin = MODEL[(m.model || m.id)];
@@ -87,13 +70,11 @@ function pose(v, t, walk, recoil, wind) {
   b[4].rotation.set(-.05, 0, -s * .4 * run); b[5].rotation.set(-.05, 0, .35 + .3 * run); b[1].rotation.y = Math.sin(t * .6 + v.hip) * .18;
 }
 // --- Armes et machines. Avant = +X ---
-function arm(m, tc = '#d9a22e') {
-  const gun = new Kit(); let tip = 30;
-  if (m.weapon === 'rivet') { gun.add(17, 9, 8, 7, 0, 0, STEEL, { ch: 2 }).tube(5.5, 7, 6, -5, 0, tc).tube(1.7, 20, 23, 2, 2.2, DARK).tube(1.7, 20, 23, 2, -2.2, DARK); tip = 34; }
-  else if (m.weapon === 'harpon') { gun.add(24, 7, 7, 8, 0, 0, STEEL, { ch: 2 }).tube(2, 30, 32, 0, 0, DARK).add(5, 12, 5, 50, 0, 0, CREAM, { ch: 1, tx: .1, tz: .1, rz: -Math.PI / 2 }).tube(4.5, 6, 2, 6, 0, tc, { rx: Math.PI / 2, rz: 0 }); tip = 56; }
-  else if (m.weapon === 'torche') { gun.add(14, 9, 9, 6, 0, 0, STEEL, { ch: 3 }).tube(4, 13, 2, -7, 0, tc).add(7, 11, 7, 18, 0, 0, DARK, { ch: 2, tx: .5, tz: .5, rz: -Math.PI / 2 }).tube(1.6, 5, 25, 0, 0, '#ffb14a', { lit: 1 }); tip = 27; }
-  else { gun.tube(7, 28, 12, 4, 0, STEEL, { rz: -Math.PI / 2 + .35 }).tube(8, 6, 24, 8.5, 0, tc, { rz: -Math.PI / 2 + .35 }).tube(5, 2, 28, 10, 0, INK, { rz: -Math.PI / 2 + .35, thin: 1 }); tip = 30; }
-  return { g: gun.build(), tip };
+// Arme en main : canon vers +x, axe du canon sur la main
+const LONG = { rivet: 50, harpon: 66, torche: 46, mortier: 48 };
+function arm(m, tint) {
+  const q = OBJET['ar-' + m.weapon], g = new T.Group(), l = LONG[m.weapon]; if (q) { const c = new T.Mesh(q.g, skin(q, tint)); c.scale.setScalar(l); c.position.set(l * .17, -l * .17, 0); c.userData.ombre = q.s; g.add(c); }
+  return { g, tip: l * .67 };
 }
 // Un modèle qui n'a pas pu se charger est remplacé par un autre, le temps d'un rechargement
 const mech = (m, team, fin = '', qui = '') => skinned(MODEL[(m.model || m.id) + fin] || Object.values(MODEL)[0], m, team, qui);
@@ -111,7 +92,7 @@ ghost.onBeforeCompile = s => {
 ghost.customProgramCacheKey = () => 'ombre'; ghost.visible = false; // seulement en combat : fiches et caisses n'ont pas de pochoir
 function caster(v) {
   v.root.updateMatrixWorld(true); const inv = v.root.matrixWorld.clone().invert(), out = [], q = V(), M = new T.Matrix4();
-  v.root.traverse(o => { if (!o.userData.solid) return; const p = o.geometry.attributes.position; M.multiplyMatrices(inv, o.matrixWorld); for (let i = 0; i < o.userData.solid; i++) { q.fromBufferAttribute(p, i).applyMatrix4(M); out.push(q.x, q.y, q.z); } });
+  v.root.traverse(o => { const s = o.userData.ombre; if (!s) return; const p = s.attributes.position; M.multiplyMatrices(inv, o.matrixWorld); for (const i of s.index.array) { q.fromBufferAttribute(p, i).applyMatrix4(M); out.push(q.x, q.y, q.z); } });
   const b = new T.BufferGeometry(); b.setAttribute('position', new T.Float32BufferAttribute(out, 3)); const m = new T.Mesh(b, ghost); m.frustumCulled = false; v.root.add(m);
 }
 // Formes partagées par tous les tirs : rien à créer ni à envoyer à la carte graphique en plein combat
@@ -217,7 +198,7 @@ const View3D = {
   tard(t, f) { this.suite.push({ t, f }); },
   // Pied posé : poussière et bruit sourd, selon la masse
   pas(v, u, n) { const c = n & 1 ? 1 : -1, l = 17 * v.gros, x = u.x - Math.sin(u.a) * c * l, z = u.y + Math.cos(u.a) * c * l; this.puff(x, 5, z, u.boss ? 5 : 2, this.sol, { r: 9 * v.gros, r2: 26 * v.gros, a: .42, d: .7, sp: 26, haut: 9 }); Sound.step(clamp((u.maxhp - 600) / 600, 0, 1)); },
-  muzzle(u) { const v = this.u.get(u); v.root.updateMatrixWorld(true); return v.gm.localToWorld(V(v.tip, u.m.weapon === 'mortier' ? 12 : 0, 0)); },
+  muzzle(u) { const v = this.u.get(u); v.root.updateMatrixWorld(true); return v.gm.localToWorld(V(v.tip, 0, 0)); },
   trait(a, b, w, c, mode) { const m = new T.Mesh(RUBAN, traitMat(c, w, mode)); m.frustumCulled = false; m.renderOrder = 6; m.material.uniforms.a.value.copy(a); m.material.uniforms.b.value.copy(b); this.sc.add(m); return m; },
   bolt(a, b, w, c, d) { this.fx.push({ k: 'bolt', m: this.trait(a, a, w * 3.2, c, 0), a, b, t: d, d, w }); return this.fx.at(-1); },
   ball(p, r, c, d, mode = 1) { this.fx.push({ k: 'ball', m: this.trait(p, p, r, c, mode), r: r * 2.1, t: d, d }); },
@@ -284,8 +265,8 @@ const View3D = {
   pose_but(s) {
     const o = s.obj; this.but = null; if (!o) return; const g = new T.Group(), b = this.but = { g, caps: new Map() }; this.sc.add(g);
     if (o.k !== 'ravit') { b.bord = new T.Mesh(new T.RingGeometry(o.r - 5, o.r, 72), flat('#fff', .9)); b.fond = new T.Mesh(new T.CircleGeometry(o.r - 5, 60), flat('#fff', .16)); for (const m of [b.bord, b.fond]) { m.rotation.x = -Math.PI / 2; m.position.y = 1.6; g.add(m); } }
-    if (o.k === 'convoi') { b.camion = convoi(); g.add(b.camion); b.route = new T.Mesh(new T.PlaneGeometry(980, 7), flat('#fff', .35)); b.route.rotation.x = -Math.PI / 2; b.route.position.set(600, 1.4, o.y); this.sc.add(b.route); }
-    if (o.k === 'ravit') { b.pool = [0, 1].map(() => { const m = capsule(), h = new T.Mesh(new T.RingGeometry(30, 36, 40), flat('#8dffb0', .8)); h.rotation.x = -Math.PI / 2; const q = new T.Group(); q.add(m, h); q.userData = { m, h }; q.visible = false; g.add(q); return q; }); }
+    if (o.k === 'convoi') { b.camion = piece('ob-convoi', 118); g.add(b.camion); b.route = new T.Mesh(new T.PlaneGeometry(980, 7), flat('#fff', .35)); b.route.rotation.x = -Math.PI / 2; b.route.position.set(600, 1.4, o.y); this.sc.add(b.route); }
+    if (o.k === 'ravit') { b.pool = [0, 1].map(() => { const m = piece('ob-ravitaillement', 46), h = new T.Mesh(new T.RingGeometry(34, 42, 48), flat('#8dffb0', .9)); h.rotation.x = -Math.PI / 2; h.position.y = 1.8; const q = new T.Group(); q.add(m, h); q.userData = { m, h }; q.visible = false; g.add(q); return q; }); }
   },
   bouge_but(s, dt) {
     const o = s.obj, b = this.but; if (!b) return; const c = o.who === 0 ? TEAM[0] : o.who === 1 ? TEAM[1] : '#f2ead6';

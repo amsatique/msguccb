@@ -162,17 +162,3 @@ export function hangar(R, vide) {
   // `drop` libère les textures propres aux scènes : celle du port est partagée, on la copie
   mat.map = mat.map.clone(); g.add(m.build(mat)); const t = LIEUX.quai.sol.clone(); t.repeat.set(3, 3); t.needsUpdate = true; const f = new T.Mesh(new T.PlaneGeometry(900, 900), new T.MeshLambertMaterial({ map: t, color: '#8d9296' })); f.material.userData.own = true; f.rotation.x = -Math.PI / 2; f.position.z = 200; g.add(f); return g;
 }
-
-// Objets des missions : camion du convoi et capsule de ravitaillement, dessinés avec la texture du port
-const matiere = () => { const m = new T.MeshLambertMaterial({ map: LIEUX.quai.atlas.clone(), vertexColors: true }); m.userData.own = true; return m; };
-export function convoi() {
-  const m = new Maille(), sable = '#c8b489', nuit = '#2b3035', orange = '#c8742c';
-  boite(m, 104, 7, 34, 0, 10, 0, nuit, { ao: .8 }); for (let i = 0; i < 6; i++) for (const c of [-1, 1]) boite(m, 13, 13, 7, -44 + i * 17.5, 0, c * 15, '#17191b', { ao: .7 });
-  boite(m, 22, 22, 32, 41, 16, 0, sable); boite(m, 5, 9, 27, 52, 25, 0, '#1c2a33', { ao: 1 }); boite(m, 24, 4, 33, 41, 38, 0, orange, { ao: .9 }); boite(m, 8, 7, 34, 54, 12, 0, orange); for (const c of [-1, 1]) boite(m, 1, 4, 6, 58.4, 17, c * 11, '#fff0c4', { ao: 1 });
-  for (let i = 0; i < 2; i++) boite(m, 33, 27, 31, -34 + i * 35, 17, 0, '#fff', { mur: BAC[i ? 0 : 3], ao: .75 }); boite(m, 4, 12, 4, 30, 42, -10, nuit); boite(m, 7, 4, 7, 30, 54, -10, '#ff8a2e', { ao: 1 });
-  return m.build(matiere());
-}
-export function capsule() {
-  const m = new Maille(), blanc = '#d9dbd6'; boite(m, 26, 24, 26, 0, 7, 0, blanc, { ao: .6 }); boite(m, 27, 5, 27, 0, 16, 0, '#c8742c', { ao: .9 }); for (const a of [-1, 1]) for (const b of [-1, 1]) boite(m, 5, 9, 5, a * 14, 0, b * 14, '#2f353a');
-  for (const c of [-1, 1]) { boite(m, 13, 8, .8, 0, 9, c * 13.4, '#8dffb0', { ao: 1 }); boite(m, .8, 8, 13, c * 13.4, 9, 0, '#8dffb0', { ao: 1 }); } boite(m, 12, 5, 12, 0, 31, 0, '#3b4248'); return m.build(matiere());
-}

@@ -146,6 +146,8 @@ for (const m of MISSIONS) { assert(m.foe.every(s => s[0] && s[1])); [...m.foe.fl
 for (const f of new Function(sw.match(/const FILES = .*;/)[0] + 'return FILES')()) assert(f === './' || fs.existsSync(dir + '/' + f), 'sw.js : ' + f + ' absent');
 assert(sw.includes(`'rupture-${D.VERSION.n}'`), 'VERSION (data.js) et CACHE (sw.js) doivent avoir le même numéro');
 for (const c of [...D.EQUIPS, ...D.SUPPORTS]) assert(fs.existsSync(`${dir}/cartes/${c.id}.webp`) && sw.includes(`'${c.id}'`), 'carte ' + c.id);
+for (const id of ['ar-rivet', 'ar-harpon', 'ar-torche', 'ar-mortier', 'ob-convoi', 'ob-ravitaillement']) for (const e of ['.bin', '.webp', '-n.webp']) assert(fs.existsSync(`${dir}/objets/${id}${e}`) && sw.includes(`'${id}'`), id + e);
+for (let i = 1; i <= 30; i++) assert(fs.existsSync(`${dir}/missions/${String(i).padStart(2, '0')}.webp`), 'affiche ' + i);
 for (const id of D.MODELES) { assert(D.BY_ID[id], id); assert(sw.includes(`'${id}'`), id + ' absent de sw.js'); for (const e of ['.bin', '.webp', '-n.webp', '-b.bin', '-b.webp', '-b-n.webp']) assert(fs.existsSync(`${dir}/modeles/${id}${e}`), id + e); }
 D.PILOTS.forEach(p => assert(D.CRIS[p.id].length === 2, 'répliques ' + p.id));
 // Équipes gardées : bascule, relecture, et force qui suit niveau et équipement

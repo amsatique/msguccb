@@ -12,6 +12,7 @@ for (const f of images) {
   const name = path.basename(f, path.extname(f)), form = new FormData(), t0 = Date.now(), w = structuredClone(flow);
   form.append('image', new Blob([await readFile(f)]), `rupture-${name}.png`); form.append('overwrite', 'true');
   w[122].inputs.image = (await (await get('/upload/image', { method: 'POST', body: form })).json()).name;
+  if (process.env.RES) w[94].inputs.target_resolution = +process.env.RES; // 1024 quand un gros volume creux déborde de la carte graphique (1536 d'origine)
   w[316].inputs.value = true; w[322].inputs.filename_prefix = `rupture/${name}`; // 316 : TRELLIS.2 plutôt que Pixal3D
   const { prompt_id } = await (await get('/prompt', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prompt: w }) })).json();
   console.log(name, 'en file', prompt_id);

@@ -9,6 +9,8 @@ node modele.mjs /chemin/des/sources ../modeles <id...>    # allègement, squelet
 ```
 
 
+node objet.mjs <sources> ../objets <id[=triangles]...> : même chose pour les armes et les objets sans squelette. `affiches.cjs` photographie les adversaires de chaque mission dans leur décor (`missions/`).
+
 Une nouvelle machine demande ses articulations dans `corps.mjs`, puis son id dans `MODELES` (`data.js`) et dans `sw.js`.
 
 ## Avec un ComfyUI du réseau local
