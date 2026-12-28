@@ -1,6 +1,7 @@
 'use strict';
 // Campagne originale : l'équipage de la Ligne 9 contre la compagnie Orvane.
-// goal : gauge (vider la jauge), hold (tenir jusqu'au bout), boss (une seule machine renforcée)
+// goal : gauge (vider la jauge), hold (tenir jusqu'au bout), boss (une seule machine renforcée), duel (la première unité seule)
+// Facultatif : defi [compteur, nombre] remplace la troisième étoile ; obs et lieu changent les obstacles ; tp : points de départ ; fin : mot de la fin
 const MISSIONS = [
   { name: 'Premier câble', who: 'odile', map: 0, goal: 'gauge', gauge: [1500, 700], skill: .1, foe: [['bricole','ismene',null],['chalumeau','anselme',null]], sup: [], text: 'Deux pilleurs découpent notre quai. Montrez-leur la sortie, et gardez-les dans votre zone de tir.' },
   { name: 'Marée de ferraille', who: 'yelda', map: 2, goal: 'gauge', gauge: [1500, 1100], skill: .2, foe: [['chalumeau','yelda',null],['pelle','anselme',null],['bricole','odile',null]], sup: [], text: 'Ils reviennent avec un mortier. Il tire par-dessus les piliers : ne restez pas plantés derrière.' },
@@ -11,21 +12,36 @@ const MISSIONS = [
   { name: 'Dernière navette', aid: [[['palan'], ['tiburce']], [], [['chalumeau'], ['odile']]], who: 'nadja', map: 3, goal: 'hold', time: 80, gauge: [1500, 9999], skill: .33, foe: [['noctuelle','sorel',null],['crecelle','nadja','condensateur'],['pilon','anselme',null]], sup: ['batterie'], text: 'Tout le monde évacue la lune basse. Quatre-vingts secondes, pas une de moins.' },
   { name: 'Rouage de trop', aid: [[['pelle'], ['maud']], [['musaraigne'], ['ivo']], []], who: 'hermance', map: 1, goal: 'gauge', gauge: [1500, 1000], skill: .42, foe: [['grandecrecelle','brume','surpresseur'],['noctuelle','celeste','gyro'],['cabestan','ruben','double']], sup: ['barrage','depanneuse'], text: 'J’ai dessiné ces prototypes. Ils sont précis, mais leurs Ruptures coûtent cher en points tactiques.' },
   { name: 'Les hauts-fourneaux', aid: [[['chalumeau'], ['yelda']], [['cabestan'], ['ruben']], []], who: 'ivo', map: 0, goal: 'gauge', gauge: [1500, 1000], skill: .5, foe: [['braisier','maud','plaque'],['pilon','hermance','lunette'],['etambot','ivo','graisse']], sup: ['blindage','barrage'], text: 'La fonderie d’Orvane se défend elle-même. Faites tomber le Braisier et le reste suivra.' },
-  { name: 'Ligne de rupture', aid: [[['longuevue'], ['sorel']]], who: 'brume', map: 3, goal: 'boss', boost: { hp: 4.3, power: 1.9 }, skill: 1, foe: [['vieillereine','brume','oeil']], sup: ['signal','depanneuse'], text: 'La Vieille-Reine tient le dernier câble. Je l’ai pilotée trente ans. Je sais qu’on peut l’arrêter.' },
+  { name: 'Ligne de rupture', aid: [[['longuevue'], ['sorel']]], who: 'brume', map: 3, goal: 'boss', boost: { hp: 4.3, power: 1.9 }, skill: 1, foe: [['vieillereine','brume','oeil']], sup: ['signal','depanneuse'], text: 'La Vieille-Reine tient le dernier câble. Je l’ai pilotée trente ans. Je sais qu’on peut l’arrêter.', fin: ['La ligne est libre', 'Orvane coupe ses moteurs. Pour la première fois depuis trente ans, les lunes sont reliées sans rien devoir à personne.'] },
+  // Chapitre 2
+  { name: 'Retombées', who: 'odile', map: 2, goal: 'gauge', gauge: [1500, 1500], skill: .55, defi: ['percee', 2], foe: [['pelle','anselme','plaque'],['etambot','yelda',null],['chalumeau','maud','graisse']], sup: ['depanneuse'], text: 'Orvane est partie sans éteindre ses machines. Guettez celles qui s’ouvrent : c’est là qu’il faut percer.' },
+  { name: 'Le péage', aid: [[[], ['odile']], [[], ['tiburce']], []], who: 'yelda', map: 1, goal: 'hold', time: 80, gauge: [1500, 9999], skill: .6, defi: ['parade', 1], foe: [['cabestan','ruben','double'],['crecelle','ismene',null],['palan','sorel','lunette']], sup: ['filet'], text: 'Des péagistes réclament le passage à coups de Rupture. Gardez un point pour vos Soutiens, et tenez.' },
+  { name: 'Forêt de mâts', lieu: 'Mâts de l’anneau', obs: [[600,320,40],[420,180,30],[420,460,30],[780,180,30],[780,460,30],[600,110,26],[600,530,26]], aid: [[['palan'], ['tiburce']], [], []], who: 'sorel', map: 3, goal: 'gauge', gauge: [1500, 1500], skill: .65, foe: [['longuevue','celeste','lunette'],['longuevue','sorel','gyro'],['pelle','anselme',null]], sup: ['vapeur'], text: 'Sept mâts, deux tireurs. Avancez de l’un à l’autre, et méfiez-vous du mortier : lui passe par-dessus.' },
+  { name: 'Question d’honneur', who: 'nadja', map: 0, goal: 'duel', gauge: [900, 800], skill: .5, defi: ['op', 1], foe: [['bricole_as','nadja','graisse']], sup: [], text: 'Une course, une seule machine chacun. Envoyez votre première unité. Je ne freinerai pas.' },
+  { name: 'Le concasseur', aid: [[['pelle'], ['anselme']]], who: 'hermance', map: 2, goal: 'boss', boost: { hp: 6.6, power: 2.3 }, skill: .8, foe: [['pilon','hermance','double']], sup: ['blindage'], text: 'Mon Marteau-Pilon a perdu la tête. Il s’ouvre deux fois plus souvent qu’un autre : profitez-en.' },
+  { name: 'Ruelle des carcasses', lieu: 'Ruelle des Épaves', obs: [[400,190,46],[400,450,46],[600,190,46],[600,450,46],[800,190,46],[800,450,46]], aid: [[['musaraigne'], ['maud']], [['chalumeau'], ['yelda']], []], who: 'maud', map: 0, goal: 'gauge', gauge: [1500, 1450], skill: .65, defi: ['renfort', 4], foe: [['musaraigne','ivo','graisse'],['chalumeau_as','maud','plaque'],['etambot','ruben',null]], sup: ['filet'], text: 'Un couloir entre deux murs d’épaves, et des torches au bout. Appelez du monde, vite.' },
+  { name: 'Panne générale', tp: [0, 4], aid: [[[], ['ismene']], [[], ['hermance']], []], who: 'ismene', map: 1, goal: 'gauge', gauge: [1500, 1200], skill: .5, foe: [['noctuelle','celeste','condensateur'],['crecelle','nadja',null],['cabestan','tiburce',null]], sup: ['batterie'], text: 'J’ai démonté la mauvaise armoire. Vous partez sans aucun point tactique, et eux en ont déjà quatre. Pardon.' },
+  { name: 'Les anciens équipiers', aid: [[['palan'], ['sorel']], [['cabestan'], ['ruben']], []], who: 'ruben', map: 2, goal: 'gauge', gauge: [1500, 1100], skill: .5, defi: ['op', 2], foe: [['cabestan_as','ruben','double'],['palan_as','sorel','lunette'],['longuevue_as','celeste',null]], sup: ['barrage'], text: 'Trois machines d’as, repeintes par quelqu’un qui nous connaît. La mienne me parle encore à la radio.' },
+  { name: 'Veille de nuit', aid: [[['noctuelle'], ['nadja']], [], []], who: 'celeste', map: 3, goal: 'hold', time: 90, gauge: [1500, 9999], skill: .2, defi: ['parade', 2], foe: [['braisier','ivo',null],['noctuelle','celeste',null],['crecelle','ismene',null]], sup: ['signal'], text: 'Il rassemble les Reliques autour de l’anneau. Quatre-vingt-dix secondes, le temps que je trouve d’où vient le signal.' },
+  { name: 'Premier rayon', aid: [[['musaraigne_as'], ['ivo']]], who: 'zephyrin', map: 1, goal: 'boss', boost: { hp: 4.2, power: 1.8 }, skill: 1, foe: [['noctuelle_as','zephyrin','oeil']], sup: ['vapeur','depanneuse'], text: 'Vous avez libéré les câbles, je veux les couper. Une ligne reste une laisse. Montrez-moi que j’ai tort.', fin: ['La ligne tient', 'Zéphyrin pose son arme et sourit, sans qu’aucune alarme ait sonné. Les lunes garderont leurs câbles, cette fois parce qu’elles l’ont choisi.'] },
 ];
-const GOALS = { gauge: 'Videz la jauge adverse', hold: 'Tenez jusqu’à la fin du temps', boss: 'Détruisez la machine renforcée' };
+const CHAPTERS = ['La Ligne 9', 'Après Orvane'], PER = 10;
+const DEFIS = { percee: [s => s.tally.percee, n => `${n} Percées réussies`], parade: [s => s.count.parade, n => (n > 1 ? `${n} Ruptures défendues avec un Soutien` : 'Une Rupture défendue avec un Soutien')], op: [s => s.tally.op, n => (n > 1 ? `${n} machines détruites par une Rupture` : 'Une machine détruite par une Rupture')], renfort: [s => s.count.renfort, n => `${n} Renforts appelés`] };
+const GOALS = { gauge: 'Videz la jauge adverse', hold: 'Tenez jusqu’à la fin du temps', boss: 'Détruisez la machine renforcée', duel: 'Un contre un : videz la jauge adverse' };
 const Campaign = {
   setup(i) {
     const m = MISSIONS[i], cost = m.foe.reduce((n, s) => n + s.reduce((a, id) => a + (id ? BY_ID_C(id).cost : 0), 0), 0), lv = {};
-    m.foe.flat().concat(m.sup).forEach(id => { if (id) lv[id] = 1 + Math.floor(i / 3); });
-    return { foe: m.foe, foeLevels: lv, map: m.map, goal: m.goal, time: m.time || 180, gauge: m.goal === 'boss' ? [1500, cost] : m.gauge, boost: m.boost, foeSup: m.sup, foeAid: m.aid || [], foeSkill: m.skill };
+    m.foe.flat().concat(m.sup).forEach(id => { if (id) lv[id] = Math.min(5, 1 + Math.floor(i / 3)); });
+    return { foe: m.foe, foeLevels: lv, map: m.map, obs: m.obs, tp: m.tp, goal: m.goal, time: m.time || 180, gauge: m.goal === 'boss' ? [1500, cost] : m.gauge, boost: m.boost, foeSup: m.sup, foeAid: m.aid || [], foeSkill: m.skill };
   },
-  // Trois étoiles : réussir, garder la moitié de sa jauge, ne perdre aucune machine ou finir vite.
+  // En duel, seule la première unité part
+  team: (i, l) => (MISSIONS[i].goal === 'duel' ? l.slice(0, 1) : l),
+  // Trois étoiles : réussir, garder la moitié de sa jauge, puis le défi, les pertes ou le temps.
   stars(i, s) {
     if (s.over !== 0) return [false, false, false];
-    return [true, s.gauge[0] >= s.max[0] / 2, MISSIONS[i].goal === 'hold' ? s.losses[0] <= 1 : s.t <= 100];
+    return [true, s.gauge[0] >= s.max[0] / 2, MISSIONS[i].defi ? DEFIS[MISSIONS[i].defi[0]][0](s) >= MISSIONS[i].defi[1] : MISSIONS[i].goal === 'hold' ? s.losses[0] <= 1 : s.t <= 100];
   },
-  starText: i => ['Mission réussie', 'Au moins la moitié de votre jauge', MISSIONS[i].goal === 'hold' ? 'Une machine perdue au plus' : 'En 100 secondes ou moins'],
+  starText: i => ['Mission réussie', 'Au moins la moitié de votre jauge', MISSIONS[i].defi ? DEFIS[MISSIONS[i].defi[0]][1](MISSIONS[i].defi[1]) : MISSIONS[i].goal === 'hold' ? 'Une machine perdue au plus' : 'En 100 secondes ou moins'],
 };
 const BY_ID_C = id => (typeof module !== 'undefined' ? require('./data.js').BY_ID : BY_ID)[id];
-if (typeof module !== 'undefined') module.exports = { MISSIONS, GOALS, Campaign };
+if (typeof module !== 'undefined') module.exports = { MISSIONS, CHAPTERS, PER, GOALS, Campaign };

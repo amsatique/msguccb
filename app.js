@@ -18,10 +18,12 @@
     open(`<div class="detail"><div>${c.type === 'machine' && lv && window.View3D ? `<canvas class="turn" aria-label="${c.name} en 3D, à tourner au doigt"></canvas>` : ''}${face(c, lv, 'div')}</div><div><h2>${c.name}</h2><p>${c.text}</p><dl>${c.cost ? row('Coût', c.cost) : ''}${st}</dl><p class="dim">${lv ? `Niveau ${lv} sur ${MAX_LEVEL}. Chaque doublon ajoute 3 %.` : 'Carte pas encore obtenue.'}${save.foil[c.id] ? ' Version brillante.' : ''}</p><button class="main" data-close>Fermer</button></div></div>`);
     const cv = dlg.querySelector('.turn'); if (cv) { const end = View3D.preview(cv, c); if (end) dlg.onclose = end; else cv.remove(); }
   }
+  let chap = null; // chapitre affiché ; par défaut, celui de la prochaine mission
   const SCREENS = {
     camp() {
-      const open9 = i => i === 0 || (save.stars[i - 1] & 1);
-      scr.innerHTML = `<div class="head"><h1>Campagne</h1><span class="dim">${save.stars.reduce((n, s) => n + count(s), 0)} étoiles sur 30</span></div><ol class="missions">${MISSIONS.map((m, i) => `<li><button data-m="${i}" ${open9(i) ? '' : 'disabled'}><b>${i + 1}</b><span><strong>${m.name}</strong><small>${open9(i) ? GOALS[m.goal] : 'Réussissez la mission précédente'}</small></span>${stars(save.stars[i] || 0)}</button></li>`).join('')}</ol>`;
+      const open9 = i => i === 0 || (save.stars[i - 1] & 1), todo = MISSIONS.findIndex((_, i) => !(save.stars[i] & 1)), c = chap ?? Math.floor(Math.max(0, todo) / PER), from = c * PER;
+      scr.innerHTML = `<div class="head"><h1>Campagne</h1><span class="dim">${save.stars.slice(from, from + PER).reduce((n, s) => n + count(s), 0)} étoiles sur ${PER * 3}</span></div><div class="tabs">${CHAPTERS.map((n, k) => `<button data-chap="${k}" aria-pressed="${k === c}">${k + 1}. ${n}</button>`).join('')}</div><ol class="missions">${MISSIONS.slice(from, from + PER).map((m, j) => [m, from + j]).map(([m, i]) => `<li><button data-m="${i}" ${open9(i) ? '' : 'disabled'}><b>${i + 1}</b><span><strong>${m.name}</strong><small>${open9(i) ? GOALS[m.goal] : 'Réussissez la mission précédente'}</small></span>${stars(save.stars[i] || 0)}</button></li>`).join('')}</ol>`;
+      scr.querySelectorAll('[data-chap]').forEach(b => (b.onclick = () => { chap = +b.dataset.chap; go('camp'); }));
       $('.missions').onclick = e => { const b = e.target.closest('[data-m]'); if (b && !b.disabled) brief(+b.dataset.m); };
     },
     home() {
@@ -122,20 +124,20 @@
   }
   function brief(i) {
     const m = MISSIONS[i], p = BY_ID[m.who], got = save.stars[i] || 0, err = problem();
-    open(`<div class="brief"><figure>${Art.card(p)}<figcaption>${p.name}</figcaption></figure><div><h2>${i + 1}. ${m.name}</h2><p class="say">${m.text}</p><p><b>${GOALS[m.goal]}</b> · ${MAPS[m.map].name}, ${TERRAINS[MAPS[m.map].terrain].toLowerCase()}</p><ul>${Campaign.starText(i).map((t, j) => `<li class="${got & (1 << j) ? 'got' : ''}">${t}</li>`).join('')}</ul>${err ? `<p class="err">${err}</p>` : ''}<div class="row"><button class="main big" id="fight" ${err ? 'disabled' : ''}>Lancer la mission</button><button id="hang">Hangar</button><button data-close>Fermer</button></div></div></div>`);
+    open(`<div class="brief"><figure>${Art.card(p)}<figcaption>${p.name}</figcaption></figure><div><h2>${i + 1}. ${m.name}</h2><p class="say">${m.text}</p><p><b>${GOALS[m.goal]}</b> · ${m.lieu || MAPS[m.map].name}, ${TERRAINS[MAPS[m.map].terrain].toLowerCase()}</p><ul>${Campaign.starText(i).map((t, j) => `<li class="${got & (1 << j) ? 'got' : ''}">${t}</li>`).join('')}</ul>${err ? `<p class="err">${err}</p>` : ''}<div class="row"><button class="main big" id="fight" ${err ? 'disabled' : ''}>Lancer la mission</button><button id="hang">Hangar</button><button data-close>Fermer</button></div></div></div>`);
     $('#fight').onclick = () => { dlg.close(); if (save.help) mission(i); else intro(() => mission(i)); }; $('#hang').onclick = () => { dlg.close(); go('deck'); };
   }
   function mission(i) {
     const c = Campaign.setup(i);
-    Battle.start({ decks: [save.deck.map(s => [...s]), c.foe], levels: [{ ...save.owned }, c.foeLevels], map: c.map, seed: Math.floor(rand() * 2 ** 32), view: save.view, fps: save.fps, pilot: lvl(), skill: [Engine.autoSkill(lvl()), c.foeSkill], time: c.time, gauge: c.gauge, goal: c.goal, boost: c.boost, supports: [[...save.support], c.foeSup], aids: [save.aid.map(s => [...s]), c.foeAid], title: GOALS[c.goal] }, s => endMission(i, s));
+    Battle.start({ decks: [Campaign.team(i, save.deck.map(s => [...s])), c.foe], levels: [{ ...save.owned }, c.foeLevels], map: c.map, obs: c.obs, tp: c.tp, seed: Math.floor(rand() * 2 ** 32), view: save.view, fps: save.fps, pilot: lvl(), skill: [Engine.autoSkill(lvl()), c.foeSkill], time: c.time, gauge: c.gauge, goal: c.goal, boost: c.boost, supports: [[...save.support], c.foeSup], aids: [Campaign.team(i, save.aid.map(s => [...s])), c.foeAid], title: GOALS[c.goal] }, s => endMission(i, s));
   }
   function endMission(i, s) {
     const r = Campaign.stars(i, s), old = save.stars[i] || 0, now = r.reduce((n, b, j) => n | (b ? 1 << j : 0), old), win = r[0], fresh = count(now) - count(old), scrap = (win ? 120 : 80) + fresh * 150;
     while (save.stars.length < i) save.stars.push(0); save.stars[i] = now; save.scrap += scrap; const extra = payout(s, win), note = tally(s);
-    let gift = null; if (now === 7 && old !== 7) { const pool = CARDS.filter(c => c.r === (i === 9 ? 3 : i >= 4 ? 2 : 1)); gift = Gacha.add(save, pool[Math.floor(rand() * pool.length)].id); }
-    store(); go('camp'); const next = win && i < 9;
-    open(`<div class="${gift ? 'detail' : ''}">${gift ? face(BY_ID[gift.id], gift.level, 'div') : ''}<div><h2>${win ? (i === 9 ? 'La ligne est libre' : 'Mission réussie') : 'Mission échouée'}</h2>${win && i === 9 ? '<p class="say">Orvane coupe ses moteurs. Pour la première fois depuis trente ans, les lunes sont reliées sans rien devoir à personne.</p>' : ''}<ul class="done">${Campaign.starText(i).map((t, j) => `<li class="${r[j] ? 'got' : ''}">${t}</li>`).join('')}</ul>${note.html}<dl><dt>Ferraille</dt><dd>+${scrap + note.scrap}</dd>${gift ? `<dt>Trois étoiles</dt><dd>${BY_ID[gift.id].name}</dd>` : ''}${extra}${save.fps && s.perf ? `<dt>Fluidité</dt><dd>${s.perf}</dd>` : ''}</dl><div class="row">${next ? '<button class="main big" id="next">Mission suivante</button>' : ''}<button class="${next ? '' : 'main big'}" id="again">Rejouer</button><button data-close>Retour</button></div></div></div>`);
-    $('#again').onclick = () => { dlg.close(); mission(i); }; if (next) $('#next').onclick = () => { dlg.close(); brief(i + 1); };
+    let gift = null; if (now === 7 && old !== 7) { const pool = CARDS.filter(c => c.r === (MISSIONS[i].fin ? 3 : i >= 4 ? 2 : 1)); gift = Gacha.add(save, pool[Math.floor(rand() * pool.length)].id); }
+    store(); chap = Math.floor(i / PER); go('camp'); const next = win && i < MISSIONS.length - 1, fin = win && MISSIONS[i].fin;
+    open(`<div class="${gift ? 'detail' : ''}">${gift ? face(BY_ID[gift.id], gift.level, 'div') : ''}<div><h2>${win ? (fin ? fin[0] : 'Mission réussie') : 'Mission échouée'}</h2>${fin ? `<p class="say">${fin[1]}</p>` : ''}<ul class="done">${Campaign.starText(i).map((t, j) => `<li class="${r[j] ? 'got' : ''}">${t}</li>`).join('')}</ul>${note.html}<dl><dt>Ferraille</dt><dd>+${scrap + note.scrap}</dd>${gift ? `<dt>Trois étoiles</dt><dd>${BY_ID[gift.id].name}</dd>` : ''}${extra}${save.fps && s.perf ? `<dt>Fluidité</dt><dd>${s.perf}</dd>` : ''}</dl><div class="row">${next ? `<button class="main big" id="next">${fin ? `Chapitre ${Math.floor(i / PER) + 2}` : 'Mission suivante'}</button>` : ''}<button class="${next ? '' : 'main big'}" id="again">Rejouer</button><button data-close>Retour</button></div></div></div>`);
+    $('#again').onclick = () => { dlg.close(); mission(i); }; if (next) $('#next').onclick = () => { dlg.close(); chap = Math.floor((i + 1) / PER); go('camp'); brief(i + 1); };
   }
   const num = n => n.toLocaleString('fr-FR');
   // Échelon : grade, barre d'expérience, promotion ou rétrogradation à portée

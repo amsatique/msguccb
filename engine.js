@@ -48,10 +48,10 @@
   function place(u) {
     u.x = u.tx = u.team ? W - 90 : 90; u.y = u.ty = u.solo ? H / 2 : 150 + u.i * 170; u.a = u.ta = u.team ? Math.PI : 0;
   }
-  function create({ decks, levels = [{}, {}], map = 0, seed = 1, skill = [1, 1], time = TIME, gauge = [GAUGE, GAUGE], goal = 'gauge', boost = null, supports = [[], []], aids = [[], []], theme = null, pilot = 1, drill = false, human = false }) {
+  function create({ decks, levels = [{}, {}], map = 0, seed = 1, skill = [1, 1], time = TIME, gauge = [GAUGE, GAUGE], goal = 'gauge', boost = null, supports = [[], []], aids = [[], []], theme = null, pilot = 1, drill = false, human = false, obs = null, tp = null }) {
     const mp = D.MAPS[map];
-    const s = { t: 0, time, map: mp, obs: (drill ? [] : mp.obs).map(([x, y, r]) => ({ x, y, r })), rand: rng(seed), skill, goal, pilot, drill, human, duel: null, tactic: 1, max: [...gauge], gauge: [...gauge], losses: [0, 0], autoSup: [false, true], status: [{}, {}], sup: supports.map((l, t) => l.filter(Boolean).map(id => ({ c: D.BY_ID[id], lv: 1 + 0.03 * ((levels[t][id] || 1) - 1), used: false }))), xp: [0, 0], lvl: [1, 1], units: [], aids: [], tally: { first: -1, op: 0, one: 0, percee: 0 }, count: { percee: 0, rupture: 0, renfort: 0, parade: 0 }, fx: [], over: null };
-    decks.forEach((d, team) => d.forEach((slot, i) => { const u = makeUnit(slot, team, i, levels[team], mp.terrain); u.solo = d.length === 1; if (team === 1 && boost) { u.hp = u.maxhp = Math.round(u.maxhp * boost.hp); u.power *= boost.power; u.boss = true; } place(u); s.units.push(u);
+    const s = { t: 0, time, map: mp, obs: (drill ? [] : obs || mp.obs).map(([x, y, r]) => ({ x, y, r })), rand: rng(seed), skill, goal, pilot, drill, human, duel: null, tactic: 1, max: [...gauge], gauge: [...gauge], losses: [0, 0], autoSup: [false, true], status: [{}, {}], sup: supports.map((l, t) => l.filter(Boolean).map(id => ({ c: D.BY_ID[id], lv: 1 + 0.03 * ((levels[t][id] || 1) - 1), used: false }))), xp: [0, 0], lvl: [1, 1], units: [], aids: [], tally: { first: -1, op: 0, one: 0, percee: 0 }, count: { percee: 0, rupture: 0, renfort: 0, parade: 0 }, fx: [], over: null };
+    decks.forEach((d, team) => d.forEach((slot, i) => { const u = makeUnit(slot, team, i, levels[team], mp.terrain); u.solo = d.length === 1; if (tp) u.tp = tp[team]; if (team === 1 && boost) { u.hp = u.maxhp = Math.round(u.maxhp * boost.hp); u.power *= boost.power; u.boss = true; } place(u); s.units.push(u);
       // Jusqu'à trois Renforts et trois Soutiens, appelés dans l'ordre du hangar
       const [ts, ps] = (aids[team][i] || []).map(v => [].concat(v ?? []).filter(Boolean));
       (ts || []).forEach((t, k) => { const a = makeUnit([t, slot[1], null], team, i, levels[team], mp.terrain); Object.assign(a, { aid: true, i: 10 + i + 3 * k, owner: u, dead: 1, left: 0, power: a.power * AID_POWER }); place(a); u.tros.push(a); s.aids.push(a); });
@@ -325,7 +325,7 @@
   // Escorte adverse légale : aucune avant le grade 3, puis une, deux et trois machines escortées
   // Au grade 6 chaque escorte double, au grade 9 elle est complète
   function enemyAids(rank, rand, deck) {
-    const used = new Set(deck.flat()), maxR = rank < 4 ? 1 : rank < 7 ? 2 : 3, n = rank < 3 ? 0 : Math.min(3, Math.floor(rank / 3)), k = rank < 6 ? 1 : rank < 9 ? 2 : 3;
+    const used = new Set(deck.flat()), maxR = rank < 4 ? 1 : rank < 7 ? 2 : 3, n = rank < 3 ? 0 : Math.min(deck.length, Math.floor(rank / 3)), k = rank < 6 ? 1 : rank < 9 ? 2 : 3;
     let left = rank < 6 ? 800 * (0.7 + rank * 0.03) : D.AID_LIMIT * (0.4 + rank * 0.06), todo = n * k; const out = deck.map(() => [[], []]);
     const one = (l, cap) => { const q = l.filter(c => c.r <= maxR && c.cost <= cap && !used.has(c.id)), c = q[Math.floor(rand() * q.length)]; if (!c) return; used.add(c.id); left -= c.cost; return c.id; };
     for (let j = 0; j < k; j++) for (let i = 0; i < n; i++) { const share = left / todo--, p = one(D.PILOTS, Math.min(100, share)), m = one(D.MACHINES, Math.min(left, Math.max(share, 240) - 30)); if (m) out[i][0].push(m); if (p) out[i][1].push(p); }

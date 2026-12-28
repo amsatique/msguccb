@@ -118,7 +118,12 @@ const GR = require('../grade.js');
   const o = G.fresh(); o.rank = 7; delete o.exp; delete o.top; const m = G.sanitize(JSON.parse(JSON.stringify(o))); assert.deepEqual([m.rank, m.top, m.exp], [7, 7, 40]);
   const s = play({ decks: [G.fresh().deck, E.enemyDeck(2, E.rng(3))], seed: 4 }), q = GR.score(s); assert(q.total > 0 && q.total === q.lines.reduce((t, x) => t + x[1], 0) && q.lines.every(x => Number.isInteger(x[1])) && s.tally.first >= 0);
 }
-const { MISSIONS, Campaign } = require('../campaign.js'); assert.equal(MISSIONS.length, 10);
+const { MISSIONS, CHAPTERS, PER, Campaign } = require('../campaign.js'); assert.equal(MISSIONS.length, CHAPTERS.length * PER); assert.equal(G.sanitize({ v: 1, stars: Array(25).fill(7) }).stars.length, MISSIONS.length);
+for (const m of MISSIONS) { assert((m.aid || []).length <= m.foe.length && !E.aidError([], m.aid || [])); (m.aid || []).flat(2).forEach(id => assert(D.BY_ID[id], id)); }
+// Troisième étoile au défi, duel à une unité, points et obstacles de la mission
+{ const i = MISSIONS.findIndex(m => m.defi && m.defi[0] === 'percee'), s = { over: 0, gauge: [9, 0], max: [10, 1], tally: { percee: 1 } }; assert.deepEqual(Campaign.stars(i, s), [true, true, false]); s.tally.percee = 2; assert(Campaign.stars(i, s)[2]);
+  const d = MISSIONS.findIndex(m => m.goal === 'duel'); assert.equal(Campaign.team(d, [1, 2, 3]).length, 1); const p = Campaign.setup(MISSIONS.findIndex(m => m.tp)), t = E.create({ decks: [G.fresh().deck, p.foe], tp: p.tp, obs: [[1, 2, 3]] }); assert.deepEqual([t.units[0].tp, t.units[3].tp, t.obs.length], [...p.tp, 1]);
+  for (const m of MISSIONS) for (const [x, y, r] of m.obs || []) assert([150, 320, 490].every(q => Math.hypot(x - 90, y - q) > r + 40 && Math.hypot(x - 1110, y - q) > r + 40), 'départ dégagé ' + m.name); }
 for (const m of MISSIONS) { assert(m.foe.every(s => s[0] && s[1])); [...m.foe.flat(), ...m.sup, m.who].forEach(id => assert(!id || D.BY_ID[id], id)); }
 { const c = Campaign.setup(2), s = E.create({ decks: [G.fresh().deck, c.foe], goal: 'hold', time: .1, gauge: c.gauge }); while (s.over === null) E.step(s); assert.equal(s.over, 0, 'tenir'); }
 assert(sw.includes(`'rupture-${D.VERSION.n}'`), 'VERSION (data.js) et CACHE (sw.js) doivent avoir le même numéro');

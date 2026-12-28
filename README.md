@@ -34,7 +34,7 @@ Deux appuis par deck, sans coût : les dégâts infligés font monter la cadence
 
 ## Campagne
 
-Dix missions (`campaign.js`) : vider la jauge, tenir le temps, ou détruire une machine renforcée. Trois étoiles chacune.
+Deux chapitres de dix missions (`campaign.js`) : vider la jauge, tenir le temps, détruire une machine renforcée, ou un contre un. Trois étoiles chacune ; au chapitre 2, la troisième demande souvent un défi (Percées, défenses, Ruptures, Renforts).
 
 ## Lancer et tester
 
