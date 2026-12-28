@@ -1,7 +1,7 @@
 'use strict';
 // Données du jeu : tout l'univers (noms, machines, équipages) est original.
 // Affichée sur l'accueil ; même numéro que CACHE dans sw.js (un test le vérifie).
-const VERSION = { n: 36, date: '28/12/2026' };
+const VERSION = { n: 37, date: '28/12/2026' };
 // Machines qui ont un modèle 3D dans modeles/ ; à défaut, view3d.js les construit par code
 const MODELES = ['bricole', 'palan', 'chalumeau', 'pelle', 'cabestan', 'musaraigne', 'crecelle', 'longuevue', 'etambot', 'noctuelle', 'pilon', 'grandecrecelle', 'vieillereine', 'braisier', 'vigie', 'soute', 'gabier', 'semeuse', 'fanal', 'etrave', 'bourdon', 'mole', 'standard'];
 const RARITIES = [
@@ -94,6 +94,14 @@ MACHINES.push(
 );
 // Manœuvres : la Rupture de base, un réglage qui renforce la machine elle-même, une Rupture majeure.
 // need : cadence d'équipe exigée ; x : dégâts ; acc : précision
+// Rupture propre à chaque machine d'as : [mise en scène, couleur, nombre]. Voir View3D.signe
+const SIGNE = {
+  bricole_as: ['fonce', '#ffb02e', 1], etambot_as: ['colis', '#ff7a3a', 3], etrave_as: ['fonce', '#ff5a6e', 3], musaraigne_as: ['derriere', '#b58cff', 5],
+  gabier_as: ['cables', '#c98cff', 3], pilon_as: ['cables', '#ffd23f', 12], palan_as: ['angles', '#7fd4ff', 4], longuevue_as: ['rayon', '#8dffb0', 2],
+  soute_as: ['caisses', '#ff9ec4', 6], vieillereine_as: ['bordee', '#ff4d4d', 10], crecelle_as: ['bordee', '#c2d8ff', 6], pelle_as: ['cloches', '#fff0b8', 3], bourdon_as: ['cloches', '#ffb45a', 7],
+  grandecrecelle_as: ['tambour', '#ffe14d', 30], cabestan_as: ['echo', '#7dffd8', 4], vigie_as: ['echo', '#8fc7ff', 8],
+  chalumeau_as: ['lames', '#6a8cff', 3], noctuelle_as: ['lames', '#ffb3a0', 7], braisier_as: ['colonne', '#ff6a1f', 1], fanal_as: ['eclipse', '#e9f2ff', 1],
+};
 const BOOSTS = {
   power: { label: 'Fièvre', val: .28, desc: 'dégâts +28 %' }, speed: { label: 'Turbo', val: .40, desc: 'vitesse +40 %, esquive +8 %' },
   armor: { label: 'Égide', val: .28, desc: 'dégâts subis −28 %' }, lock: { label: 'Acuité', val: .60, desc: 'visée +60 %, précision +6 %' },
@@ -223,4 +231,4 @@ const MAPS = [
   { name: 'Anneau brisé', theme: 'anneau', terrain: 'vide', obs: [[600,320,84],[330,320,30],[870,320,30]] },
 ];
 const COST_LIMIT = 1000, AID_LIMIT = 1800, AID_SLOTS = 3, PULL_COST = 100, PULL10_COST = 900, MAX_LEVEL = 5;
-if (typeof module !== 'undefined') module.exports = { CRIS, VERSION, MODELES, ESC_NEED, BOOSTS, TALENTS, AID_LIMIT, AID_SLOTS, RARITIES, WEAPONS, TERRAINS, MACHINES, PILOTS, EQUIPS, SUPPORTS, SKILLS, MODS, CARDS, BY_ID, MAPS, COST_LIMIT, PULL_COST, PULL10_COST, MAX_LEVEL };
+if (typeof module !== 'undefined') module.exports = { SIGNE, CRIS, VERSION, MODELES, ESC_NEED, BOOSTS, TALENTS, AID_LIMIT, AID_SLOTS, RARITIES, WEAPONS, TERRAINS, MACHINES, PILOTS, EQUIPS, SUPPORTS, SKILLS, MODS, CARDS, BY_ID, MAPS, COST_LIMIT, PULL_COST, PULL10_COST, MAX_LEVEL };

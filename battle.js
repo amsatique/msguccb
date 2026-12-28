@@ -134,19 +134,21 @@ const Battle = (() => {
     else { u.tx = Math.max(26, Math.min(Engine.W - 26, p.x)); u.ty = Math.max(26, Math.min(Engine.H - 26, p.y)); for (const o of s.obs) { const d = Math.hypot(u.tx - o.x, u.ty - o.y) || 1, m = o.r + 26; if (d < m) { u.tx = o.x + (u.tx - o.x) / d * m; u.ty = o.y + (u.ty - o.y) / d * m; } } }
   }
   // Bandeau de Rupture : le pilote, sa réplique et ses Soutiens, le temps de la charge
+  // Machine d'as menée par son pilote : le portrait prend toute la hauteur
+  const duo = u => !!SIGNE[u.m.id] && u.m.duo === u.p.id;
   let coupeT = 0; const finCoupe = () => { coupeT = 0; $('coupe').hidden = true; };
   function coupe(f) {
-    const c = $('coupe'), p = f.u.p; coupeT = 1.6; c.className = f.u.team ? 'foe' : 'me'; const aide = (l, t) => (l.length ? `<span class="aide">${l.map(q => Art.card(q)).join('')}<small>${t} ${l.map(prenom).join(', ')}</small></span>` : '');
+    const c = $('coupe'), p = f.u.p; coupeT = 1.6; c.className = (f.u.team ? 'foe' : 'me') + (duo(f.u) ? ' grand' : ''); const aide = (l, t) => (l.length ? `<span class="aide">${l.map(q => Art.card(q)).join('')}<small>${t} ${l.map(prenom).join(', ')}</small></span>` : '');
     c.innerHTML = `<figure>${Art.card(p)}</figure><div><small>${p.name}</small><q>${CRIS[p.id][f.op.x > 1 ? 1 : 0]}</q><b>${f.op.name}</b></div>${aide(f.off, 'avec')}${aide(f.def, 'défense :')}`; c.hidden = false; Sound.cri();
   }
   const up = e => touches.delete(e.pointerId);
   function fx() {
     range(s); vus = 0;
     for (const f of s.fx) {
-      v3.event(f); if (f.k === 'wind' && !calm.matches) { v3.focus(f.u, f.e); cine = 1.7; touches.clear(); }
+      v3.event(f); if (f.k === 'wind' && !calm.matches) { v3.focus(f.u, f.e, duo(f.u) ? (f.u.team ? -1 : 1) : 0); cine = 1.7; touches.clear(); }
       if (f.k === 'shot') { Sound.shot(f.w); if (f.hit) parts.push({ x: f.ex, y: f.ey - 30, text: f.crit ? f.dmg + ' !' : f.dmg, big: f.crit || f.aff > 1, t: .7, d: .7 }); else if (f.dodge) parts.push({ x: f.ex, y: f.ey - 30, text: 'Esquive', t: .6, d: .6 }); }
       else if (f.k === 'wind') { Sound.wind(); perf.rup = f.op.name; perf.until = performance.now() + 4000; coupe(f); }
-      else if (f.k === 'rupture') { Sound.rupture(f.u.w.id); shake = 11; gel = .1; parts.push({ x: f.e.x, y: f.e.y - 44, text: f.dmg || 'Manqué', big: 2, t: 1.2, d: 1.2 }); }
+      else if (f.k === 'rupture') { Sound.rupture(f.u.w.id); shake = 11; gel = .1; if (SIGNE[f.u.m.id] && !calm.matches) { gel = 1.15; cine = 1.4; v3.impact(f.e, f.u); if (v3.cine) Object.assign(v3.cine, { t: .4, d: 1.8 }); } parts.push({ x: f.e.x, y: f.e.y - 44, text: f.dmg || 'Manqué', big: 2, t: 1.2, d: 1.2 }); }
       else if (f.k === 'percee') { Sound.wind(); shake = 5; parts.push({ x: f.e.x, y: f.e.y - 40, text: f.dmg || 'Manqué', big: 1, t: 1, d: 1 }); }
       else if (f.k === 'aid') { Sound.card(f.u.m.r); note = { t: 1.4, text: `Renfort : ${f.u.m.name}` + (f.u.esc ? ` · ${f.u.esc.name}` : ''), team: f.u.team }; }
       else if (f.k === 'open') { if (f.u.team) Sound.tap(); parts.push({ x: f.u.x, y: f.u.y - 60, text: f.u.team ? 'Ouverte !' : 'Exposée !', big: 1, t: 1.3, d: 1.3 }); }

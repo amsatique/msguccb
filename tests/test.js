@@ -136,6 +136,8 @@ const GR = require('../grade.js');
   const s = play({ decks: [G.fresh().deck, E.enemyDeck(2, E.rng(3))], seed: 4 }), q = GR.score(s); assert(q.total > 0 && q.total === q.lines.reduce((t, x) => t + x[1], 0) && q.lines.every(x => Number.isInteger(x[1])) && s.tally.first >= 0);
 }
 const { MISSIONS, CHAPTERS, PER, Campaign } = require('../campaign.js'); assert.equal(MISSIONS.length, CHAPTERS.length * PER); assert.equal(G.sanitize({ v: 1, stars: Array(45).fill(7) }).stars.length, MISSIONS.length);
+// Chaque machine d'as a sa mise en scène de Rupture, et aucune n'est identique
+{ const as = D.MACHINES.filter(m => m.duo).map(m => m.id); assert.deepEqual(Object.keys(D.SIGNE).sort(), as.sort()); assert.equal(new Set(Object.values(D.SIGNE).map(q => q[0] + q[2])).size, as.length); assert.equal(new Set(Object.values(D.SIGNE).map(q => q[1])).size, as.length); }
 for (const m of MISSIONS) { assert((m.aid || []).length <= m.foe.length && !E.aidError([], m.aid || [])); (m.aid || []).flat(2).forEach(id => assert(D.BY_ID[id], id)); }
 // Troisième étoile au défi, duel à une unité, points et obstacles de la mission
 { const i = MISSIONS.findIndex(m => m.defi && m.defi[0] === 'percee'), s = { over: 0, gauge: [9, 0], max: [10, 1], tally: { percee: 1 } }; assert.deepEqual(Campaign.stars(i, s), [true, true, false]); s.tally.percee = 2; assert(Campaign.stars(i, s)[2]);
