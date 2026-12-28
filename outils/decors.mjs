@@ -8,7 +8,16 @@ await sharp({ create: { width: 1024, height: 1024, channels: 3, background: '#ff
   { input: b, raw: { width: 512, height: 512, channels: 3 }, left: 0, top: 0 }, { input: await crop('facade-verre', 58, 56, 966, 738).modulate({ brightness: 1.5 }).png().toBuffer(), left: 512, top: 0 },
   { input: await crop('facade-brique', 64, 100, 962, 852).modulate({ brightness: 1.6 }).png().toBuffer(), left: 0, top: 512 }, { input: await crop('toit', 38, 34, 992, 988).png().toBuffer(), left: 512, top: 512 },
   { input: { create: { width: 5, height: 5, channels: 3, background: '#fff' } }, left: 512, top: 1019 }]).webp({ quality: 86 }).toFile(O + '/ville.webp');
-// Asphalte sans couture : fondu avec sa copie décalée d'une demi-image
-const N = 512, a = await sharp(I + '/asphalte.png').resize(N, N).linear(1.45, 6).removeAlpha().raw().toBuffer(), o = Buffer.alloc(N * N * 3), h = N / 2;
-for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const e = Math.min(x, y, N - 1 - x, N - 1 - y) / 70, k = Math.min(1, e), q = (y * N + x) * 3, r = ((y + h) % N * N + (x + h) % N) * 3; for (let j = 0; j < 3; j++) o[q + j] = a[q + j] * k + a[r + j] * (1 - k); }
-await sharp(o, { raw: { width: N, height: N, channels: 3 } }).webp({ quality: 84 }).toFile(O + '/asphalte.webp');
+// Port, mine et station : quatre motifs par texture (haut gauche, haut droite, bas gauche, bas droite)
+const POINT = { input: { create: { width: 5, height: 5, channels: 3, background: '#fff' } }, left: 512, top: 1019 }, TOIT = ['toit', 38, 34, 992, 988];
+for (const [nom, cases] of Object.entries({
+  quai: [['conteneurs-1', 48, 46, 985, 979], ['entrepot-1', 0, 345, 1024, 970], ['navire-1', 0, 340, 1024, 1022], TOIT],
+  fosse: [['falaise-1', 0, 135, 1024, 1022], ['ferraille-1', 0, 140, 1024, 885], ['usine-1', 85, 380, 935, 915], TOIT],
+  anneau: [['paroi-1', 62, 58, 962, 962], ['reservoir-1', 70, 190, 955, 845], ['machinerie-1', 72, 135, 950, 890], ['sol-anneau-1', 0, 0, 1024, 1024]],
+})) await sharp({ create: { width: 1024, height: 1024, channels: 3, background: '#fff' } }).composite([...await Promise.all(cases.map(async (c, i) => ({ input: await crop(...c).modulate({ brightness: { 'machinerie-1': 2.2, 'navire-1': 1.4 }[c[0]] || 1.1, saturation: c[0] === 'falaise-1' ? .65 : 1 }).png().toBuffer(), left: i % 2 * 512, top: (i >> 1) * 512 }))), POINT]).webp({ quality: 84 }).toFile(`${O}/${nom}.webp`);
+// Sols sans couture : fondu avec leur copie décalée d'une demi-image
+for (const [src, nom, gain] of [['asphalte', 'asphalte', 1.45], ['sol-quai-1', 'sol-quai', 1], ['sol-fosse-1', 'sol-fosse', 1], ['sol-anneau-1', 'sol-anneau', 1]]) {
+  const N = src === 'asphalte' ? 512 : 1024, a = await sharp(`${I}/${src}.png`).resize(N, N).linear(gain, gain > 1 ? 6 : 0).modulate({ saturation: nom === 'sol-fosse' ? .55 : 1 }).removeAlpha().raw().toBuffer(), o = Buffer.alloc(N * N * 3), h = N / 2, bord = src.startsWith('sol-anneau') ? 1 : N * .14;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const k = Math.min(1, Math.min(x, y, N - 1 - x, N - 1 - y) / bord), q = (y * N + x) * 3, r = ((y + h) % N * N + (x + h) % N) * 3; for (let j = 0; j < 3; j++) o[q + j] = a[q + j] * k + a[r + j] * (1 - k); }
+  await sharp(o, { raw: { width: N, height: N, channels: 3 } }).webp({ quality: 80 }).toFile(`${O}/${nom}.webp`);
+}

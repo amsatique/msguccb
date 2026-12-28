@@ -21,7 +21,7 @@ assert.deepEqual(G.sanitize({ ...G.fresh(), support: ['odile', '__proto__'], sta
 const bad = G.sanitize({ v: 1, scrap: 'x', owned: { bricole: 99 }, deck: [['__proto__', 'odile', 'plaque'], 0, null] });
 assert.equal(bad.owned.bricole, 5); assert.equal(bad.deck[0][0], null);
 for (let k = 1; k <= 10; k++) for (let i = 0; i < 30; i++) assert.equal(E.deckError(E.enemyDeck(k, E.rng(i * 31 + k))), null);
-const PR = require('../portraits.js'); D.PILOTS.forEach(c => assert(PR.draw(c.id).length > 800 && !/undefined|NaN/.test(PR.draw(c.id)), 'portrait ' + c.id));
+D.PILOTS.forEach(c => assert(fs.existsSync(`${__dirname}/../pilotes/${c.id}.webp`), 'portrait ' + c.id));
 // Le service worker met en cache chaque fichier de la page
 const dir = path.join(__dirname, '..'), sw = fs.readFileSync(dir + '/sw.js', 'utf8'), html = fs.readFileSync(dir + '/index.html', 'utf8');
 for (const [, f] of html.matchAll(/(?:src|href)="([^"#]+)"/g)) { assert(sw.includes(`'${f}'`), f + ' absent de sw.js'); assert(fs.existsSync(dir + '/' + f), f); }
@@ -143,6 +143,7 @@ for (const m of MISSIONS) { assert((m.aid || []).length <= m.foe.length && !E.ai
   for (const m of MISSIONS) for (const [x, y, r] of m.obs || []) assert([150, 320, 490].every(q => Math.hypot(x - 90, y - q) > r + 40 && Math.hypot(x - 1110, y - q) > r + 40), 'départ dégagé ' + m.name); }
 for (const m of MISSIONS) { assert(m.foe.every(s => s[0] && s[1])); [...m.foe.flat(), ...m.sup, m.who].forEach(id => assert(!id || D.BY_ID[id], id)); }
 { const c = Campaign.setup(2), s = E.create({ decks: [G.fresh().deck, c.foe], goal: 'hold', time: .1, gauge: c.gauge }); while (s.over === null) E.step(s); assert.equal(s.over, 0, 'tenir'); }
+for (const f of new Function(sw.match(/const FILES = .*;/)[0] + 'return FILES')()) assert(f === './' || fs.existsSync(dir + '/' + f), 'sw.js : ' + f + ' absent');
 assert(sw.includes(`'rupture-${D.VERSION.n}'`), 'VERSION (data.js) et CACHE (sw.js) doivent avoir le même numéro');
 for (const id of D.MODELES) { assert(D.BY_ID[id], id); assert(sw.includes(`'${id}'`), id + ' absent de sw.js'); for (const e of ['bin', 'webp', 'b.bin', 'b.webp'].map(e => e.replace(/^b\./, '-b.'))) assert(fs.existsSync(`${dir}/modeles/${id}${e[0] === '-' ? '' : '.'}${e}`), id + '.' + e); }
 console.log('Tests OK');

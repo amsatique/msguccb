@@ -1,11 +1,14 @@
 // Vue 3D : machines, terrain et effets construits par code (modèles originaux).
 import * as T from './vendor/three.module.js';
-import { ville, chaussee, chargeVille, VILLE } from './ville.js';
+import { lieu, terrain, chargeLieux, LIEUX } from './lieux.js';
 const INK = '#151b19', TEAM = ['#f0b429', '#c2478a'], CREAM = '#f2ead6', STEEL = '#59635f', DARK = '#2f3835';
 const ramp = new T.DataTexture(new Uint8Array([95, 175, 255]), 3, 1, T.RedFormat); ramp.needsUpdate = true;
 const toon = new T.MeshToonMaterial({ vertexColors: true, gradientMap: ramp }), line = new T.MeshBasicMaterial({ color: INK, side: T.BackSide }), glow = new T.MeshBasicMaterial({ vertexColors: true });
 const V = (x, y, z) => new T.Vector3(x, y, z), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
+// Machines réalistes dans modeles/r ; le style « dessin » garde les anciennes
+const REEL = (() => { try { return localStorage.getItem('rupture-style') !== 'dessin'; } catch { return true; } })();
+const peint = new T.MeshLambertMaterial({ vertexColors: true });
 const RUST = new T.Color('#5a3220');
 // --- Atelier : solides à pans coupés, fusionnés par membre, avec coque noire pour le contour ---
 class Kit {
@@ -58,7 +61,7 @@ T.ShaderChunk.skinnormal_vertex = '#ifdef USE_SKINNING\nobjectNormal = mat3(os) 
 T.ShaderChunk.skinning_vertex = '#ifdef USE_SKINNING\ntransformed = (os * vec4(transformed, 1.)).xyz;\n#endif';
 const PARENT = [-1, 0, 0, 2, 0, 4, 0, 6, 7, 0, 9, 10], MODEL = {};
 async function model(id) {
-  const [b, t] = await Promise.all([fetch(`modeles/${id}.bin`).then(r => { if (!r.ok) throw Error(id); return r.arrayBuffer(); }), new T.TextureLoader().loadAsync(`modeles/${id}.webp`)]);
+  const reel = REEL, src = (reel ? 'modeles/r/' : 'modeles/') + id, [b, t, rl] = await Promise.all([fetch(src + '.bin').then(r => { if (!r.ok) throw Error(id); return r.arrayBuffer(); }), new T.TextureLoader().loadAsync(src + '.webp'), reel && new T.TextureLoader().loadAsync(src + '-n.webp')]);
   const [n, na, k, sn, sk, canon] = new Uint32Array(b, 0, 6); let o = 24; const take = (A, c) => { const a = new A(b, o, c); o += c * A.BYTES_PER_ELEMENT; return a; };
   const J = take(Float32Array, 36), hand = take(Float32Array, 3), pos = take(Int16Array, n * 3), uv = take(Int16Array, n * 2), sp = take(Int16Array, sn * 3), idx = take(Uint16Array, k), si = take(Uint16Array, sk), nor = take(Int8Array, n * 3), os = take(Uint8Array, n * 2), w = take(Uint8Array, n), so = take(Uint8Array, sn * 2), sw = take(Uint8Array, sn);
   // Attributs alignés sur 4 octets : exigé par certains pilotes graphiques, plus rapide partout
@@ -67,12 +70,13 @@ async function model(id) {
   const g = geo(pos, idx, os, w), s = geo(sp, si, so, sw), col = new Uint8Array(n * 4).fill(255, 0, na * 4);
   g.setAttribute('normal', new T.InterleavedBufferAttribute(new T.InterleavedBuffer(pad(Int8Array, nor, 3), 4), 3, 0, true)); g.setAttribute('uv', new T.BufferAttribute(uv, 2, true)); g.setAttribute('color', new T.InterleavedBufferAttribute(new T.InterleavedBuffer(col, 4), 3, 0, true));
   t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
-  MODEL[id] = { g, s, t, J, hand, canon, mats: {} };
+  if (rl) { rl.flipY = false; rl.anisotropy = 4; }
+  MODEL[id] = { reel, rl, g, s, t, J, hand, canon, mats: {} };
 }
 // Les zones rose vif de la texture prennent la couleur de l'équipe ; la suie gagne avec les dégâts (usure de 0 à 1).
 // Une matière par machine en combat (qui), mais un seul programme graphique pour toutes.
 function skin(q, tint, qui = '', teinte = 0) {
-  return q.mats[tint + qui + '/' + teinte] ??= (() => { const m = new T.MeshToonMaterial({ map: q.t, vertexColors: true, gradientMap: ramp }), u = { value: new T.Color(tint) }, us = m.userData.usure = { value: 0 }; m.onBeforeCompile = s => { s.uniforms.equipe = u; s.uniforms.usure = us; s.uniforms.teinte = { value: teinte }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 equipe;\nuniform float usure;\nuniform float teinte;\nvarying vec3 vP;').replace('#include <map_fragment>', '#include <map_fragment>\nfloat rose = clamp((min(diffuseColor.r, diffuseColor.b) - diffuseColor.g) * 2.2 - .25, 0., 1.); if (teinte > 0.) { vec3 gris = vec3(.57735); diffuseColor.rgb = max(vec3(0.), diffuseColor.rgb * cos(teinte) + cross(gris, diffuseColor.rgb) * sin(teinte) + gris * dot(gris, diffuseColor.rgb) * (1. - cos(teinte))); diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .59, .11))), diffuseColor.rgb, .68); }\ndiffuseColor.rgb = mix(diffuseColor.rgb, equipe, rose);\nfloat tache = .5 + .25 * (sin(vP.x * 31. + 3. * sin(vP.y * 13.)) + sin(vP.z * 27. + vP.y * 21. + 2. * sin(vP.x * 17.))), bord = 1. - usure;\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(.03, .026, .024), smoothstep(bord, bord + .07, tache) * .88);'); }; m.customProgramCacheKey = () => 'equipe'; return m; })();
+  return q.mats[tint + qui + '/' + teinte] ??= (() => { const m = q.reel ? new T.MeshLambertMaterial({ map: q.t, normalMap: q.rl, vertexColors: true }) : new T.MeshToonMaterial({ map: q.t, vertexColors: true, gradientMap: ramp }), u = { value: new T.Color(tint) }, us = m.userData.usure = { value: 0 }; m.onBeforeCompile = s => { s.uniforms.equipe = u; s.uniforms.usure = us; s.uniforms.teinte = { value: teinte }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vP;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvP = position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 equipe;\nuniform float usure;\nuniform float teinte;\nvarying vec3 vP;').replace('#include <map_fragment>', '#include <map_fragment>\n' + (q.reel ? 'diffuseColor.rgb = min(vec3(1.), diffuseColor.rgb * 1.35 + .012);' : '') + 'float vif = max(diffuseColor.r, diffuseColor.b), rose = ' + (q.reel ? 'smoothstep(.45, .75, (min(diffuseColor.r, diffuseColor.b) - diffuseColor.g) / (vif + .001))' : 'clamp((min(diffuseColor.r, diffuseColor.b) - diffuseColor.g) * 2.2 - .25, 0., 1.)') + '; if (teinte > 0.) { vec3 gris = vec3(.57735); diffuseColor.rgb = max(vec3(0.), diffuseColor.rgb * cos(teinte) + cross(gris, diffuseColor.rgb) * sin(teinte) + gris * dot(gris, diffuseColor.rgb) * (1. - cos(teinte))); diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(.3, .59, .11))), diffuseColor.rgb, .68); }\ndiffuseColor.rgb = mix(diffuseColor.rgb, equipe' + (q.reel ? ' * min(1., vif * 1.25)' : '') + ', rose);\nfloat tache = .5 + .25 * (sin(vP.x * 31. + 3. * sin(vP.y * 13.)) + sin(vP.z * 27. + vP.y * 21. + 2. * sin(vP.x * 17.))), bord = 1. - usure;\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(.03, .026, .024), smoothstep(bord, bord + .07, tache) * .88);'); if (q.reel) s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'outgoingLight += vec3(.55, .62, .72) * pow(1. - clamp(dot(normalize(vViewPosition), normal), 0., 1.), 3.) * .14;\n#include <opaque_fragment>'); }; m.customProgramCacheKey = () => q.reel ? 'equipe-r' : 'equipe'; return m; })();
 }
 const LOAD = Promise.all(MODELES.flatMap(id => [id, id + '-b']).map(id => model(id).catch(e => console.warn('modèle absent', e.message))));
 function skinned(q, m, team, qui) {
@@ -83,9 +87,12 @@ function skinned(q, m, team, qui) {
   sk.computeBoneTexture(); const os = sk.boneMatrices; os.elements = new T.Matrix4().elements; // tableau des 12 os, lu tel quel par le programme graphique
   for (const [g, mat] of [[q.g, skin(q, tint, qui, m.teinte)], [q.s, ghost]]) { const o = new T.SkinnedMesh(g, mat); o.bind(sk, new T.Matrix4()); o.bindMatrix = os; o.boundingSphere = new T.Sphere(V(), 1); o.frustumCulled = false; if (mat === ghost) o.renderOrder = -1; hold.add(o); }
   let gm = new T.Group(), tip = 0; const on = q.canon ? 0 : 3, a = at(on);
-  if (!q.canon) { const w = arm(m, team === null ? undefined : tint); gm = w.g; tip = w.tip; gm.rotation.z = -Math.PI / 2; }
+  if (!q.canon) { const w = arm(m, team === null ? undefined : tint); gm = w.g; tip = w.tip; if (q.reel) gm.traverse(o => { if (o.userData.solid) { o.geometry.setDrawRange(0, o.userData.solid); o.material = peint; } }); gm.rotation.z = -Math.PI / 2; }
   gm.scale.setScalar(1.05 / size); gm.position.set(q.hand[0] - a[0], q.hand[1] - a[1], q.hand[2] - a[2]); bones[on].add(gm);
-  return { phase: 0, root, bones, base: q.J[1], leg: q.J[19] + .5, sk, body: bones[0], legs: [], usure: skin(q, tint, qui, m.teinte).userData.usure, gm, tip, hip: 40, moves: [], skin: true, smoke: m.id === 'braisier' ? V(.03, .52, 0) : null };
+  // Gros plan : même squelette, maillage et textures complets
+  const corps = hold.children.find(o => o.isSkinnedMesh), fin = MODEL[(m.model || m.id)];
+  const pres = q.reel && fin && fin !== q ? on => { corps.geometry = (on ? fin : q).g; corps.material = skin(on ? fin : q, tint, qui, m.teinte); if (on) corps.material.userData.usure.value = skin(q, tint, qui, m.teinte).userData.usure.value; } : null;
+  return { pres, phase: 0, root, bones, base: q.J[1], leg: q.J[19] + .5, sk, body: bones[0], legs: [], usure: skin(q, tint, qui, m.teinte).userData.usure, gm, tip, hip: 40, moves: [], skin: true, smoke: (m.model || m.id) === 'braisier' ? (q.reel ? V(-.12, .52, .11) : V(.03, .52, 0)) : null };
 }
 function pose2(v, t, walk, recoil, wind) {
   const b = v.bones, s = Math.sin(v.phase), run = clamp(walk, 0, 1), breath = Math.sin(t * 1.7) * .003, L = v.leg;
@@ -228,9 +235,9 @@ const drop = o => o.traverse(q => { q.skeleton?.dispose(); if (q.geometry && !q.
 const own = m => { m.userData.own = true; return m; };
 // --- Lieux : ciel, lumière, sol, obstacles et décor propres à chaque terrain ---
 const THEME = {
-  quai: { sky: '#eba873', sun: '#ffdca8', hemi: '#ffe9cf', low: '#5a4a5e', from: [180, 460, 640], deck: ['#a87d55', '#7d5939', '#94693f'], area: [1720, 830, 600, 330], under: '#2f6a70', planet: ['#ffd9a0', 0] },
-  noeud: { ville: 1, brume: [1.05, 2.3], sky: '#8794a6', sun: '#ffe9cc', hemi: '#cfdcf0', low: '#4a4a50', from: [330, 620, 560], deck: ['#66789a', '#4d5c7c', '#5a6b8c'], planet: ['#a3b2c6', 1] },
-  fosse: { sky: '#cdb878', sun: '#fff3c4', hemi: '#fff6d8', low: '#5c5236', from: [820, 640, 480], deck: ['#8f8a58', '#77713f', '#7f7a49'], planet: null },
+  quai: { brume: [1.05, 2.4], sky: '#b9b4ab', sun: '#ffe2ba', hemi: '#e2e6ea', low: '#55524f', from: [180, 460, 640], deck: ['#a87d55', '#7d5939', '#94693f'], area: [1720, 830, 600, 330], under: '#2f6a70', planet: null },
+  noeud: { brume: [1.05, 2.3], sky: '#8794a6', sun: '#ffe9cc', hemi: '#cfdcf0', low: '#4a4a50', from: [330, 620, 560], deck: ['#66789a', '#4d5c7c', '#5a6b8c'], planet: ['#a3b2c6', 1] },
+  fosse: { brume: [1.05, 2.3], sky: '#cbb693', sun: '#ffedc8', hemi: '#fff1da', low: '#5c5040', from: [820, 640, 480], deck: ['#8f8a58', '#77713f', '#7f7a49'], planet: null },
   anneau: { sky: '#0e1220', sun: '#fff', hemi: '#c8d6f0', low: '#2b2f45', from: [420, 560, 620], deck: ['#a9b0b8', '#7f8892', '#959da6'], area: [1500, 860, 600, 325], planet: ['#c9785a', 1] },
 };
 function lights(sc, q) {
@@ -238,7 +245,7 @@ function lights(sc, q) {
   const n = d.position.clone().sub(d.target.position); SOL.pente.value.set(n.x / n.y, n.z / n.y); sc.add(d, d.target); return d;
 }
 function ground(kind, q) {
-  if (q.ville && VILLE.atlas && VILLE.sol) { SOL.aire.value.set(600, 320, 2600, 2000); return chaussee(); }
+  if (LIEUX[kind]) { const { m, aire } = terrain(kind); SOL.aire.value.set(...aire); return m; }
   const c = document.createElement('canvas'), [a, b, e] = q.deck; c.width = c.height = 512; const g = c.getContext('2d'); g.fillStyle = a; g.fillRect(0, 0, 512, 512); g.strokeStyle = b; g.fillStyle = e; g.lineWidth = 5;
   const l = (...v) => { g.beginPath(); for (let i = 0; i < v.length; i += 4) { g.moveTo(v[i], v[i + 1]); g.lineTo(v[i + 2], v[i + 3]); } g.stroke(); };
   if (kind === 'quai') { for (let i = 0; i < 8; i += 2) g.fillRect(0, i * 64, 512, 64); for (let i = 0; i < 8; i++) { const x = (i * 197) % 512; l(0, i * 64, 512, i * 64, x, i * 64, x, i * 64 + 64); g.fillStyle = b; g.fillRect(x + 10, i * 64 + 12, 5, 5); g.fillRect(x + 10, i * 64 + 46, 5, 5); g.fillStyle = e; } }
@@ -291,14 +298,17 @@ const SCENE = {
 };
 function decor(s, kind, q) {
   const g = new T.Group(), k = new Kit(1.6); let r = 7; const R = () => (r = (r * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 5; i++) R();
-  if (q.ville && VILLE.atlas && VILLE.sol) { g.add(ville(s, R, ghost)); astre(g, q); return g; }
+  if (LIEUX[kind]) { g.add(lieu(kind, s, R, ghost)); if (kind === 'anneau') etoiles(g, R); astre(g, q); return g; }
   s.obs.forEach(o => OBST[kind](k, o)); SCENE[kind](k, R);
   for (const [x, z, w, d] of [[600, -4, 1212, 5], [600, 644, 1212, 5], [-4, 320, 5, 648], [1204, 320, 5, 648]]) k.add(w, 3, d, x, 1.5, z, CREAM, { thin: 1 });
   g.add(k.build('decor'));
   if (q.area) { const [w, h, x, z] = q.area, e = new Kit(1.6).add(w + 8, 44, h + 8, x, -23, z, STEEL).build('decor'); g.add(e); }
   if (q.under) { const w = new T.Mesh(new T.PlaneGeometry(6000, 5000), own(new T.MeshToonMaterial({ color: q.under, gradientMap: ramp }))); w.rotation.x = -Math.PI / 2; w.position.set(600, -30, 0); g.add(w); const f = new Kit(0); for (let i = 0; i < 70; i++) f.add(30 + R() * 90, 1, 3, -500 + R() * 2200, -29, -720 + R() * 620, '#8cc0b6', { thin: 1 }); g.add(f.build(false)); }
-  if (kind === 'anneau') { const p = []; for (let i = 0; i < 700; i++) { const a = R() * 6.283, h = -.75 + R() * 1.5, d = Math.sqrt(1 - h * h); p.push(600 + Math.cos(a) * d * 5200, h * 5200, 320 + Math.sin(a) * d * 5200); } const b = new T.BufferGeometry(); b.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.add(new T.Points(b, own(new T.PointsMaterial({ color: '#fff', size: 2.4, sizeAttenuation: false, fog: false })))); }
+  if (kind === 'anneau') etoiles(g, R);
   astre(g, q); return g;
+}
+function etoiles(g, R) {
+  const p = []; for (let i = 0; i < 700; i++) { const a = R() * 6.283, h = -.75 + R() * 1.5, d = Math.sqrt(1 - h * h); p.push(600 + Math.cos(a) * d * 5200, h * 5200, 320 + Math.sin(a) * d * 5200); } const b = new T.BufferGeometry(); b.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.add(new T.Points(b, own(new T.PointsMaterial({ color: '#fff', size: 2.4, sizeAttenuation: false, fog: false }))));
 }
 function astre(g, q) {
   if (q.planet) { const m = new T.Mesh(new T.SphereGeometry(900, 40, 24), own(new T.MeshBasicMaterial({ color: q.planet[0], fog: false }))); m.position.set(1500, 500, -4200); g.add(m); if (q.planet[1]) { const o = new T.Mesh(new T.RingGeometry(1150, 1700, 72), own(new T.MeshBasicMaterial({ color: '#efdcb8', side: T.DoubleSide, transparent: true, opacity: .75, fog: false }))); o.position.copy(m.position); o.rotation.set(1.25, .35, 0); g.add(o); } }
@@ -313,11 +323,12 @@ function area(w) {
   const g = AREA[w.id] = new T.ShapeGeometry(sh, 28); g.userData.keep = true; return g;
 }
 const View3D = {
+  reel: REEL, style() { try { localStorage.setItem('rupture-style', REEL ? 'dessin' : 'reel'); } catch { /* stockage plein */ } location.reload(); },
   r: null, ok: true,
   start(cv, s, E) {
     this.stop();
     try { this.r ??= new T.WebGLRenderer({ canvas: cv, antialias: true, stencil: true, powerPreference: 'high-performance' }); } catch { this.ok = false; return false; }
-    this.E = E; this.s = s; this.cv = cv; this.shade(true); this.t = 0; this.cine = null; this.load = []; if (this.best === undefined) { try { const q = JSON.parse(localStorage.getItem('rupture-3d')); if (q && q.n === VERSION.n) { this.best = clamp(+q.best || 0, 0, 1.5); } } catch { /* réglage absent */ } } this.pr = this.best || Math.min(1.5, devicePixelRatio || 1); if (this.banc) this.pr = this.banc;
+    this.E = E; this.s = s; this.cv = cv; this.shade(true); this.t = 0; this.cine = this.gros = null; this.load = []; if (this.best === undefined) { try { const q = JSON.parse(localStorage.getItem('rupture-3d')); if (q && q.n === VERSION.n) { this.best = clamp(+q.best || 0, 0, 1.5); } } catch { /* réglage absent */ } } this.pr = this.best || Math.min(1.5, devicePixelRatio || 1); if (this.banc) this.pr = this.banc;
     const kind = s.map.theme, q = THEME[kind], sc = this.sc = new T.Scene(); sc.background = new T.Color(q.sky); sc.fog = new T.Fog(q.sky, 1700, 3600); this.sun = lights(sc, q); sc.add(ground(kind, q), decor(s, kind, q));
     this.cam = new T.PerspectiveCamera(30, 1, 20, 9000); this.home = V(); this.look = V(600, 0, 320); this.fx = []; this.u = new Map();
     for (const u of [...s.units, ...s.aids]) {
@@ -335,7 +346,7 @@ const View3D = {
   // Tout compiler et envoyer à la carte graphique avant le combat : sinon la première Rupture saccade
   warm() {
     const c = this.cam, seen = [], p = V(600, 30, 320); this.ball(p, 5, '#fff', 1); this.bolt(V(500, 30, 320), p, 2, '#fff', 1); this.sc.traverse(o => { if (o.isMesh && o.frustumCulled) { seen.push(o); o.frustumCulled = false; } });
-    c.position.set(600, 40, 500); c.lookAt(700, 60, 0); c.updateMatrixWorld(); this.r.compile(this.sc, c); this.r.render(this.sc, c); seen.forEach(o => { o.frustumCulled = true; });
+    c.position.set(600, 40, 500); c.lookAt(700, 60, 0); c.updateMatrixWorld(); this.r.compile(this.sc, c); this.r.render(this.sc, c); this.u.forEach(v => v.pres?.(true)); this.r.render(this.sc, c); this.u.forEach(v => v.pres?.(false)); seen.forEach(o => { o.frustumCulled = true; });
     this.fx.forEach(f => { this.sc.remove(f.m); drop(f.m); }); this.fx = [];
   },
   stop() { this.shade(false); if (this.sc) { drop(this.sc); this.bits.dispose(); } this.sc = null; this.u = null; },
@@ -408,6 +419,7 @@ const View3D = {
     const pos = this.home.clone(), look = this.look.clone(); let fov = 30;
     if (this.cine) { const q = this.cine; q.t += dt; if (q.t >= q.d || q.u.dead) this.cine = null; else { const e = clamp(Math.min(q.t / .4, (q.d - q.t) / .35), 0, 1), k = e * e * (3 - 2 * e), h = clamp(this.u.get(q.u).top / 88, 1, 1.9); pos.lerp(q.p, k); look.lerp(V(q.u.x, 46 * h, q.u.y), k); fov = 30 + 12 * k; } }
     if (this.cine) for (const [u, v] of this.u) if (u !== this.cine.u && !u.dead) { const dx = this.cine.u.x - pos.x, dz = this.cine.u.y - pos.z, k = clamp(((u.x - pos.x) * dx + (u.y - pos.z) * dz) / (dx * dx + dz * dz), 0, 1); if (k < .97 && Math.hypot(pos.x + dx * k - u.x, pos.z + dz * k - u.y) < 62) v.root.visible = false; }
+    const gros = this.cine && this.cine.u; if (gros !== this.gros) { this.u.get(this.gros)?.pres?.(false); this.u.get(gros)?.pres?.(true); this.gros = gros; }
     if (shake) pos.add(V((Math.random() - .5) * shake * 1.5, (Math.random() - .5) * shake * 1.5, 0)); c.position.copy(pos); if (c.fov !== fov) { c.fov = fov; c.updateProjectionMatrix(); } c.lookAt(look); c.updateMatrixWorld(); this.r.render(this.sc, c);
   },
   // Planche de contrôle : toutes les machines, au repos, en marche de profil, en visée de trois quarts (tests)
@@ -464,4 +476,4 @@ const View3D = {
     return () => { cancelAnimationFrame(id); drop(sc); r.dispose(); r.forceContextLoss(); };
   },
 };
-await Promise.all([LOAD, chargeVille().catch(e => console.warn('décor absent', e.message))]); window.View3D = View3D; window.dispatchEvent(new Event('view3d'));
+await Promise.all([LOAD, chargeLieux()]); window.View3D = View3D; window.dispatchEvent(new Event('view3d'));

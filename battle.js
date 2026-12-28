@@ -55,11 +55,11 @@ const Battle = (() => {
       e.st.forEach((b, j) => { set(b, 'dis', !u.m.modes[j]); set(b, 'cls', (j === u.stance ? 'on' : '') + (u.target && u.m.modes[j] && Engine.affinity(j, u.target.stance) > 1 ? ' adv' : '')); });
       set(e.a, 'cls', `r${u.m.r}${sel === i ? ' sel' : ''}${u.dead ? ' dead' : ''}`); if (e.go.disabled === (can || u.ctrl > 1)) e.go.disabled = !(can || u.ctrl > 1);
       const o = u.m.ops[Math.max(0, f)], sa = Engine.canStrike(u), here = u.tro && !u.tro.dead, tr = here || Engine.canAid(s, u), ready = u.tros.filter(a => a.cd <= 0).length;
-      const ia = u.ctrl > 1; set(e.go, 'cls', ia ? 'go pref' : 'go'); set(e.go, 'text', ia ? `Priorité : ${prefName(u.m, u.pref)}` : o.name);
+      const ia = u.ctrl > 1; set(e.go, 'cls', ia ? 'go pref' : f === 0 ? `go pret${u.lock > .95 ? ' plein' : ''}` : 'go'); set(e.go, 'text', ia ? `Priorité : ${prefName(u.m, u.pref)}` : o.name);
       if (e.sa.disabled === sa) e.sa.disabled = !sa;
       if (e.tr.disabled === tr) e.tr.disabled = !tr; set(e.tr, 'cls', here ? 'tr ici' : 'tr'); set(e.tr, 'text', !u.tro ? 'Sans renfort' : here ? `${u.tro.post ? 'Tient' : 'Suit'} · ${Math.ceil(u.tro.left)}\u00a0s` : !ready ? `Renfort ${Math.ceil(Math.min(...u.tros.map(a => a.cd)))}\u00a0s` : s.lvl[0] < 2 ? 'Cadence 2' : ready > 1 ? `Renfort ×\u00a0${ready}` : 'Renfort');
       const vise = u.open > 0 && s.units.some(q => q.team && !q.dead && q.lockOn === u && q.lock > .1), manque = Math.ceil(u.m.ops[0].tp - u.tp);
-      set(e.em, 'cls', vise ? 'alerte' : ''); set(e.em, 'text', u.dead ? `Retour dans ${Math.ceil(u.dead)} s` : u.wind ? 'Rupture en cours' : vise ? 'Exposée et visée : éloignez-vous ou cachez-vous' : sa ? `Percée possible encore ${Math.ceil(cible.open)}\u00a0s` : cible ? 'Cible ouverte : remplissez la visée' : u.lock < .3 ? 'Gardez une cible dans la zone' : manque > 0 ? `Rupture : encore ${manque} point${manque > 1 ? 's' : ''}` : 'Rupture prête, plus précise visée pleine');
+      set(e.em, 'cls', vise ? 'alerte' : ''); set(e.em, 'text', u.dead ? `Retour dans ${Math.ceil(u.dead)} s` : u.wind ? 'Rupture en cours' : vise ? 'Exposée et visée : éloignez-vous ou cachez-vous' : sa ? `Percée possible encore ${Math.ceil(cible.open)}\u00a0s` : cible ? 'Cible ouverte : remplissez la visée' : u.lock < .3 ? 'Gardez une cible dans la zone' : manque > 0 ? `Rupture : encore ${manque} point${manque > 1 ? 's' : ''}` : u.lock > .95 ? 'Visée pleine : lancez la Rupture' : 'Rupture prête, plus précise visée pleine');
     });
   }
   function pause() {

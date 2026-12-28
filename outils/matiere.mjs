@@ -1,0 +1,27 @@
+// Texture réaliste : garde celle du modèle, y cuit l'ombre des creux et peint les zones d'équipe (rose vif) sur les épaules et les genoux.
+// ASSETS=<dossier des .glb>/ node matiere.mjs <id...>  -> c/<id>.webp, à lancer avant modele.mjs
+import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import sharp from 'sharp'; import fs from 'fs'; import CORPS from './corps.mjs';
+const A = process.env.ASSETS, io = new NodeIO().registerExtensions(ALL_EXTENSIONS), S = 1024, D = 48, R = 420; fs.mkdirSync('c', { recursive: true });
+for (const id of process.argv.slice(2)) {
+  const t0 = Date.now(), d = await io.read(A + id + '.glb'), p = d.getRoot().listMeshes()[0].listPrimitives()[0], P = p.getAttribute('POSITION').getArray(), N = p.getAttribute('NORMAL').getArray(), U = p.getAttribute('TEXCOORD_0').getArray(), I = p.getIndices().getArray(), n = P.length / 3, M = CORPS[id];
+  const tex = await sharp(d.getRoot().listMaterials()[0].getBaseColorTexture().getImage()).resize(S, S).removeAlpha().linear(M.gain || 1, 0).raw().toBuffer();
+  // Ombre des creux : part du ciel vue par chaque sommet, dans 48 directions (une image de profondeur par direction)
+  const vu = new Float32Array(n), tot = new Float32Array(n), X = new Float32Array(n), Y = new Float32Array(n), Q = new Float32Array(n);
+  for (let k = 0; k < D; k++) {
+    const y = 1 - (k + .5) / D * 1.7, r = Math.sqrt(1 - y * y), f = k * 2.39996, a = [Math.cos(f) * r, y, Math.sin(f) * r], h = Math.abs(a[1]) > .9 ? [1, 0, 0] : [0, 1, 0];
+    let u = [h[1] * a[2] - h[2] * a[1], h[2] * a[0] - h[0] * a[2], h[0] * a[1] - h[1] * a[0]]; const l = Math.hypot(...u); u = u.map(v => v / l); const w = [a[1] * u[2] - a[2] * u[1], a[2] * u[0] - a[0] * u[2], a[0] * u[1] - a[1] * u[0]], Z = new Float32Array(R * R).fill(-9), s = R / 1.8;
+    for (let i = 0; i < n; i++) { const x = P[i * 3], b = P[i * 3 + 1], z = P[i * 3 + 2]; X[i] = (x * u[0] + b * u[1] + z * u[2]) * s + R / 2; Y[i] = (x * w[0] + b * w[1] + z * w[2]) * s + R / 2; Q[i] = x * a[0] + b * a[1] + z * a[2]; }
+    for (let i = 0; i < I.length; i += 3) { const a = I[i], b = I[i + 1], c = I[i + 2], ar = (X[b] - X[a]) * (Y[c] - Y[a]) - (X[c] - X[a]) * (Y[b] - Y[a]); for (const v of [a, b, c]) { const q = (Y[v] | 0) * R + (X[v] | 0); if (Q[v] > Z[q]) Z[q] = Q[v]; } if (Math.abs(ar) < .5) continue;
+      for (let y = Math.max(0, Math.ceil(Math.min(Y[a], Y[b], Y[c]))); y <= Math.min(R - 1, Math.max(Y[a], Y[b], Y[c])); y++) for (let x = Math.max(0, Math.ceil(Math.min(X[a], X[b], X[c]))); x <= Math.min(R - 1, Math.max(X[a], X[b], X[c])); x++) { const e = ((X[b] - x) * (Y[c] - y) - (X[c] - x) * (Y[b] - y)) / ar, f = ((X[c] - x) * (Y[a] - y) - (X[a] - x) * (Y[c] - y)) / ar, g = 1 - e - f; if (e < 0 || f < 0 || g < 0) continue; const z = Q[a] * e + Q[b] * f + Q[c] * g, q = y * R + x; if (z > Z[q]) Z[q] = z; } }
+    for (let i = 0; i < n; i++) { const c = N[i * 3] * a[0] + N[i * 3 + 1] * a[1] + N[i * 3 + 2] * a[2]; if (c <= .05) continue; tot[i] += c; if (Z[(Y[i] | 0) * R + (X[i] | 0)] < Q[i] + .012) vu[i] += c; }
+  }
+  const ao = vu.map((v, i) => tot[i] ? v / tot[i] : 1), o = Buffer.alloc(S * S * 3), set = new Uint8Array(S * S), lum = q => tex[q] * .3 + tex[q + 1] * .59 + tex[q + 2] * .11;
+  // Zones d'équipe : haut des épaulières et avant des genoux, sur la peinture seulement (les pièces sombres restent en métal)
+  const [ey, ez] = M.ep, [gy, gz] = M.ge, zone = (x, y, z) => { const a = Math.abs(x), e = Math.min((a - ez * .93) / .008, (y - (M.co[0] + (ey - M.co[0]) * .62)) / .008, (M.haut + .02 - y) / .008), g = Math.min((z - (M.gx ?? .03)) / .008, (.052 - Math.abs(y - gy)) / .006, (.05 - Math.abs(a - gz)) / .006); return Math.min(1, Math.max(0, e, g)); };
+  for (let i = 0; i < I.length; i += 3) { const t = [I[i], I[i + 1], I[i + 2]], [ax, ay, bx, by, cx, cy] = t.flatMap(v => [U[v * 2] * S - .5, U[v * 2 + 1] * S - .5]), ar = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay); if (Math.abs(ar) < 1e-9) continue;
+    for (let y = Math.max(0, Math.floor(Math.min(ay, by, cy))); y <= Math.min(S - 1, Math.max(ay, by, cy) + 1); y++) for (let x = Math.max(0, Math.floor(Math.min(ax, bx, cx))); x <= Math.min(S - 1, Math.max(ax, bx, cx) + 1); x++) { const e = ((bx - x) * (cy - y) - (cx - x) * (by - y)) / ar, f = ((cx - x) * (ay - y) - (ax - x) * (cy - y)) / ar, g = 1 - e - f, dans = e >= -.001 && f >= -.001 && g >= -.001, q = y * S + x; if (!dans && (set[q] || e < -.6 || f < -.6 || g < -.6)) continue; if (dans && set[q] === 2) continue; set[q] = dans ? 2 : 1;
+      const at = B => [0, 1, 2].map(k => B[t[0] * 3 + k] * e + B[t[1] * 3 + k] * f + B[t[2] * 3 + k] * g), c = Math.min(1, ao[t[0]] * e + ao[t[1]] * f + ao[t[2]] * g), k = .34 + .8 * Math.pow(Math.max(0, c), .9), l = lum(q * 3), z = zone(...at(P)) * Math.min(1, Math.max(0, (l - (M.seuil ?? 42)) / 18));
+      for (let j = 0; j < 3; j++) o[q * 3 + j] = Math.min(255, (tex[q * 3 + j] * (1 - z) + (j === 1 ? 0 : Math.min(255, 150 + l * .75)) * z) * k); } }
+  for (let m = 0; m < 6; m++) { const add = []; for (let q = 0; q < S * S; q++) if (!set[q]) { const j = [q - 1, q + 1, q - S, q + S].find(i => i >= 0 && i < S * S && set[i]); if (j !== undefined) add.push([q, j]); } for (const [q, j] of add) { o.copyWithin(q * 3, j * 3, j * 3 + 3); set[q] = 1; } }
+  await sharp(o, { raw: { width: S, height: S, channels: 3 } }).webp({ quality: 92 }).toFile(`c/${id}.webp`); console.log(id, n, 'sommets', Math.round((Date.now() - t0) / 1000) + ' s');
+}

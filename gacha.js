@@ -49,7 +49,7 @@
     const once = id => { if (!id || seen.has(id)) return null; seen.add(id); return id; };
     f.aid = [0, 1, 2].map(i => { const a = Array.isArray(o.aid) && Array.isArray(o.aid[i]) ? o.aid[i] : []; return ['machine', 'pilote'].map((t, k) => { const l = [].concat(a[k] ?? []); return [0, 1, 2].map(j => once(own(l[j], t))); }); }); // avant la version 21 : une seule carte par emplacement
     f.ctrl = [0, 1, 2].map(i => int(o.ctrl?.[i], 1, 0, 3)); f.pref = [0, 1, 2].map(i => int(o.pref?.[i], -1, -1, 2));
-    f.tuto = !!o.tuto; f.sol = ['sol', 'vide'].includes(o.sol) ? o.sol : '';
+    f.tuto = !!o.tuto; f.sol = ['sol', 'vide', 'quai', 'noeud', 'fosse', 'anneau'].includes(o.sol) ? o.sol : '';
     for (const c of D.CARDS) if (o.foil && o.foil[c.id] && f.owned[c.id]) f.foil[c.id] = 1;
     f.jetons = int(o.jetons, 0, 0, 1e6); f.bons = [0, 1].map(i => int(Array.isArray(o.bons) ? o.bons[i] : 0, 0, 0, 999)); f.feat = !!o.feat; f.grat = int(o.grat, 3, 0, 999);
     const q = o.sheet || {}; f.sheet = { n: int(q.n, 0, 0, 1e6), seed: int(q.seed, f.sheet.seed, 0, 2 ** 31), open: Array.isArray(q.open) ? [...new Set(q.open.filter(v => Number.isInteger(v) && v >= 0 && v < 12))].slice(0, 11) : [] };

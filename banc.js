@@ -14,7 +14,7 @@ const Banc = (() => {
       for (const [name, o] of CAS) {
         if (o) {
           View3D.banc = o.banc; View3D.fin = o.fin;
-          Battle.start({ decks, aids, map: 0, seed: 4, view: o.plat ? '2d' : '3d', title: `Test ${out.length + 1} sur ${CAS.length} : ${name}` }, () => {});
+          Battle.start({ decks, aids, map: 1, seed: 4, view: o.plat ? '2d' : '3d', title: `Test ${out.length + 1} sur ${CAS.length} : ${name}` }, () => {});
           Battle.state.units.forEach(u => { u.hp = u.maxhp = 1e7; u.ctrl = 2; }); Battle.state.time = 999; Battle.state.aids.forEach(a => { a.dead = 0; a.left = 1e6; a.x = a.tx = a.team ? 900 : 300; a.y = a.ty = 120 + a.owner.i * 190; });
           if (o.ombre === false) View3D.shade(false);
           if (o.nu) View3D.u.forEach(v => { v.root.scale.setScalar(1e-4); v.root.traverse(q => { if (q.isMesh) q.layers.disableAll(); }); });

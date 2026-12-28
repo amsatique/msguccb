@@ -1,5 +1,5 @@
 'use strict';
-// Dessin procédural original : engins de chantier à pattes et portraits d'équipage.
+// Dessin procédural original : engins de chantier à pattes, équipements et appuis (les portraits sont des images, dans pilotes/).
 const Art = (() => {
   const INK = '#18211e', cache = {};
   const seedOf = s => [...s].reduce((n, c) => (n * 33 + c.charCodeAt(0)) >>> 0, 7);
@@ -28,7 +28,7 @@ const Art = (() => {
     s += `<circle cx="${92 + w * .28}" cy="${82 + h * .02}" r="7" fill="#f2ead6" stroke="${INK}" stroke-width="3"/>`;
     return svg(s, `hsl(${l.hue} 22% 74%)`);
   }
-  const pilot = p => svg(Portraits.draw(p.id), '#8a9a94');
+  const pilot = p => `<img src="pilotes/${p.id}.webp" alt="" draggable="false" decoding="async">`;
   const ICON = {
     hp: '<path d="M55 38h90v52l-45 32l-45-32z"/><path d="M75 58h50M75 78h50" stroke-width="7"/>', speed: '<circle cx="100" cy="78" r="38"/><path d="M100 78l22-22M40 60h22M32 80h22" stroke-width="7"/>',
     range: '<circle cx="100" cy="76" r="40"/><path d="M100 22v34M100 96v34M46 76h34M120 76h34" stroke-width="6"/>', power: '<path d="M112 24L64 86h30l-8 42l50-64h-32z"/>',
