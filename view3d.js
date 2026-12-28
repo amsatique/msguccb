@@ -1,5 +1,6 @@
 // Vue 3D : machines, terrain et effets construits par code (modèles originaux).
 import * as T from './vendor/three.module.js';
+import { ville, chaussee, chargeVille, VILLE } from './ville.js';
 const INK = '#151b19', TEAM = ['#f0b429', '#c2478a'], CREAM = '#f2ead6', STEEL = '#59635f', DARK = '#2f3835';
 const ramp = new T.DataTexture(new Uint8Array([95, 175, 255]), 3, 1, T.RedFormat); ramp.needsUpdate = true;
 const toon = new T.MeshToonMaterial({ vertexColors: true, gradientMap: ramp }), line = new T.MeshBasicMaterial({ color: INK, side: T.BackSide }), glow = new T.MeshBasicMaterial({ vertexColors: true });
@@ -228,7 +229,7 @@ const own = m => { m.userData.own = true; return m; };
 // --- Lieux : ciel, lumière, sol, obstacles et décor propres à chaque terrain ---
 const THEME = {
   quai: { sky: '#eba873', sun: '#ffdca8', hemi: '#ffe9cf', low: '#5a4a5e', from: [180, 460, 640], deck: ['#a87d55', '#7d5939', '#94693f'], area: [1720, 830, 600, 330], under: '#2f6a70', planet: ['#ffd9a0', 0] },
-  noeud: { sky: '#2a2f55', sun: '#dfe6ff', hemi: '#b9c4ff', low: '#3a3552', from: [330, 620, 560], deck: ['#66789a', '#4d5c7c', '#5a6b8c'], planet: ['#8fa9c9', 1] },
+  noeud: { ville: 1, brume: [1.05, 2.3], sky: '#8794a6', sun: '#ffe9cc', hemi: '#cfdcf0', low: '#4a4a50', from: [330, 620, 560], deck: ['#66789a', '#4d5c7c', '#5a6b8c'], planet: ['#a3b2c6', 1] },
   fosse: { sky: '#cdb878', sun: '#fff3c4', hemi: '#fff6d8', low: '#5c5236', from: [820, 640, 480], deck: ['#8f8a58', '#77713f', '#7f7a49'], planet: null },
   anneau: { sky: '#0e1220', sun: '#fff', hemi: '#c8d6f0', low: '#2b2f45', from: [420, 560, 620], deck: ['#a9b0b8', '#7f8892', '#959da6'], area: [1500, 860, 600, 325], planet: ['#c9785a', 1] },
 };
@@ -237,6 +238,7 @@ function lights(sc, q) {
   const n = d.position.clone().sub(d.target.position); SOL.pente.value.set(n.x / n.y, n.z / n.y); sc.add(d, d.target); return d;
 }
 function ground(kind, q) {
+  if (q.ville && VILLE.atlas && VILLE.sol) { SOL.aire.value.set(600, 320, 2600, 2000); return chaussee(); }
   const c = document.createElement('canvas'), [a, b, e] = q.deck; c.width = c.height = 512; const g = c.getContext('2d'); g.fillStyle = a; g.fillRect(0, 0, 512, 512); g.strokeStyle = b; g.fillStyle = e; g.lineWidth = 5;
   const l = (...v) => { g.beginPath(); for (let i = 0; i < v.length; i += 4) { g.moveTo(v[i], v[i + 1]); g.lineTo(v[i + 2], v[i + 3]); } g.stroke(); };
   if (kind === 'quai') { for (let i = 0; i < 8; i += 2) g.fillRect(0, i * 64, 512, 64); for (let i = 0; i < 8; i++) { const x = (i * 197) % 512; l(0, i * 64, 512, i * 64, x, i * 64, x, i * 64 + 64); g.fillStyle = b; g.fillRect(x + 10, i * 64 + 12, 5, 5); g.fillRect(x + 10, i * 64 + 46, 5, 5); g.fillStyle = e; } }
@@ -289,14 +291,17 @@ const SCENE = {
 };
 function decor(s, kind, q) {
   const g = new T.Group(), k = new Kit(1.6); let r = 7; const R = () => (r = (r * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 5; i++) R();
+  if (q.ville && VILLE.atlas && VILLE.sol) { g.add(ville(s, R, ghost)); astre(g, q); return g; }
   s.obs.forEach(o => OBST[kind](k, o)); SCENE[kind](k, R);
   for (const [x, z, w, d] of [[600, -4, 1212, 5], [600, 644, 1212, 5], [-4, 320, 5, 648], [1204, 320, 5, 648]]) k.add(w, 3, d, x, 1.5, z, CREAM, { thin: 1 });
   g.add(k.build('decor'));
   if (q.area) { const [w, h, x, z] = q.area, e = new Kit(1.6).add(w + 8, 44, h + 8, x, -23, z, STEEL).build('decor'); g.add(e); }
   if (q.under) { const w = new T.Mesh(new T.PlaneGeometry(6000, 5000), own(new T.MeshToonMaterial({ color: q.under, gradientMap: ramp }))); w.rotation.x = -Math.PI / 2; w.position.set(600, -30, 0); g.add(w); const f = new Kit(0); for (let i = 0; i < 70; i++) f.add(30 + R() * 90, 1, 3, -500 + R() * 2200, -29, -720 + R() * 620, '#8cc0b6', { thin: 1 }); g.add(f.build(false)); }
   if (kind === 'anneau') { const p = []; for (let i = 0; i < 700; i++) { const a = R() * 6.283, h = -.75 + R() * 1.5, d = Math.sqrt(1 - h * h); p.push(600 + Math.cos(a) * d * 5200, h * 5200, 320 + Math.sin(a) * d * 5200); } const b = new T.BufferGeometry(); b.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.add(new T.Points(b, own(new T.PointsMaterial({ color: '#fff', size: 2.4, sizeAttenuation: false, fog: false })))); }
+  astre(g, q); return g;
+}
+function astre(g, q) {
   if (q.planet) { const m = new T.Mesh(new T.SphereGeometry(900, 40, 24), own(new T.MeshBasicMaterial({ color: q.planet[0], fog: false }))); m.position.set(1500, 500, -4200); g.add(m); if (q.planet[1]) { const o = new T.Mesh(new T.RingGeometry(1150, 1700, 72), own(new T.MeshBasicMaterial({ color: '#efdcb8', side: T.DoubleSide, transparent: true, opacity: .75, fog: false }))); o.position.copy(m.position); o.rotation.set(1.25, .35, 0); g.add(o); } }
-  return g;
 }
 const flat = (c, o) => own(new T.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, side: T.DoubleSide }));
 
@@ -337,7 +342,7 @@ const View3D = {
   resize(w, h) {
     if (!this.sc) return 1; this.w = w; this.h = h; this.r.setPixelRatio(this.pr); this.r.setSize(w, h, false); const c = this.cam; c.aspect = w / h; c.updateProjectionMatrix();
     const tilt = h > w ? 1.02 : .9, pts = [[0, 0, 0], [1200, 0, 0], [0, 0, 640], [1200, 0, 640], [90, 85, 20], [1110, 85, 20]].map(p => V(...p));
-    for (let d = 700, z = 320; d < 6000; d += 15) { for (z = 260; z <= 380; z += 10) { c.position.set(600, Math.sin(tilt) * d, z + Math.cos(tilt) * d); c.lookAt(600, 0, z); c.updateMatrixWorld(); if (pts.every(p => { const q = p.clone().project(c); return Math.abs(q.x) < .985 && Math.abs(q.y) < .97; })) { this.home.copy(c.position); this.look.set(600, 0, z); this.sc.fog.near = d * 1.25; this.sc.fog.far = d * 2.8; const a = this.project(550, 320, 0), b = this.project(650, 320, 0); return (b.x - a.x) / 100; } } }
+    for (let d = 700, z = 320; d < 6000; d += 15) { for (z = 260; z <= 380; z += 10) { c.position.set(600, Math.sin(tilt) * d, z + Math.cos(tilt) * d); c.lookAt(600, 0, z); c.updateMatrixWorld(); if (pts.every(p => { const q = p.clone().project(c); return Math.abs(q.x) < .985 && Math.abs(q.y) < .97; })) { this.home.copy(c.position); this.look.set(600, 0, z); const [n, f] = THEME[this.s.map.theme].brume || [1.25, 2.8]; this.sc.fog.near = d * n; this.sc.fog.far = d * f; const a = this.project(550, 320, 0), b = this.project(650, 320, 0); return (b.x - a.x) / 100; } } }
     return 1;
   },
   project(x, y, h = 0) { const q = V(x, h, y).project(this.cam); return { x: (q.x + 1) / 2 * this.w, y: (1 - q.y) / 2 * this.h }; },
@@ -459,4 +464,4 @@ const View3D = {
     return () => { cancelAnimationFrame(id); drop(sc); r.dispose(); r.forceContextLoss(); };
   },
 };
-await LOAD; window.View3D = View3D; window.dispatchEvent(new Event('view3d'));
+await Promise.all([LOAD, chargeVille().catch(e => console.warn('décor absent', e.message))]); window.View3D = View3D; window.dispatchEvent(new Event('view3d'));
