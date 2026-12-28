@@ -136,3 +136,29 @@ export function terrain(kind) { // sol répété ; renvoie aussi son étendue, p
   const [, , pas, color] = SOLS[kind], [w, h] = AIRE[kind] || [5200, 4000], t = LIEUX[kind].sol.clone(); t.repeat.set(w / pas, h / pas); t.needsUpdate = true;
   const m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshLambertMaterial({ map: t, color })); m.material.userData.own = true; m.rotation.x = -Math.PI / 2; m.position.set(600, 0, AIRE[kind] ? 325 : 320); return { m, aire: [600, m.position.z, w / 2, h / 2] };
 }
+
+// Hangar de l'accueil : une salle, trois postes d'entretien, tout en un seul dessin (la même texture que le port)
+export const CAISSE = {}; // panneau, intérieur et couvercle de la caisse du tirage
+export const chargeCaisse = () => Promise.all(['panneau', 'interieur', 'couvercle'].map(n => texture(`decors/caisse-${n}.webp`).then(t => { CAISSE[n] = t; }).catch(e => console.warn('caisse', n, e.message))));
+// vide : la même salle sans poste central, pour l'ouverture des caisses
+export function hangar(R, vide) {
+  const m = new Maille(), g = new T.Group(), jaune = '#d0a02e', acier = '#59616a', sombre = '#343a41', beton = '#8b8d8c';
+  boite(m, 900, 300, 20, 0, 0, -170, '#a9b0b6', { mur: { ...MUR.entrepot, w: 225, h: 150 }, ao: .45 }); for (const c of [-1, 1]) boite(m, 20, 300, 620, c * 330, 0, 130, '#8f979e', { mur: { ...MUR.entrepot, w: 225, h: 150 }, ao: .4 });
+  for (const x of [-220, -73, 73, 220]) boite(m, 13, 300, 16, x, 0, -152, sombre, { ao: .6 }); boite(m, 660, 9, 14, 0, 206, -150, sombre, { ao: .8 });
+  // Pont roulant et rampes de lumière
+  for (const z of [-60, 60]) boite(m, 660, 12, 9, 0, 232 + (vide ? 60 : 0), z, jaune, { ao: .7 }); if (!vide) { boite(m, 34, 16, 134, 60, 238, 0, sombre); boite(m, 1.4, 44, 1.4, 60, 190, 6, '#1f2428'); boite(m, 9, 8, 9, 60, 184, 6, jaune); }
+  for (const x of vide ? [-170, 170] : [-105, 0, 105]) {
+    // Portique d'entretien : deux mâts, passerelles, garde-corps et projecteurs
+    for (const c of [-1, 1]) { boite(m, 7, 138, 9, x + c * 45, 0, -66, acier, { ao: .5 }); boite(m, 11, 6, 15, x + c * 45, 0, -66, jaune); boite(m, 5, 9, 4, x + c * 45, 126, -60, '#fff2cf', { ao: 1 }); boite(m, 3, 30, 1, x + c * 45, 40, -61, '#ffe2a0', { ao: 1 }); }
+    for (const y of [48, 96]) { boite(m, 98, 3, 26, x, y, -74, sombre, { ao: .8 }); boite(m, 98, 1.6, 1.6, x, y + 11, -62, jaune, { ao: 1 }); for (let i = -4; i <= 4; i++) boite(m, 1, 11, 1, x + i * 12, y, -62, jaune, { ao: .8 }); }
+    boite(m, 98, 7, 12, x, 136, -70, acier); plat(m, 82, 2.5, x, 48, jaune, .6); plat(m, 82, 2.5, x, -40, jaune, .6); for (const c of [-1, 1]) plat(m, 2.5, 90, x + c * 41, 4, jaune, .6);
+    for (let i = 0; i < 7; i++) plat(m, 6, 3, x - 36 + i * 12, 54, i % 2 ? '#24282b' : jaune, .7);
+  }
+  if (vide) { for (const c of [-1, 1]) { plat(m, 190, 4, 0, c * 88, jaune, .6); plat(m, 4, 180, c * 95, 0, jaune, .6); for (let i = 0; i < 14; i++) plat(m, 8, 5, -91 + i * 14, c * 97, i % 2 ? '#24282b' : jaune, .7); } }
+  // Caisses, conteneurs, camion et voiture : l'échelle se lit d'un coup d'œil
+  pile(m, -235, -96, 3, 1, 3, R); pile(m, 238, -92, 3, 1, 2, R); pile(m, 268, 30, 2, 1, 2, R); camion(m, -226, 42, -.5, R); voiture(m, 205, 78, .5, R); voiture(m, -178, 92, 2.6, R);
+  for (let i = 0; i < 14; i++) { const c = i % 2 ? 1 : -1, a = 6 + R() * 6; boite(m, a, a * .8, a, c * (166 + R() * 34), 0, -20 + R() * 60, [beton, jaune, '#6d4336', '#47606f'][i % 4], { ry: R() * 3, ao: .6 }); }
+  const mat = new T.MeshLambertMaterial({ map: LIEUX.quai.atlas, vertexColors: true }); mat.userData.own = true;
+  // `drop` libère les textures propres aux scènes : celle du port est partagée, on la copie
+  mat.map = mat.map.clone(); g.add(m.build(mat)); const t = LIEUX.quai.sol.clone(); t.repeat.set(3, 3); t.needsUpdate = true; const f = new T.Mesh(new T.PlaneGeometry(900, 900), new T.MeshLambertMaterial({ map: t, color: '#8d9296' })); f.material.userData.own = true; f.rotation.x = -Math.PI / 2; f.position.z = 200; g.add(f); return g;
+}

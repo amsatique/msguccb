@@ -13,7 +13,7 @@ const s = G.fresh(), r = E.rng(1), n = [0, 0, 0, 0]; let p = 0, q = 0;
 for (let i = 0; i < 20000; i++) { const c = D.BY_ID[G.roll(s, r).id]; n[c.r]++; p = c.r >= 2 ? 0 : p + 1; q = c.r === 3 ? 0 : q + 1; assert(p < 10 && q < 50); }
 console.log('Tirages observés (garanties comprises) :', n.map(x => (x / 200).toFixed(1) + ' %').join(' / '));
 // Import hostile
-assert.equal(G.sanitize({ v: 2 }), null); assert.equal(G.sanitize({ v: 1 }).view, '3d');
+assert.equal(G.sanitize({ v: 2 }), null); assert(!('view' in G.sanitize({ v: 1, view: '2d' })));
 // Anciennes parties : rien n'est perdu, la Dépanneuse est ajoutée
 const old = G.fresh(); old.scrap = 777; old.owned.vieillereine = 2; delete old.support; delete old.stars; delete old.owned.depanneuse;
 const up = G.sanitize(JSON.parse(JSON.stringify(old))); assert.equal(up.scrap, 777); assert.equal(up.owned.vieillereine, 2); assert.equal(up.owned.depanneuse, 1); assert.deepEqual(up.deck, old.deck);
@@ -145,6 +145,10 @@ for (const m of MISSIONS) { assert(m.foe.every(s => s[0] && s[1])); [...m.foe.fl
 { const c = Campaign.setup(2), s = E.create({ decks: [G.fresh().deck, c.foe], goal: 'hold', time: .1, gauge: c.gauge }); while (s.over === null) E.step(s); assert.equal(s.over, 0, 'tenir'); }
 for (const f of new Function(sw.match(/const FILES = .*;/)[0] + 'return FILES')()) assert(f === './' || fs.existsSync(dir + '/' + f), 'sw.js : ' + f + ' absent');
 assert(sw.includes(`'rupture-${D.VERSION.n}'`), 'VERSION (data.js) et CACHE (sw.js) doivent avoir le même numéro');
-for (const id of D.MODELES) { assert(D.BY_ID[id], id); assert(sw.includes(`'${id}'`), id + ' absent de sw.js'); for (const e of ['.bin', '.webp', '-n.webp', '-b.bin', '-b.webp', '-b-n.webp']) assert(fs.existsSync(`${dir}/modeles/r/${id}${e}`), id + e); }
+for (const id of D.MODELES) { assert(D.BY_ID[id], id); assert(sw.includes(`'${id}'`), id + ' absent de sw.js'); for (const e of ['.bin', '.webp', '-n.webp', '-b.bin', '-b.webp', '-b-n.webp']) assert(fs.existsSync(`${dir}/modeles/${id}${e}`), id + e); }
 D.PILOTS.forEach(p => assert(D.CRIS[p.id].length === 2, 'répliques ' + p.id));
+// Équipes gardées : bascule, relecture, et force qui suit niveau et équipement
+{ const o = G.fresh(); G.equipe(o, 1); assert.deepEqual(o.deck, G.fresh().deck); o.deck[0][0] = null; G.equipe(o, 0); assert.equal(o.deck[0][0], 'bricole'); assert.equal(o.equipes[1].deck[0][0], null);
+  const m = G.sanitize(JSON.parse(JSON.stringify({ ...o, equipes: [{ deck: 3 }, { deck: [['mole', 'odile', null], ['palan', 'odile', '__proto__'], null], aid: 4 }, 'x'] }))); assert.equal(m.equipes[0], null); assert.equal(m.equipes[1].deck[0][0], null, 'carte non possédée'); assert.equal(m.equipes[1].deck[0][1], 'odile'); assert.equal(m.equipes[2], null); assert.equal(G.sanitize({ v: 1, equipe: 9 }).equipe, 3);
+  const f = G.force(o, ['bricole', 'odile', null]); o.owned.bricole = 4; assert(G.force(o, ['bricole', 'odile', null]) > f && G.force(o, ['bricole', 'odile', 'plaque']) > f && G.force(o, [null, 'odile', null]) === 0); }
 console.log('Tests OK');

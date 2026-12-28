@@ -3,7 +3,7 @@
 (function (root) {
   const D = typeof module !== 'undefined' ? require('./data.js') : { RARITIES, CARDS, BY_ID, MAX_LEVEL };
   const PITY_PROTO = 10, PITY_RELIC = 50, FOIL = .08, PRICE = [12, 30, 90, 220], DUP = [2, 5, 15, 40];
-  const fresh = () => ({ v: 1, scrap: 1000, owned: { bricole: 1, palan: 1, chalumeau: 1, odile: 1, tiburce: 1, yelda: 1, depanneuse: 1 }, support: ['depanneuse', null], stars: [], aid: [0, 1, 2].map(() => [[null, null, null], [null, null, null]]), tuto: false, sol: '', foil: {}, auto: 0, exp: 0, top: 1, best: 0, jetons: 0, bons: [0, 0], feat: false, grat: 3, sheet: { n: 0, seed: Math.floor(Math.random() * 2 ** 31), open: [] }, season: { n: 0, pts: 0, games: 0 }, jobs: { day: 0, prog: [0, 0, 0] }, deck: [['bricole', 'odile', null], ['palan', 'tiburce', null], ['chalumeau', 'yelda', null]], ctrl: [1, 1, 1], pref: [-1, -1, -1], pityP: 0, pityR: 0, rank: 1, wins: 0, games: 0, mute: false, view: '3d', fps: true, help: false });
+  const fresh = () => ({ v: 1, scrap: 1000, owned: { bricole: 1, palan: 1, chalumeau: 1, odile: 1, tiburce: 1, yelda: 1, depanneuse: 1 }, support: ['depanneuse', null], stars: [], aid: [0, 1, 2].map(() => [[null, null, null], [null, null, null]]), tuto: false, sol: '', foil: {}, auto: 0, exp: 0, top: 1, best: 0, jetons: 0, bons: [0, 0], feat: false, grat: 3, sheet: { n: 0, seed: Math.floor(Math.random() * 2 ** 31), open: [] }, season: { n: 0, pts: 0, games: 0 }, jobs: { day: 0, prog: [0, 0, 0] }, deck: [['bricole', 'odile', null], ['palan', 'tiburce', null], ['chalumeau', 'yelda', null]], equipe: 0, equipes: [null, null, null, null], ctrl: [1, 1, 1], pref: [-1, -1, -1], pityP: 0, pityR: 0, rank: 1, wins: 0, games: 0, mute: false, fps: true, help: false });
   // Trois caisses : 'ligne' (toutes les cartes), 'machine' (machines seules), 'saison' (vedettes : une chance sur deux
   // à rareté égale ; une Relique hors vedette garantit que la suivante le sera). Les garanties sont communes.
   function pool(caisse, r) { return D.CARDS.filter(c => c.r === r && (caisse !== 'machine' || c.type === 'machine')); }
@@ -32,23 +32,36 @@
     if (bon) { if (c.r < 2 || save.bons[c.r - 2] < 1) return null; save.bons[c.r - 2]--; } else { if (save.jetons < PRICE[c.r]) return null; save.jetons -= PRICE[c.r]; }
     return add(save, id);
   }
+  // Équipe relue carte par carte : seules restent les cartes possédées, du bon type et sans doublon
+  function relit(o, f) {
+    const own = (id, t) => (typeof id === 'string' && Object.hasOwn(D.BY_ID, id) && D.BY_ID[id].type === t && f.owned[id] ? id : null), int = (v, d, a, b) => (Number.isInteger(v) ? Math.max(a, Math.min(b, v)) : d), q = {};
+    q.support = Array.isArray(o.support) ? [0, 1].map(i => own(o.support[i], 'appui')) : f.support; if (q.support[1] === q.support[0]) q.support = [q.support[0], null];
+    q.deck = Array.isArray(o.deck) && o.deck.length === 3 ? o.deck.map(s => ['machine', 'pilote', 'equipement'].map((t, i) => own(Array.isArray(s) ? s[i] : null, t))) : f.deck;
+    const seen = new Set(q.deck.flat()), once = id => { if (!id || seen.has(id)) return null; seen.add(id); return id; };
+    q.aid = [0, 1, 2].map(i => { const a = Array.isArray(o.aid) && Array.isArray(o.aid[i]) ? o.aid[i] : []; return ['machine', 'pilote'].map((t, k) => { const l = [].concat(a[k] ?? []); return [0, 1, 2].map(j => once(own(l[j], t))); }); }); // avant la version 21 : une seule carte par emplacement
+    q.ctrl = [0, 1, 2].map(i => int(o.ctrl?.[i], 1, 0, 3)); q.pref = [0, 1, 2].map(i => int(o.pref?.[i], -1, -1, 2)); return q;
+  }
+  // Quatre équipes gardées : celle en service vit dans la sauvegarde, les autres attendent dans `equipes`
+  const CLES = ['deck', 'aid', 'support', 'ctrl', 'pref'];
+  function equipe(save, n) {
+    if (n === save.equipe) return; const copie = q => JSON.parse(JSON.stringify(Object.fromEntries(CLES.map(k => [k, q[k]])))); save.equipes[save.equipe] = copie(save);
+    if (save.equipes[n]) Object.assign(save, copie(save.equipes[n])); save.equipe = n; save.equipes[n] = null;
+  }
+  // Force d'une unité, pour comparer deux montages d'un coup d'œil : elle suit les mêmes bonus que le combat
+  function force(save, s) {
+    const m = D.BY_ID[s[0]], p = D.BY_ID[s[1]], e = D.BY_ID[s[2]]; if (!m) return 0; const niv = c => 1 + .03 * ((save.owned[c.id] || 1) - 1);
+    let k = Math.sqrt(m.hp * m.power * 100) * (1 + m.burst / 4000) * niv(m); if (p) k *= (1 + (p.aim + p.dodge) * .5 + p.val * .4 + (p.fav === m.weapon ? .12 : 0) + (m.duo === p.id ? .08 : 0)) * niv(p); if (e) k *= 1 + .03 * (e.r + 1) + .02 * (niv(e) - 1); return Math.round(k);
+  }
   // Une sauvegarde importée est relue champ par champ.
   function sanitize(o) {
     const f = fresh(); if (!o || typeof o !== 'object' || o.v !== 1) return null;
     const int = (v, d, a, b) => (Number.isInteger(v) ? Math.max(a, Math.min(b, v)) : d);
     f.scrap = int(o.scrap, 0, 0, 1e9); f.pityP = int(o.pityP, 0, 0, 9); f.pityR = int(o.pityR, 0, 0, 49);
-    f.rank = int(o.rank, 1, 1, 10); f.exp = int(o.exp, f.rank > 1 ? 40 : 0, 0, 240); f.top = int(o.top, f.rank, f.rank, 10); f.best = int(o.best, 0, 0, 1e6); f.wins = int(o.wins, 0, 0, 1e9); f.games = int(o.games, 0, 0, 1e9); f.auto = int(o.auto, f.games, 0, 1e6); f.mute = !!o.mute; f.fps = o.fps !== false; f.view = o.view === '2d' ? '2d' : '3d'; f.help = !!o.help;
+    f.rank = int(o.rank, 1, 1, 10); f.exp = int(o.exp, f.rank > 1 ? 40 : 0, 0, 240); f.top = int(o.top, f.rank, f.rank, 10); f.best = int(o.best, 0, 0, 1e6); f.wins = int(o.wins, 0, 0, 1e9); f.games = int(o.games, 0, 0, 1e9); f.auto = int(o.auto, f.games, 0, 1e6); f.mute = !!o.mute; f.fps = o.fps !== false; f.help = !!o.help;
     for (const c of D.CARDS) { const n = int(o.owned && o.owned[c.id], 0, 0, D.MAX_LEVEL); if (n) f.owned[c.id] = n; else delete f.owned[c.id]; }
-    // Parties d'avant les appuis : la Dépanneuse de départ est offerte.
-    if (!Array.isArray(o.support)) f.owned.depanneuse ??= 1;
-    else { const l = [0, 1].map(i => { const c = typeof o.support[i] === 'string' && Object.hasOwn(D.BY_ID, o.support[i]) ? D.BY_ID[o.support[i]] : null; return c && c.type === 'appui' && f.owned[c.id] ? c.id : null; }); if (l[1] === l[0]) l[1] = null; f.support = l; }
+    if (!Array.isArray(o.support)) f.owned.depanneuse ??= 1; // parties d'avant les appuis : la Dépanneuse de départ est offerte
+    Object.assign(f, relit(o, f)); f.equipe = int(o.equipe, 0, 0, 3); f.equipes = [0, 1, 2, 3].map(i => { const q = Array.isArray(o.equipes) && i !== f.equipe ? o.equipes[i] : null; return q && typeof q === 'object' && Array.isArray(q.deck) ? relit(q, { ...f, support: [null, null] }) : null; });
     f.stars = Array.isArray(o.stars) ? o.stars.slice(0, 30).map(n => int(n, 0, 0, 7)) : [];
-    const types = ['machine', 'pilote', 'equipement'];
-    if (Array.isArray(o.deck) && o.deck.length === 3) f.deck = o.deck.map(s => types.map((t, i) => { const c = Array.isArray(s) && typeof s[i] === 'string' && Object.hasOwn(D.BY_ID, s[i]) ? D.BY_ID[s[i]] : null; return c && c.type === t && f.owned[c.id] ? c.id : null; }));
-    const own = (id, t) => (typeof id === 'string' && Object.hasOwn(D.BY_ID, id) && D.BY_ID[id].type === t && f.owned[id] ? id : null), seen = new Set(f.deck.flat());
-    const once = id => { if (!id || seen.has(id)) return null; seen.add(id); return id; };
-    f.aid = [0, 1, 2].map(i => { const a = Array.isArray(o.aid) && Array.isArray(o.aid[i]) ? o.aid[i] : []; return ['machine', 'pilote'].map((t, k) => { const l = [].concat(a[k] ?? []); return [0, 1, 2].map(j => once(own(l[j], t))); }); }); // avant la version 21 : une seule carte par emplacement
-    f.ctrl = [0, 1, 2].map(i => int(o.ctrl?.[i], 1, 0, 3)); f.pref = [0, 1, 2].map(i => int(o.pref?.[i], -1, -1, 2));
     f.tuto = !!o.tuto; f.sol = ['sol', 'vide', 'quai', 'noeud', 'fosse', 'anneau'].includes(o.sol) ? o.sol : '';
     for (const c of D.CARDS) if (o.foil && o.foil[c.id] && f.owned[c.id]) f.foil[c.id] = 1;
     f.jetons = int(o.jetons, 0, 0, 1e6); f.bons = [0, 1].map(i => int(Array.isArray(o.bons) ? o.bons[i] : 0, 0, 0, 999)); f.feat = !!o.feat; f.grat = int(o.grat, 3, 0, 999);
@@ -57,6 +70,6 @@
     const b = o.jobs || {}; f.jobs = { day: int(b.day, 0, 0, 1e7), prog: [0, 1, 2].map(i => int(Array.isArray(b.prog) ? b.prog[i] : 0, 0, 0, 99)) };
     return f;
   }
-  const api = { fresh, roll, add, buy, pool, sanitize, FOIL, PRICE, DUP, PITY_PROTO, PITY_RELIC };
+  const api = { equipe, force, fresh, roll, add, buy, pool, sanitize, FOIL, PRICE, DUP, PITY_PROTO, PITY_RELIC };
   if (typeof module !== 'undefined') module.exports = api; else root.Gacha = api;
 })(typeof window !== 'undefined' ? window : globalThis);

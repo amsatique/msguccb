@@ -45,6 +45,7 @@ HTML + JavaScript, sans dépendance ni build.
 python3 -m http.server 8000
 node tests/test.js          # moteur, tirage, import, cache hors ligne
 node tests/ui.js [dossier]  # parcours réel dans Chromium, captures facultatives
+node tests/ui.js [dossier] camp    # campagne : missions, étoiles, chapitres, hors ligne
 node tests/ui.js [dossier] 3d  # vue 3D : fiches, combat, Rupture
 node tests/ui.js [dossier] lieux   # les 4 terrains et les portraits
 node tests/ui.js [dossier] caisse  # l'ouverture de caisse
@@ -84,4 +85,4 @@ scp deploy/setup-dev-server.sh dev-server: && ssh -t dev-server sudo bash setup-
 ```
 
 En ajoutant un fichier au jeu, l'ajouter aussi à `FILES` dans `sw.js`.
-À chaque publication, augmenter ensemble `VERSION` (`data.js`, affichée en bas de l'accueil) et `CACHE` (`sw.js`).
+À chaque publication, augmenter ensemble `VERSION` (`data.js`, affichée dans les réglages) et `CACHE` (`sw.js`).

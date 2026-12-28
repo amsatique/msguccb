@@ -27,37 +27,43 @@
       $('.missions').onclick = e => { const b = e.target.closest('[data-m]'); if (b && !b.disabled) brief(+b.dataset.m); };
     },
     home() {
-      const err = problem(), jobs = Season.today(save, new Date());
-      scr.innerHTML = `<section class="home"><div class="lead"><h1>Trois machines.<br>Un câble à tenir.</h1><p>Glissez vos cartes sur le terrain, gardez l’ennemi dans votre zone de tir, puis déclenchez la Rupture.</p>
-        <div class="row"><button class="main big" id="lig">Ligue</button><button class="big" id="go">Partir en sortie</button><button class="big" id="camp">Campagne</button><button id="how">Comment jouer</button></div>${rung()}<p class="dim">${save.wins} victoire${save.wins > 1 ? 's' : ''} en ${save.games} sortie${save.games > 1 ? 's' : ''} · Pilote automatique niveau ${lvl()} sur 10${save.best ? ` · Record ${num(save.best)}` : ''}</p>${err ? `<p class="err">${err}</p>` : ''}<section class="jobs"><h2>Contrats du jour <small class="dim">${Season.JOB_PAY.jet} jetons et ${Season.JOB_PAY.scrap} ferraille chacun</small></h2><ul>${jobs.map(j => `<li class="${j.prog >= j.goal ? 'got' : ''}"><span>${j.text}</span><b>${j.prog} / ${j.goal}</b></li>`).join('')}</ul></section></div>
-        <div class="trio">${save.deck.map(s => (s[0] ? face(BY_ID[s[0]], save.owned[s[0]], 'button') : '')).join('')}</div></section>
-        <footer><button id="mute">${save.mute ? 'Activer le son' : 'Couper le son'}</button><button id="view">${save.view === '3d' ? 'Passer en vue 2D' : 'Passer en vue 3D'}</button>${save.view === '3d' && window.View3D ? `<button id="style">${View3D.reel ? 'Style dessiné' : 'Style réaliste'}</button>` : ''}<button id="fpsb">${save.fps ? 'Masquer les FPS' : 'Afficher les FPS'}</button>${save.fps && save.view === '3d' ? '<button id="banc">Test de fluidité</button>' : ''}<button id="exp">Exporter la sauvegarde</button><button id="imp">Importer</button><input id="file" type="file" accept=".json,application/json" hidden><span id="version" class="dim">Version ${VERSION.n} · ${VERSION.date}</span></footer>`;
-      $('#go').onclick = () => (err ? go('deck') : save.help ? field() : intro(field)); $('#how').onclick = () => help(); $('#camp').onclick = () => go('camp'); $('#lig').onclick = () => go('ligue');
-      $('.trio').onclick = e => e.target.closest('.card') && go('deck');
-      $('#mute').onclick = () => { save.mute = !save.mute; store(); go('home'); };
-      $('#view').onclick = () => { save.view = save.view === '3d' ? '2d' : '3d'; store(); look(); go('home'); };
-      if ($('#style')) $('#style').onclick = () => View3D.style();
-      $('#fpsb').onclick = () => { save.fps = !save.fps; store(); go('home'); };
-      if ($('#banc')) $('#banc').onclick = () => { if (!window.View3D) return toast('La vue 3D se charge encore, réessayez dans un instant.'); Banc.run().then(l => { go('home'); open(`<h2>Test de fluidité</h2><p>Faites une capture de ce tableau.</p><dl>${l.map(q => `<dt>${q[0]}</dt><dd>${q[1]}</dd>`).join('')}</dl><div class="row"><button class="main" data-close>Fermer</button></div>`); }); };
-      $('#exp').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(save)], { type: 'application/json' })); a.download = 'ligne-de-rupture.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
-      $('#imp').onclick = () => $('#file').click();
-      $('#file').onchange = async e => { let n = null; try { n = Gacha.sanitize(JSON.parse(await e.target.files[0].text())); } catch { /* fichier invalide */ } if (!n) return toast('Ce fichier n’est pas une sauvegarde valide.'); open('<h2>Remplacer votre partie ?</h2><p>La sauvegarde actuelle sera perdue.</p><div class="row"><button class="main" id="yes">Remplacer</button><button data-close>Annuler</button></div>'); $('#yes').onclick = () => { save = n; store(); dlg.close(); go('home'); }; };
+      const err = problem(), jobs = Season.today(save, new Date()), fait = jobs.filter(j => j.prog >= j.goal).length, trois = !!window.View3D;
+      scr.innerHTML = `<section class="accueil ${trois ? 'salle' : ''}">${trois ? '<canvas id="salle" aria-label="Votre équipe dans le hangar, à tourner au doigt"></canvas>' : ''}
+        <div class="haut">${rung()}<details class="jobs"><summary>Contrats du jour <b>${fait} / ${jobs.length}</b></summary><ul>${jobs.map(j => `<li class="${j.prog >= j.goal ? 'got' : ''}"><span>${j.text}</span><b>${j.prog} / ${j.goal}</b></li>`).join('')}</ul></details></div>
+        ${trois ? `<div class="noms">${save.deck.map((q, i) => (q[0] ? `<button data-u="${i}"><b>${BY_ID[q[0]].name}</b><small>${q[1] ? BY_ID[q[1]].name : 'Sans pilote'}</small></button>` : '')).join('')}</div>` : `<div class="trio">${save.deck.map(q => (q[0] ? face(BY_ID[q[0]], save.owned[q[0]], 'button') : '')).join('')}</div>`}
+        <div class="bas"><button id="reg">Réglages</button><p>Équipe ${save.equipe + 1} · Force <b>${num(total(save))}</b>${err ? `<span class="err">${err}</span>` : ''}</p><button class="main" id="combat">Combattre</button></div></section>`;
+      $('#combat').onclick = () => { Sound.tap(); combattre(); }; $('#reg').onclick = reglages;
+      if ($('.trio')) $('.trio').onclick = e => e.target.closest('.card') && go('deck');
+      if (trois) {
+        const noms = $('.noms'), at = i => { vise = [i, 0]; go('deck'); }; noms.onclick = e => { const b = e.target.closest('[data-u]'); if (b) at(+b.dataset.u); };
+        fin = View3D.hangar($('#salle'), save.deck.map(q => BY_ID[q[0]] || null), [0, 1, 2].map(i => noms.querySelector(`[data-u="${i}"]`)), at); if (!fin) { $('.accueil').classList.remove('salle'); $('#salle').remove(); }
+      }
     },
     deck() {
-      const cost = Engine.deckCost(save.deck), esc = Engine.aidCost(save.aid), err = problem(), bar = (t, v, m) => `<div class="cost ${v > m ? 'over' : ''}">${t} <b>${v}</b> / ${m}<i><u style="transform:scaleX(${Math.min(1, v / m)})"></u></i></div>`;
-      const cell = (i, j) => { const id = slot(i, j), at = `data-s="${i}" data-t="${j}"`, t = PLACE[j].toLowerCase(); return id ? face(BY_ID[id], save.owned[id], 'button', at, j > 2 ? BY_ID[id].esc.name : '') : `<button class="card empty" ${at} ${j > 2 ? `aria-label="Ajouter : ${t}"` : ''}>${j > 2 ? '+' : `Ajouter : ${t}`}</button>`; };
-      const three = (i, j, t) => `<div class="trois"><small class="tag">${t}</small><div>${[0, 1, 2].map(k => cell(i, j + k)).join('')}</div></div>`;
-      // Pilotage de départ, manœuvre prioritaire de l'IA, et accord entre le pilote et l'arme de la Majeure
-      const drive = (s, i) => { const m = BY_ID[s[0]], p = BY_ID[s[1]], major = m?.ops.find(o => o.x > 1); if (!m) return ''; return `<div class="drive"><button data-ctrl="${i}"><small>Pilotage</small><b>${Battle.CTRL[save.ctrl[i]]}</b></button>${save.ctrl[i] > 1 ? `<button data-pref="${i}"><small>Priorité</small><b>${Battle.prefName(m, save.pref[i])}</b></button>` : ''}<p>${DRIVE[save.ctrl[i]]}</p>${major && p ? `<p class="${Engine.suited(m, p) ? 'good' : 'err'}">${major.name} : ${Engine.suited(m, p) ? 'pilote adapté' : `−${Math.round((1 - Engine.MISFIT) * 100)} % sans un pilote ${WEAPONS[m.weapon].name}`}</p>` : ''}</div>`; };
-      const duo = s => s[0] && BY_ID[s[0]].duo && BY_ID[s[0]].duo === s[1];
-      scr.innerHTML = `<div class="head"><h1>Hangar</h1><div class="row">${bar('Unités', cost, COST_LIMIT)}${bar('Escorte', esc, AID_LIMIT)}<button id="auto">Composer l’escorte</button></div></div>${err ? `<p class="err">${err}</p>` : ''}
-        <p class="dim">Les Renforts sont des machines que vous appelez en combat, une à la fois et dans l’ordre. Les Soutiens sont des pilotes que vous engagez sur l’écran de Rupture, en attaque ou en défense, pour un point tactique chacun. À partir de la cadence ${ESC_NEED}, chacun ajoute sa compétence. L’escorte est facultative.</p>
-        <div class="slots">${save.deck.map((s, i) => `<section><h2>Unité ${i + 1}${duo(s) ? '<em>Duo</em>' : ''}<span>${Engine.slotCost(s)}</span></h2>${[0, 1, 2].map(j => `<div class="${j ? '' : 'wide'}">${cell(i, j)}</div>`).join('')}${three(i, 3, 'Renforts')}${three(i, 6, 'Soutiens')}${drive(s, i)}</section>`).join('')}</div><h2 class="sub">Appuis <small class="dim">un appel chacun par combat, sans coût</small></h2><div class="slots sups">${save.support.map((id, i) => id ? face(BY_ID[id], save.owned[id], 'button', `data-a="${i}"`) : `<button class="card empty" data-a="${i}">Ajouter : appui</button>`).join('')}</div>`;
-      scr.querySelectorAll('[data-ctrl]').forEach(b => (b.onclick = () => { const i = b.dataset.ctrl; save.ctrl[i] = Battle.ORDER[save.ctrl[i]]; again(); }));
+      const err = problem(), cost = Engine.deckCost(save.deck), esc = Engine.aidCost(save.aid), tot = total(save), [vi, vj] = vise, vk = vj === 'a' ? 'appui' : KINDS[vj];
+      const bar = (k, t, v, m) => `<div class="cost ${v > m ? 'over' : ''}" data-c="${k}">${t} <b>${v}</b> / ${m}<i><u style="transform:scaleX(${Math.min(1, v / m)})"></u></i></div>`;
+      // Case : l'image de la carte et son nom, rien d'autre ; la fiche donne le détail
+      const cell = (id, at, t, big) => { const c = id && BY_ID[id]; return `<button class="case ${c ? 'r' + c.r : 'vide'} ${big ? 'big' : ''}" ${at} aria-label="${c ? `${t} : ${c.name}` : `Ajouter : ${t.toLowerCase()}`}">${c ? `${Art.card(c)}<b>${c.name}</b>${c.cost ? `<i>${c.cost}</i>` : ''}` : `<span>${big ? t : '+'}</span>`}</button>`; };
+      const de = (i, j, big) => cell(slot(i, j), `data-s="${i}" data-t="${j}" ${vi === i && vj === j ? 'aria-current="true"' : ''}`, PLACE[j], big);
+      const drive = (q, i) => { const m = BY_ID[q[0]], p = BY_ID[q[1]], major = m?.ops.find(o => o.x > 1); if (!m) return ''; return `<div class="drive"><button data-ctrl="${i}"><small>Pilotage</small><b>${Battle.CTRL[save.ctrl[i]]}</b></button>${save.ctrl[i] > 1 ? `<button data-pref="${i}"><small>Priorité</small><b>${Battle.prefName(m, save.pref[i])}</b></button>` : ''}${major && p ? `<p class="${Engine.suited(m, p) ? 'good' : 'err'}">${major.name} : ${Engine.suited(m, p) ? 'pilote adapté' : `−${Math.round((1 - Engine.MISFIT) * 100)} % sans un pilote ${WEAPONS[m.weapon].name}`}</p>` : '<p>&nbsp;</p>'}</div>`; };
+      const duo = q => q[0] && BY_ID[q[0]].duo && BY_ID[q[0]].duo === q[1], pris = new Set([...save.deck.flat(), ...save.aid.flat(2), ...save.support]);
+      const l = CARDS.filter(c => c.type === vk && save.owned[c.id]).sort((a, b) => b.r - a.r || (a.cost || 0) - (b.cost || 0)), cur = vj === 'a' ? save.support[vi] : slot(vi, vj);
+      scr.innerHTML = `<section class="atelier"><div class="head"><div class="tabs" role="group" aria-label="Équipes gardées">${[0, 1, 2, 3].map(n => `<button data-eq="${n}" aria-pressed="${n === save.equipe}">Équipe ${n + 1}</button>`).join('')}</div>${bar('u', 'Unités', cost, COST_LIMIT)}${bar('e', 'Escorte', esc, AID_LIMIT)}<div class="force">Force <b>${num(tot)}</b><em></em></div></div>
+        <div class="monte">${save.deck.map((q, i) => `<section data-i="${i}"><h2>Unité ${i + 1}${duo(q) ? '<em>Duo</em>' : ''}<span>${num(Gacha.force(save, q))}</span></h2><div class="trio3">${de(i, 0, 1)}${de(i, 1, 1)}${de(i, 2, 1)}</div><div class="trois"><small class="tag">Renforts</small>${[3, 4, 5].map(j => de(i, j)).join('')}</div><div class="trois"><small class="tag">Soutiens</small>${[6, 7, 8].map(j => de(i, j)).join('')}</div>${drive(q, i)}</section>`).join('')}
+        <section class="appuis"><h2>Appuis</h2>${save.support.map((id, i) => cell(id, `data-a="${i}" ${vj === 'a' && vi === i ? 'aria-current="true"' : ''}`, 'Appui', 1)).join('')}<button id="auto">Escorte auto</button></section></div>
+        ${err ? `<p class="err">${err}</p>` : ''}
+        <div class="reserve"><div class="quoi"><strong>${vj === 'a' ? 'Appui' : PLACE[vj]}${vj === 'a' ? '' : `, unité ${vi + 1}`}</strong><span class="dim">${AIDE[vj === 'a' ? 3 : vj < 3 ? 0 : vj < 6 ? 1 : 2]}</span>${cur ? '<button id="fiche">Fiche</button>' : ''}${cur && (vj === 'a' || vj > 1) ? '<button id="rm">Retirer</button>' : ''}</div>
+        <div class="bande">${l.map(c => face(c, save.owned[c.id], 'button', `${c.id === cur ? 'aria-current="true"' : ''} ${pris.has(c.id) ? 'data-pris' : ''}`, vj > 2 && c.esc ? `${c.esc.name} : ${c.esc.text}` : '')).join('') || '<p>Aucune carte de ce type pour l’instant. Le tirage en contient.</p>'}</div></div></section>`;
+      const bande = scr.querySelector('.bande'); { const q = bande.querySelector('[aria-current]'); if (q) bande.scrollLeft = q.offsetLeft - bande.offsetLeft - 80; }
+      bande.onscroll = () => { defil = [vk, bande.scrollLeft]; }; if (defil && defil[0] === vk) bande.scrollLeft = defil[1];
+      const em = scr.querySelector('.force em'); if (avant !== null && avant !== tot) { em.textContent = `${tot > avant ? '+' : '−'}${num(Math.abs(tot - avant))}`; em.className = tot > avant ? 'good' : 'err'; } avant = tot;
+      const again = () => { store(); encore(); };
+      scr.querySelectorAll('[data-eq]').forEach(b => (b.onclick = () => { Sound.tap(); avant = null; const neuf = !save.equipes[b.dataset.eq] && +b.dataset.eq !== save.equipe; Gacha.equipe(save, +b.dataset.eq); again(); if (neuf) toast('Nouvelle équipe, copiée sur la précédente.'); }));
+      scr.querySelectorAll('[data-ctrl]').forEach(b => (b.onclick = () => { const i = b.dataset.ctrl; save.ctrl[i] = Battle.ORDER[save.ctrl[i]]; again(); toast(DRIVE[save.ctrl[i]]); }));
       scr.querySelectorAll('[data-pref]').forEach(b => (b.onclick = () => { const i = b.dataset.pref; save.pref[i] = Battle.nextPref(BY_ID[save.deck[i][0]], save.pref[i]); again(); }));
-      const again = () => { const y = scr.scrollTop; store(); go('deck'); scr.scrollTop = y; };
-      scr.onclick = e => { const b = e.target.closest('[data-s]'), a = e.target.closest('[data-a]'); if (b) choose(+b.dataset.s, +b.dataset.t); else if (a) chooseSup(+a.dataset.a); };
-      $('#auto').onclick = () => { escort(); store(); go('deck'); };
+      $('#auto').onclick = () => { escort(); again(); }; if ($('#fiche')) $('#fiche').onclick = () => detail(BY_ID[cur]); if ($('#rm')) $('#rm').onclick = () => pose(save, vise, null) || again();
+      scr.onclick = e => { const b = e.target.closest('.case'), c = e.target.closest('.bande .card'); if (b) { Sound.tap(); vise = lieuDe(b); defil = null; encore(); } else if (c && c.dataset.id !== cur) { pose(save, vise, c.dataset.id); Sound.tap(); again(); } else if (c) detail(BY_ID[cur]); };
+      glisse($('.atelier'), again);
     },
     ligue() {
       const now = new Date(), n = save.season.n, z = Season.info(n), pts = save.season.pts, k = Season.classOf(pts), c = Season.CLASSES[k], up = Season.CLASSES[k + 1], err = problem(), foes = Season.opponents(n, now, pts, save.season.games);
@@ -101,12 +107,31 @@
   const KINDS = [...TYPES, 'machine', 'machine', 'machine', 'pilote', 'pilote', 'pilote'], PLACE = ['Machine', 'Pilote', 'Équipement', 'Renfort', 'Renfort', 'Renfort', 'Soutien', 'Soutien', 'Soutien'];
   const slot = (i, j) => (j < 3 ? save.deck[i][j] : save.aid[i][j < 6 ? 0 : 1][j % 3]), setSlot = (i, j, id) => { if (j < 3) save.deck[i][j] = id; else save.aid[i][j < 6 ? 0 : 1][j % 3] = id; };
   const problem = () => Engine.deckError(save.deck) || Engine.aidError(save.deck, save.aid);
-  function choose(i, j) {
-    const l = CARDS.filter(c => c.type === KINDS[j] && save.owned[c.id]).sort((a, b) => b.r - a.r || a.cost - b.cost), cur = slot(i, j), room = (j < 3 ? COST_LIMIT - Engine.deckCost(save.deck) : AID_LIMIT - Engine.aidCost(save.aid)) + (cur ? BY_ID[cur].cost : 0);
-    open(`<div class="head"><h2>${PLACE[j]}, unité ${i + 1}</h2><div class="row">${j >= 2 && cur ? '<button id="rm">Retirer</button>' : ''}<button data-close>Fermer</button></div></div><p class="dim">${room} points disponibles. Choisir une carte déjà en service échange les deux.</p>${l.length ? `<div class="grid">${l.map(c => face(c, save.owned[c.id], 'button', c.id === cur ? 'aria-current="true"' : '', j > 2 ? `${c.esc.name} : ${c.esc.text}` : '')).join('')}</div>` : '<p>Aucun équipement pour l’instant. Le tirage en contient.</p>'}`);
-    const put = id => { if (id) for (let a = 0; a < 3; a++) KINDS.forEach((t, b) => { if (t === KINDS[j] && (a !== i || b !== j) && slot(a, b) === id) setSlot(a, b, cur); }); setSlot(i, j, id); store(); dlg.close(); go('deck'); };
-    if ($('#rm')) $('#rm').onclick = () => put(null);
-    const g = dlg.querySelector('.grid'); if (g) g.onclick = e => { const b = e.target.closest('.card'); if (b) put(b.dataset.id); };
+  const AIDE = ['Tirez une carte vers le haut jusqu’à une unité, ou touchez-la.', 'Machines que vous appelez en combat, une à la fois et dans l’ordre.', 'Pilotes à engager sur l’écran de Rupture, un point tactique chacun.', 'Un appel chacun par combat, sans coût.'];
+  // Hangar : case visée [unité, emplacement] (ou [n, 'a'] pour un appui), position de la réserve, force affichée avant le changement
+  let vise = [0, 0], defil = null, avant = null, fin = null;
+  const lieuDe = b => (b.dataset.a !== undefined ? [+b.dataset.a, 'a'] : [+b.dataset.s, +b.dataset.t]), total = q => q.deck.reduce((n, d) => n + Gacha.force(q, d), 0), encore = () => { const y = scr.scrollTop; go('deck'); scr.scrollTop = y; };
+  // Pose une carte dans une case ; déjà en service ailleurs, elle échange sa place avec celle qui s'y trouvait
+  function pose(q, [i, j], id) {
+    if (j === 'a') { const o = q.support[i]; if (id && q.support[1 - i] === id) q.support[1 - i] = o; q.support[i] = id; return; }
+    const lit = (a, b) => (b < 3 ? q.deck[a][b] : q.aid[a][b < 6 ? 0 : 1][b % 3]), met = (a, b, v) => { if (b < 3) q.deck[a][b] = v; else q.aid[a][b < 6 ? 0 : 1][b % 3] = v; }, o = lit(i, j);
+    if (id) for (let a = 0; a < 3; a++) KINDS.forEach((t, b) => { if (t === KINDS[j] && (a !== i || b !== j) && lit(a, b) === id) met(a, b, o); }); met(i, j, id);
+  }
+  // Glisser au doigt : vers le haut depuis la réserve (le geste horizontal la fait défiler), dans tous les sens depuis une case.
+  // Au-dessus d'une case qui convient, la force et les coûts affichent déjà le résultat.
+  function glisse(box, again) {
+    let d = null; const cible = e => document.elementFromPoint(e.clientX, e.clientY), type = p => (p[1] === 'a' ? 'appui' : KINDS[p[1]]);
+    const montre = () => { const em = scr.querySelector('.force em'); if (!d.sur) { em.textContent = ''; scr.querySelectorAll('[data-c]').forEach(q => q.classList.toggle('over', +q.querySelector('b').textContent > (q.dataset.c === 'u' ? COST_LIMIT : AID_LIMIT))); return; } const q = JSON.parse(JSON.stringify({ deck: save.deck, aid: save.aid, support: save.support })); q.owned = save.owned; pose(q, lieuDe(d.sur), d.id); const n = total(q) - total(save); em.textContent = n ? `${n > 0 ? '+' : '−'}${num(Math.abs(n))}` : 'inchangée'; em.className = n > 0 ? 'good' : n < 0 ? 'err' : 'dim'; for (const [k, v, m] of [['u', Engine.deckCost(q.deck), COST_LIMIT], ['e', Engine.aidCost(q.aid), AID_LIMIT]]) box.querySelector(`[data-c="${k}"]`).classList.toggle('over', v > m); };
+    const lache = () => { if (!d) return; d.ghost?.remove(); d.sur?.classList.remove('sur'); box.classList.remove('tire'); box.querySelectorAll('.ok').forEach(b => b.classList.remove('ok')); d = null; };
+    box.onpointerdown = e => { if (d || !e.isPrimary) return; const c = e.target.closest('.bande .card'), b = e.target.closest('.case:not(.vide)'); if (!c && !b) return; const p = b && lieuDe(b), id = c ? c.dataset.id : p[1] === 'a' ? save.support[p[0]] : slot(...p); d = { id, p, x: e.clientX, y: e.clientY, el: c || b, n: e.pointerId }; };
+    box.onpointermove = e => {
+      if (!d || e.pointerId !== d.n) return; const dx = e.clientX - d.x, dy = e.clientY - d.y;
+      if (!d.ghost) { if (d.p ? Math.hypot(dx, dy) < 9 : dy > -9 || -dy < Math.abs(dx) * .35) return; const c = BY_ID[d.id], g = d.ghost = document.createElement('div'); g.className = `case big tenue r${c.r}`; g.innerHTML = `${Art.card(c)}<b>${c.name}</b>`; document.body.append(g); try { box.setPointerCapture(e.pointerId); } catch { /* doigt déjà levé */ } box.classList.add('tire'); box.querySelectorAll('.case').forEach(b => b.classList.toggle('ok', type(lieuDe(b)) === c.type)); }
+      d.ghost.style.transform = `translate(${e.clientX}px,${e.clientY}px) translate(-50%,-62%)`; const q = cible(e)?.closest('.case'), sur = q && q.classList.contains('ok') ? q : null; if (sur !== d.sur) { d.sur?.classList.remove('sur'); sur?.classList.add('sur'); d.sur = sur; montre(); }
+    };
+    box.onpointerup = e => { if (!d || e.pointerId !== d.n) return; if (!d.ghost) return lache(); const { sur, p, id } = d, hors = p && (p[1] === 'a' || p[1] > 1) && cible(e)?.closest('.reserve'); lache(); if (sur) { vise = lieuDe(sur); pose(save, vise, id); Sound.tap(); again(); } else if (hors) { vise = p; pose(save, p, null); again(); } else montreRien(); };
+    const montreRien = () => { const em = scr.querySelector('.force em'); if (em) em.textContent = ''; encore(); };
+    box.onpointercancel = lache;
   }
   // Escorte automatique : les meilleurs soutiens libres, puis les renforts les plus chers qui tiennent dans le budget
   function escort() {
@@ -122,13 +147,26 @@
     const done = b => { const g = Gacha.buy(save, c.id, b); if (!g) return; Sound.card(c.r); store(); dlg.close(); SCREENS.pull('comptoir'); toast(`${c.name} : ${g.isNew ? 'nouvelle carte' : 'niveau ' + g.level}`); };
     $('#buy').onclick = () => done(false); if ($('#bon')) $('#bon').onclick = () => done(true); $('#see').onclick = () => detail(c);
   }
-  function chooseSup(i) {
-    const cur = save.support[i], l = CARDS.filter(c => c.type === 'appui' && save.owned[c.id]);
-    open(`<div class="head"><h2>Appui ${i + 1}</h2><div class="row">${cur ? '<button id="rm">Retirer</button>' : ''}<button data-close>Fermer</button></div></div><div class="grid">${l.map(c => face(c, save.owned[c.id], 'button', c.id === cur ? 'aria-current="true"' : '')).join('')}</div>`);
-    const put = id => { if (id && save.support[1 - i] === id) save.support[1 - i] = cur; save.support[i] = id; store(); dlg.close(); go('deck'); };
-    if ($('#rm')) $('#rm').onclick = () => put(null);
-    dlg.querySelector('.grid').onclick = e => { const b = e.target.closest('.card'); if (b) put(b.dataset.id); };
+  // Un seul bouton pour se battre : trois façons, la suite de la campagne en tête
+  function combattre() {
+    const err = problem(), k = MISSIONS.findIndex((_, i) => !(save.stars[i] & 1)), m = MISSIONS[k], c = Season.CLASSES[Season.classOf(save.season.pts)];
+    open(`<div class="head"><h2>Combattre</h2><button data-close>Fermer</button></div>${err ? `<p class="err">${err}</p>` : ''}<div class="modes"><button class="main" id="camp"><strong>Campagne</strong><span>${m ? `Mission ${k + 1}, ${m.name}` : 'Toutes les missions sont réussies'}</span></button><button id="lig"><strong>Ligue</strong><span>${c.name}, ${save.season.pts} points</span></button><button id="go"><strong>Sortie libre</strong><span>Contre l’IA, sur le terrain de votre choix</span></button></div><button id="how">Comment jouer</button>`);
+    $('#camp').onclick = () => { dlg.close(); go('camp'); if (m) { chap = Math.floor(k / PER); go('camp'); brief(k); } }; $('#lig').onclick = () => { dlg.close(); go('ligue'); };
+    $('#go').onclick = () => { if (err) { dlg.close(); go('deck'); } else if (save.help) field(); else intro(field); }; $('#how').onclick = () => help();
   }
+  function reglages() {
+    const li = (t, id, b) => `<li><span>${t}</span><button id="${id}">${b}</button></li>`;
+    open(`<div class="head"><h2>Réglages</h2><button data-close>Fermer</button></div><ul class="reglages">${li('Son', 'mute', save.mute ? 'Activer' : 'Couper')}${li('Images par seconde', 'fpsb', save.fps ? 'Masquer' : 'Afficher')}${save.fps ? li('Fluidité de cet appareil', 'banc', 'Tester') : ''}${li('Règles du jeu', 'how', 'Comment jouer')}${li('Sauvegarde', 'exp', 'Exporter')}${li('Remplacer par un fichier', 'imp', 'Importer')}</ul><input id="file" type="file" accept=".json,application/json" hidden><p class="dim">${save.wins} victoire${save.wins > 1 ? 's' : ''} en ${save.games} sortie${save.games > 1 ? 's' : ''} · Pilote automatique niveau ${lvl()} sur 10${save.best ? ` · Record ${num(save.best)}` : ''}<br><span id="version">Version ${VERSION.n} · ${VERSION.date}</span></p>`);
+    const re = () => { store(); go('home'); reglages(); };
+    $('#mute').onclick = () => { save.mute = !save.mute; re(); }; $('#fpsb').onclick = () => { save.fps = !save.fps; re(); }; $('#how').onclick = () => help();
+    if ($('#banc')) $('#banc').onclick = () => { if (!window.View3D) return toast('La vue 3D se charge encore, réessayez dans un instant.'); dlg.close(); quitte(); Banc.run().then(l => { go('home'); open(`<h2>Test de fluidité</h2><p>Faites une capture de ce tableau.</p><dl>${l.map(q => `<dt>${q[0]}</dt><dd>${q[1]}</dd>`).join('')}</dl><div class="row"><button class="main" data-close>Fermer</button></div>`); }); };
+    $('#exp').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(save)], { type: 'application/json' })); a.download = 'ligne-de-rupture.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
+    $('#imp').onclick = () => $('#file').click();
+    $('#file').onchange = async e => { let n = null; try { n = Gacha.sanitize(JSON.parse(await e.target.files[0].text())); } catch { /* fichier invalide */ } if (!n) return toast('Ce fichier n’est pas une sauvegarde valide.'); open('<h2>Remplacer votre partie ?</h2><p>La sauvegarde actuelle sera perdue.</p><div class="row"><button class="main" id="yes">Remplacer</button><button data-close>Annuler</button></div>'); $('#yes').onclick = () => { save = n; store(); dlg.close(); go('home'); }; };
+  }
+  // Le hangar 3D s'arrête dès qu'on quitte l'accueil, combat compris
+  function quitte() { fin?.(); fin = null; }
+  { const f = Battle.start; Battle.start = (...a) => { quitte(); return f.apply(Battle, a); }; }
   function brief(i) {
     const m = MISSIONS[i], p = BY_ID[m.who], got = save.stars[i] || 0, err = problem();
     open(`<div class="brief"><figure>${Art.card(p)}<figcaption>${p.name}</figcaption></figure><div><h2>${i + 1}. ${m.name}</h2><p class="say">${m.text}</p><p><b>${GOALS[m.goal]}</b> · ${m.lieu || MAPS[m.map].name}, ${TERRAINS[MAPS[m.map].terrain].toLowerCase()}</p><ul>${Campaign.starText(i).map((t, j) => `<li class="${got & (1 << j) ? 'got' : ''}">${t}</li>`).join('')}</ul>${err ? `<p class="err">${err}</p>` : ''}<div class="row"><button class="main big" id="fight" ${err ? 'disabled' : ''}>Lancer la mission</button><button id="hang">Hangar</button><button data-close>Fermer</button></div></div></div>`);
@@ -136,7 +174,7 @@
   }
   function mission(i) {
     const c = Campaign.setup(i);
-    Battle.start({ decks: [Campaign.team(i, save.deck.map(s => [...s])), c.foe], levels: [{ ...save.owned }, c.foeLevels], map: c.map, obs: c.obs, tp: c.tp, seed: Math.floor(rand() * 2 ** 32), view: save.view, fps: save.fps, pilot: lvl(), ctrl: [...save.ctrl], pref: [...save.pref], skill: [Engine.autoSkill(lvl()), c.foeSkill], time: c.time, gauge: c.gauge, goal: c.goal, boost: c.boost, supports: [[...save.support], c.foeSup], aids: [Campaign.team(i, save.aid.map(s => [...s])), c.foeAid], title: GOALS[c.goal] }, s => endMission(i, s));
+    Battle.start({ decks: [Campaign.team(i, save.deck.map(s => [...s])), c.foe], levels: [{ ...save.owned }, c.foeLevels], map: c.map, obs: c.obs, tp: c.tp, seed: Math.floor(rand() * 2 ** 32), fps: save.fps, pilot: lvl(), ctrl: [...save.ctrl], pref: [...save.pref], skill: [Engine.autoSkill(lvl()), c.foeSkill], time: c.time, gauge: c.gauge, goal: c.goal, boost: c.boost, supports: [[...save.support], c.foeSup], aids: [Campaign.team(i, save.aid.map(s => [...s])), c.foeAid], title: GOALS[c.goal] }, s => endMission(i, s));
   }
   function endMission(i, s) {
     const r = Campaign.stars(i, s), old = save.stars[i] || 0, now = r.reduce((n, b, j) => n | (b ? 1 << j : 0), old), win = r[0], fresh = count(now) - count(old), scrap = (win ? 120 : 80) + fresh * 150;
@@ -163,7 +201,7 @@
   }
   function ranked(o) {
     const z = Season.info(save.season.n), old = save.season.pts, seasonN = save.season.n;
-    Battle.start({ decks: [save.deck.map(s => [...s]), o.deck], levels: [{ ...save.owned }, o.levels], map: o.map, seed: Math.floor(rand() * 2 ** 32), view: save.view, fps: save.fps, pilot: lvl(), ctrl: [...save.ctrl], pref: [...save.pref], skill: [Engine.autoSkill(lvl()), o.skill], supports: [[...save.support], o.sup], aids: [save.aid.map(s => [...s]), o.aid], theme: { weapon: z.weapon, val: z.val }, title: `Ligue · ${o.name}` }, s => {
+    Battle.start({ decks: [save.deck.map(s => [...s]), o.deck], levels: [{ ...save.owned }, o.levels], map: o.map, seed: Math.floor(rand() * 2 ** 32), fps: save.fps, pilot: lvl(), ctrl: [...save.ctrl], pref: [...save.pref], skill: [Engine.autoSkill(lvl()), o.skill], supports: [[...save.support], o.sup], aids: [save.aid.map(s => [...s]), o.aid], theme: { weapon: z.weapon, val: z.val }, title: `Ligue · ${o.name}` }, s => {
       const win = s.over === 0, scrap = win ? 280 + o.rank * 15 : 130; if (save.season.n === seasonN) { save.season.pts = Season.score(old, win, o); save.season.games++; } save.scrap += scrap;
       const now = save.season.pts, up = Season.classOf(now) > Season.classOf(old), extra = payout(s, win), note = tally(s, 'ligue', { Prudent: .8, Risqué: 1.3 }[o.label] || 1); store(); go('ligue');
       open(`<div><h2>${win ? `Victoire contre ${o.name}` : s.over < 0 ? 'Égalité' : `${o.name} l’emporte`}</h2>${up ? `<p class="say">Vous passez ${Season.CLASSES[Season.classOf(now)].name}.</p>` : ''}${note.html}<dl><dt>Points de Ligue</dt><dd>${old} → ${now}</dd><dt>Ferraille</dt><dd>+${scrap + note.scrap}</dd>${extra}${save.fps && s.perf ? `<dt>Fluidité</dt><dd>${s.perf}</dd>` : ''}</dl><div class="row"><button class="main big" data-close>Adversaire suivant</button><button id="grat">Gratter (${save.grat})</button></div></div>`);
@@ -173,14 +211,14 @@
   function pull(n, cost, box = 'ligne') {
     if (save.scrap < cost) return; save.scrap -= cost; const got = [...Array(n)].map(() => Gacha.roll(save, rand, box, Season.info(save.season.n).feat)); store();
     const then = () => go('pull'), rank = g => BY_ID[g.id].r * 4 + (BY_ID[g.id].type === 'machine' ? 2 : 0) + (g.isNew ? 1 : 0) + (g.foil ? .5 : 0), best = got.reduce((b, g, i) => (rank(g) > rank(got[b]) ? i : b), 0);
-    if (save.view !== '3d' || !window.View3D || matchMedia('(prefers-reduced-motion: reduce)').matches || !unbox(got, best, then)) reveal(got, then);
+    if (!window.View3D || matchMedia('(prefers-reduced-motion: reduce)').matches || !unbox(got, best, then)) reveal(got, then);
   }
   // La plus belle carte du tirage sort d'une caisse en 3D ; les autres suivent dans la grille
   function unbox(got, best, then) {
     const g = got[best], c = BY_ID[g.id], tone = ['#c3cfc6', '#6fd0b6', '#ff8a5c', '#ffd84f'][c.r], more = got.length > 1;
     open(`<div class="unbox r${c.r}"><canvas aria-label="Ouverture de la caisse"></canvas>${c.type === 'machine' ? '' : `<div class="pop" hidden>${face(c, g.level, 'div')}</div>`}<div class="cap" hidden><i>${RARITIES[c.r].name}${g.isNew ? ', nouvelle' : g.salvage ? '' : `, niveau ${g.level}`}${g.foil ? ', brillante' : ''}</i><h2>${c.name}</h2><p>${line(c)}</p></div><button id="skip">Passer</button></div>`);
     const cap = dlg.querySelector('.cap'), pop = dlg.querySelector('.pop'), btn = $('#skip'); let done = false;
-    const run = View3D.crate(dlg.querySelector('canvas'), c, tone, k => { if (k === 'land') Sound.boom(); else if (k === 'charge') Sound.wind(); else if (k === 'open') { Sound.rupture(); if (pop) pop.hidden = false; } else { done = true; Sound.card(c.r); cap.hidden = false; btn.textContent = more ? 'Voir les autres cartes' : 'Continuer'; btn.className = 'main'; } });
+    const run = View3D.crate(dlg.querySelector('canvas'), c, tone, (k, n) => { if (k === 'land') Sound.boom(); else if (k === 'charge') Sound.wind(); else if (k === 'cran') Sound.cran(n); else if (k === 'pas' || k === 'pan') Sound.step(1); else if (k === 'open') { Sound.rupture(); if (pop) pop.hidden = false; } else { done = true; Sound.card(c.r); cap.hidden = false; btn.textContent = more ? 'Voir les autres cartes' : 'Continuer'; btn.className = 'main'; } });
     if (!run) return false;
     dlg.onclose = () => { run.stop(); then(); };
     btn.onclick = () => { if (!done) return run.skip(); if (!more) return dlg.close(); run.stop(); reveal(got, then, best); };
@@ -205,7 +243,7 @@
   }
   function tuto() {
     dlg.onclose = null; dlg.close(); save.help = true; store();
-    Tuto.run(save.view, ok => { const first = ok && !save.tuto; if (first) { save.tuto = true; save.jetons += 10; } store(); go('home'); open(ok ? `<h2>Vous connaissez l’essentiel</h2><p>${first ? 'Vous gagnez 10 jetons. ' : ''}La campagne est le meilleur endroit pour continuer. Les règles complètes restent dans « Comment jouer ».</p><div class="row"><button class="main big" id="camp1">Campagne</button><button data-close>Fermer</button></div>` : '<h2>Tutoriel interrompu</h2><p>Vous pouvez le reprendre depuis « Comment jouer ».</p><button class="main big" data-close>Fermer</button>'); if (ok) $('#camp1').onclick = () => { dlg.close(); go('camp'); }; });
+    Tuto.run(ok => { const first = ok && !save.tuto; if (first) { save.tuto = true; save.jetons += 10; } store(); go('home'); open(ok ? `<h2>Vous connaissez l’essentiel</h2><p>${first ? 'Vous gagnez 10 jetons. ' : ''}La campagne est le meilleur endroit pour continuer. Les règles complètes restent dans « Comment jouer ».</p><div class="row"><button class="main big" id="camp1">Campagne</button><button data-close>Fermer</button></div>` : '<h2>Tutoriel interrompu</h2><p>Vous pouvez le reprendre depuis « Comment jouer ».</p><button class="main big" data-close>Fermer</button>'); if (ok) $('#camp1').onclick = () => { dlg.close(); go('camp'); }; });
   }
   // Choix du terrain avant une sortie : au sol ou dans le vide
   function field() {
@@ -216,7 +254,7 @@
   function sortie() {
     const seed = Math.floor(rand() * 2 ** 32), r = Engine.rng(seed), foe = Engine.enemyDeck(save.rank, r), aid = Engine.enemyAids(save.rank, r, foe), lv = Object.fromEntries([...foe.flat(), ...aid.flat(2)].filter(Boolean).map(id => [id, 1 + Math.floor(save.rank / 3)]));
     const foeSup = save.rank < 3 ? [] : SUPPORTS.filter(c => c.r <= save.rank / 3).sort(() => r() - .5).slice(0, save.rank < 6 ? 1 : 2).map(c => c.id);
-    Battle.start({ decks: [save.deck.map(s => [...s]), foe], levels: [{ ...save.owned }, lv], map: pickMap(r), seed, view: save.view, fps: save.fps, pilot: lvl(), ctrl: [...save.ctrl], pref: [...save.pref], skill: [Engine.autoSkill(lvl()), .1 + save.rank * .09], supports: [[...save.support], foeSup], aids: [save.aid.map(s => [...s]), aid] }, end);
+    Battle.start({ decks: [save.deck.map(s => [...s]), foe], levels: [{ ...save.owned }, lv], map: pickMap(r), seed, fps: save.fps, pilot: lvl(), ctrl: [...save.ctrl], pref: [...save.pref], skill: [Engine.autoSkill(lvl()), .1 + save.rank * .09], supports: [[...save.support], foeSup], aids: [save.aid.map(s => [...s]), aid] }, end);
   }
   function end(s) {
     const win = s.over === 0, scrap = win ? 250 + save.rank * 15 : 120; save.scrap += scrap; const extra = payout(s, win), note = tally(s, 'sortie');
@@ -225,10 +263,9 @@
     $('#again').onclick = () => { dlg.close(); sortie(); };
   }
   let here = 'home', shots = null;
-  // Les cartes suivent la vue choisie : rendus 3D ou dessins 2D
-  function look() { if (window.View3D && save.view === '3d') shots ??= View3D.thumbs(MACHINES); Art.use(save.view === '3d' ? shots : null); }
+  function look() { shots ??= View3D.thumbs(MACHINES); Art.use(shots); }
   addEventListener('view3d', () => { look(); if (!dlg.open && !document.body.classList.contains('fighting')) go(here); });
-  function go(n) { here = n; scr.onclick = null; document.querySelectorAll('[data-go]').forEach(b => (b.dataset.go === n ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'))); SCREENS[n](); scr.scrollTop = 0; }
+  function go(n) { quitte(); here = n; scr.className = 's-' + n; scr.onclick = null; document.querySelectorAll('[data-go]').forEach(b => (b.dataset.go === n ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'))); SCREENS[n](); scr.scrollTop = 0; }
   $('#bar').onclick = e => { const b = e.target.closest('[data-go]'); if (b) { Sound.tap(); go(b.dataset.go); } };
   // Changement de saison : au lancement et au retour dans le jeu
   function season() { const q = Season.roll(save, new Date()); store(); if (q) open(`<h2>Fin de la saison ${q.old + 1}</h2><p class="say">Vous terminez ${q.c.name}.</p><dl><dt>Jetons</dt><dd>+${q.c.jet}</dd>${q.c.bon2 ? '<dt>Bon</dt><dd>Prototype au choix</dd>' : ''}${q.c.bon3 ? '<dt>Bon</dt><dd>Relique au choix</dd>' : ''}</dl><p>La saison « ${Season.info(save.season.n).name} » commence. Vous gardez 40 % de vos points.</p><button class="main big" data-close>Continuer</button>`); }

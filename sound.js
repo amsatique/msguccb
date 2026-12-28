@@ -34,6 +34,8 @@ const Sound = (() => {
     wind() { tone(110, 520, 1.1, 'sawtooth', .035); souffle(300, 3200, 1.2, .06, 0, 'bandpass', 2.5, .6); },
     cri() { tone(900, 1500, .07, 'square', .02); souffle(3000, 6000, .16, .07, 0, 'highpass'); },
     rupture(w) { for (let i = 0; i < (w === 'rivet' ? 7 : w === 'mortier' ? 4 : 1); i++) souffle(3200, 300, .2, .16, i * (w === 'rivet' ? .05 : .1)); if (w === 'torche') souffle(700, 2400, .8, .26, 0, 'bandpass', .6, .08); if (w === 'harpon') tone(1200, 60, .35, 'sawtooth', .07); boom(.8); },
+    // Verrou de caisse : de plus en plus aigu à chaque cran de rareté
+    cran(n) { souffle(2400, 260, .22, .2); tone(150, 60, .14, 'square', .06); tone(330 * 1.33 ** n, 336 * 1.33 ** n, .5, 'triangle', .09, .05); },
     tap() { tone(420, 520, .05, 'triangle', .05); }, card(r) { for (let i = 0; i <= r + 1; i++) tone(330 * 1.26 ** i, 335 * 1.26 ** i, .22, 'triangle', .07, i * .09); },
   };
 })();

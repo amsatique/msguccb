@@ -5,10 +5,9 @@ Chaque machine part d'un dessin original (`<id>.png`, vue de face, pose en A, st
 ```
 npm i @gltf-transform/core @gltf-transform/functions @gltf-transform/extensions meshoptimizer sharp watlas
 ASSETS=/chemin/des/sources/ node matiere.mjs <id...>        # texture éclaircie, ombres de creux, zones d'équipe, dans c/
-node modele.mjs /chemin/des/sources ../modeles/r <id...>    # allègement, squelette, contour, texture, relief
+node modele.mjs /chemin/des/sources ../modeles <id...>    # allègement, squelette, contour, texture, relief
 ```
 
-`modeles/r/` contient le style réaliste, `modeles/` l'ancien style dessiné, encore proposé dans les réglages (il n'est plus régénéré).
 
 Une nouvelle machine demande ses articulations dans `corps.mjs`, puis son id dans `MODELES` (`data.js`) et dans `sw.js`.
 

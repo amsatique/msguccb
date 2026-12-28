@@ -33,8 +33,8 @@ const Tuto = (() => {
     };
   }
   // done(réussi) : appelé à la fin ou après un abandon
-  function run(view, done) {
-    Battle.start({ decks: [[['bricole', 'odile', null]], [['chalumeau', 'yelda', null]]], aids: [[[['pelle'], ['maud']]], [[[], []]]], map: 1, seed: 3, time: 1800, drill: true, fps: false, view, guide: guide(), title: 'Tutoriel' }, s => done(s.over === 0));
+  function run(done) {
+    Battle.start({ decks: [[['bricole', 'odile', null]], [['chalumeau', 'yelda', null]]], aids: [[[['pelle'], ['maud']]], [[[], []]]], map: 1, seed: 3, time: 1800, drill: true, fps: false, guide: guide(), title: 'Tutoriel' }, s => done(s.over === 0));
   }
   return { run, STEPS };
 })();
