@@ -46,6 +46,44 @@ class Kit {
     mk(this.p, this.c, toon, shadow); mk(this.o, null, line, false); mk(this.lp, this.lc, glow, false); return g;
   }
 }
+
+// --- Modèles externes : un maillage unique par machine, animé par un squelette de 12 os ---
+const PARENT = [-1, 0, 0, 2, 0, 4, 0, 6, 7, 0, 9, 10], MODEL = {};
+async function model(id) {
+  const [b, t] = await Promise.all([fetch(`modeles/${id}.bin`).then(r => { if (!r.ok) throw Error(id); return r.arrayBuffer(); }), new T.TextureLoader().loadAsync(`modeles/${id}.webp`)]);
+  const [n, na, k, sn, sk, canon] = new Uint32Array(b, 0, 6); let o = 24; const take = (A, c) => { const a = new A(b, o, c); o += c * A.BYTES_PER_ELEMENT; return a; };
+  const J = take(Float32Array, 36), hand = take(Float32Array, 3), pos = take(Int16Array, n * 3), uv = take(Int16Array, n * 2), sp = take(Int16Array, sn * 3), idx = take(Uint16Array, k), si = take(Uint16Array, sk), nor = take(Int8Array, n * 3), os = take(Uint8Array, n * 2), w = take(Uint8Array, n), so = take(Uint8Array, sn * 2), sw = take(Uint8Array, sn);
+  // Attributs alignés sur 4 octets : exigé par certains pilotes graphiques, plus rapide partout
+  const pad = (A, src, c, fill = 0) => { const a = new A(src.length / c * 4).fill(fill); for (let i = 0, m = src.length / c; i < m; i++) for (let j = 0; j < c; j++) a[i * 4 + j] = src[i * c + j]; return a; };
+  const geo = (p, x, b2, wt) => { const g = new T.BufferGeometry(), c = wt.length, W = new Uint8Array(c * 4); for (let q = 0; q < c; q++) { W[q * 4] = 255 - wt[q]; W[q * 4 + 1] = wt[q]; } g.setAttribute('position', new T.InterleavedBufferAttribute(new T.InterleavedBuffer(pad(Int16Array, p, 3), 4), 3, 0, true)); g.setIndex(new T.BufferAttribute(x, 1)); g.setAttribute('skinIndex', new T.BufferAttribute(pad(Uint8Array, b2, 2), 4)); g.setAttribute('skinWeight', new T.BufferAttribute(W, 4, true)); g.userData.keep = true; return g; };
+  const g = geo(pos, idx, os, w), s = geo(sp, si, so, sw), col = new Uint8Array(n * 4).fill(255, 0, na * 4);
+  g.setAttribute('normal', new T.InterleavedBufferAttribute(new T.InterleavedBuffer(pad(Int8Array, nor, 3), 4), 3, 0, true)); g.setAttribute('uv', new T.BufferAttribute(uv, 2, true)); g.setAttribute('color', new T.InterleavedBufferAttribute(new T.InterleavedBuffer(col, 4), 3, 0, true));
+  t.flipY = false; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4;
+  MODEL[id] = { g, s, t, J, hand, canon, mats: {} };
+}
+// Les zones rose vif de la texture prennent la couleur de l'équipe
+function skin(q, tint) {
+  return q.mats[tint] ??= (() => { const m = new T.MeshToonMaterial({ map: q.t, vertexColors: true, gradientMap: ramp }), u = { value: new T.Color(tint) }; m.onBeforeCompile = s => { s.uniforms.equipe = u; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 equipe;').replace('#include <map_fragment>', '#include <map_fragment>\nfloat rose = clamp((min(diffuseColor.r, diffuseColor.b) - diffuseColor.g) * 2.2 - .25, 0., 1.); diffuseColor.rgb = mix(diffuseColor.rgb, equipe, rose);'); }; m.customProgramCacheKey = () => 'equipe'; return m; })();
+}
+const LOAD = Promise.all(MODELES.map(id => model(id).catch(e => console.warn('modèle absent', e.message))));
+function skinned(q, m, team) {
+  const root = new T.Group(), hold = new T.Group(), bones = PARENT.map(() => new T.Bone()), size = 102 + clamp((m.hp - 600) / 640, 0, 1) * 20 + (m.r === 3 ? 8 : 0), at = i => [q.J[i * 3], q.J[i * 3 + 1], q.J[i * 3 + 2]], tint = team === null ? '#efe6cf' : TEAM[team];
+  hold.scale.setScalar(size); hold.position.y = size * .5; root.add(hold);
+  PARENT.forEach((p, i) => { const a = at(i), o = p < 0 ? [0, 0, 0] : at(p); bones[i].position.set(a[0] - o[0], a[1] - o[1], a[2] - o[2]); (p < 0 ? hold : bones[p]).add(bones[i]); });
+  hold.updateMatrixWorld(true); const inv = hold.matrixWorld.clone().invert(), sk = new T.Skeleton(bones, bones.map(b => inv.clone().multiply(b.matrixWorld).invert()));
+  for (const [g, mat] of [[q.g, skin(q, tint)], [q.s, ghost]]) { const o = new T.SkinnedMesh(g, mat); o.bind(sk, new T.Matrix4()); o.frustumCulled = false; o.castShadow = mat === ghost; hold.add(o); }
+  let gm = new T.Group(), tip = 0; const on = q.canon ? 0 : 3, a = at(on);
+  if (!q.canon) { const w = arm(m, team === null ? undefined : tint); gm = w.g; tip = w.tip; gm.rotation.z = -Math.PI / 2; }
+  gm.scale.setScalar(1.05 / size); gm.position.set(q.hand[0] - a[0], q.hand[1] - a[1], q.hand[2] - a[2]); bones[on].add(gm);
+  return { phase: 0, root, bones, base: q.J[1], leg: q.J[19] + .5, sk, body: bones[0], legs: [], gm, tip, hip: 40, moves: [], skin: true };
+}
+function pose2(v, t, walk, recoil, wind) {
+  const b = v.bones, s = Math.sin(v.phase), run = clamp(walk, 0, 1), breath = Math.sin(t * 1.7) * .003, L = v.leg;
+  b[0].position.y = v.base - L * .012 + breath + Math.abs(s) * .035 * L * run - wind * .015; b[0].rotation.set(0, s * .1 * run, -.03 - .11 * run + wind * .08);
+  for (const [i, ph, z] of [[6, 0, 1], [9, Math.PI, -1]]) { const q = Math.sin(v.phase + ph), c = Math.max(0, Math.cos(v.phase + ph)), h = .1 + q * .45 * run, k = -.16 - c * .65 * run; b[i].rotation.set(z * .04, 0, h + .03 + .1 * run); b[i + 1].rotation.z = k; b[i + 2].rotation.z = -(h + k) * .85; }
+  b[2].rotation.set(.06, 0, .1 + wind * .25 + s * .06 * run); b[3].rotation.set(.08, 0, 1.38 - recoil * .25);
+  b[4].rotation.set(-.05, 0, -s * .4 * run); b[5].rotation.set(-.05, 0, .35 + .3 * run); b[1].rotation.y = Math.sin(t * .6 + v.hip) * .18;
+}
 // --- Pièces signature des Prototypes et Reliques : une forme par métier, avec une partie animée ---
 const SIGN = {
   // Voiles de papillon de nuit, ocelles et antennes en peigne couchées vers l'arrière
@@ -86,7 +124,16 @@ const SIGN = {
   },
 };
 // --- Machines : un châssis humanoïde de chantier, décliné selon la fiche de la carte. Avant = +X ---
+function arm(m, tc = '#d9a22e', K = () => new Kit(.95)) {
+  const gun = K(); let tip = 30;
+  if (m.weapon === 'rivet') { gun.add(17, 9, 8, 7, 0, 0, STEEL, { ch: 2 }).tube(5.5, 7, 6, -5, 0, tc).tube(1.7, 20, 23, 2, 2.2, DARK).tube(1.7, 20, 23, 2, -2.2, DARK); tip = 34; }
+  else if (m.weapon === 'harpon') { gun.add(24, 7, 7, 8, 0, 0, STEEL, { ch: 2 }).tube(2, 30, 32, 0, 0, DARK).add(5, 12, 5, 50, 0, 0, CREAM, { ch: 1, tx: .1, tz: .1, rz: -Math.PI / 2 }).tube(4.5, 6, 2, 6, 0, tc, { rx: Math.PI / 2, rz: 0 }); tip = 56; }
+  else if (m.weapon === 'torche') { gun.add(14, 9, 9, 6, 0, 0, STEEL, { ch: 3 }).tube(4, 13, 2, -7, 0, tc).add(7, 11, 7, 18, 0, 0, DARK, { ch: 2, tx: .5, tz: .5, rz: -Math.PI / 2 }).tube(1.6, 5, 25, 0, 0, '#ffb14a', { lit: 1 }); tip = 27; }
+  else { gun.tube(7, 28, 12, 4, 0, STEEL, { rz: -Math.PI / 2 + .35 }).tube(8, 6, 24, 8.5, 0, tc, { rz: -Math.PI / 2 + .35 }).tube(5, 2, 28, 10, 0, INK, { rz: -Math.PI / 2 + .35, thin: 1 }); tip = 30; }
+  return { g: gun.build(), tip };
+}
 function mech(m, team) {
+  const q = MODEL[m.id]; if (q) return skinned(q, m, team);
   const l = m.look, main = `hsl(${l.hue}, 36%, 47%)`, deep = `hsl(${l.hue}, 34%, 27%)`, num = MACHINES.indexOf(m) * 6 + 7, tc = team === null ? `hsl(${(l.hue + 24) % 360}, 62%, 62%)` : TEAM[team], heavy = clamp((m.hp - 600) / 640, 0, 1), root = new T.Group(), body = new T.Group(), legs = [], K = () => new Kit(.95);
   const at = (g, x, y, z, to = body) => { g.position.set(x, y, z); to.add(g); return g; };
   // Jambes : deux porteuses à tibia évasé, ou un train de 3, 4 ou 6 pattes d'engin
@@ -124,12 +171,8 @@ function mech(m, team) {
   const sz = w / 2 + 9, R = new T.Group(), G = new T.Group();
   R.add(K().add(13, 11, 9, 0, 2, 2, tc, { ch: 3, tx: .8, tz: .75, oz: -1 }).add(6, 14, 6, 0, -8, 1, deep, { ch: 2 }).build());
   G.add(K().add(15, 13, 10, 0, 2, -2, main, { ch: 3, tx: .8, tz: .75, oz: 1 }).add(6, 14, 6, 0, -8, -1, deep, { ch: 2 }).build());
-  const gun = K(); let tip = 30;
-  if (m.weapon === 'rivet') { gun.add(17, 9, 8, 7, 0, 0, STEEL, { ch: 2 }).tube(5.5, 7, 6, -5, 0, tc).tube(1.7, 20, 23, 2, 2.2, DARK).tube(1.7, 20, 23, 2, -2.2, DARK); tip = 34; }
-  else if (m.weapon === 'harpon') { gun.add(24, 7, 7, 8, 0, 0, STEEL, { ch: 2 }).tube(2, 30, 32, 0, 0, DARK).add(5, 12, 5, 50, 0, 0, CREAM, { ch: 1, tx: .1, tz: .1, rz: -Math.PI / 2 }).tube(4.5, 6, 2, 6, 0, tc, { rx: Math.PI / 2, rz: 0 }); tip = 56; }
-  else if (m.weapon === 'torche') { gun.add(14, 9, 9, 6, 0, 0, STEEL, { ch: 3 }).tube(4, 13, 2, -7, 0, tc).add(7, 11, 7, 18, 0, 0, DARK, { ch: 2, tx: .5, tz: .5, rz: -Math.PI / 2 }).tube(1.6, 5, 25, 0, 0, '#ffb14a', { lit: 1 }); tip = 27; }
-  else { gun.tube(7, 28, 12, 4, 0, STEEL, { rz: -Math.PI / 2 + .35 }).tube(8, 6, 24, 8.5, 0, tc, { rz: -Math.PI / 2 + .35 }).tube(5, 2, 28, 10, 0, INK, { rz: -Math.PI / 2 + .35, thin: 1 }); tip = 30; }
-  const gm = at(gun.build(), 3, -16, 2, R); at(R, 0, ty + 6, sz);
+  const { g: gg, tip } = arm(m, tc, K);
+  const gm = at(gg, 3, -16, 2, R); at(R, 0, ty + 6, sz);
   const left = K().add(12, 6, 6, 4, -15, -1, STEEL, { ch: 2 });
   if (heavy > .25 || l.hull === 'box') left.add(4, 31, 19, 12, -13, -2, main, { ch: 3 }).add(1, 3, 15, 14.5, -5, -2, CREAM, { thin: 1 }).stencil(num, 14.4, -14, -2, 1.9, 'x').hazard(14.4, -25.5, -2, 15, 3).chips(14.4, -14, -2, 24, 15, 8, num);
   else left.stencil(num, 0, 1.5, -7.4, 1.35, 'z').add(9, 2.5, 2.5, 13, -13, -4, tc, { rz: -.35 }).add(9, 2.5, 2.5, 13, -17, 1, tc, { rz: .35 });
@@ -140,6 +183,7 @@ function mech(m, team) {
   return { phase: 0, root, body, legs, R, G, gm, head, tip, hip, moves, smoke: body.userData.smoke };
 }
 function pose(v, t, walk, recoil, wind) {
+  if (v.skin) return pose2(v, t, walk, recoil, wind);
   const s = Math.sin(v.phase), run = clamp(walk, 0, 1);
   for (const g of v.legs) {
     const d = g.userData, q = Math.sin(v.phase + d.ph), c = Math.max(0, Math.cos(v.phase + d.ph));
@@ -153,13 +197,14 @@ const extent = v => { v.root.updateMatrixWorld(true); const b = new T.Box3().set
 // Ombre portée : une seule forme simplifiée par machine au lieu de toutes ses pièces
 const ghost = new T.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
 function caster(v) {
+  if (v.skin) return;
   v.root.updateMatrixWorld(true); const inv = v.root.matrixWorld.clone().invert(), out = [], q = V(), M = new T.Matrix4();
   v.root.traverse(o => { if (!o.userData.solid) return; const p = o.geometry.attributes.position; M.multiplyMatrices(inv, o.matrixWorld); for (let i = 0; i < o.userData.solid; i++) { q.fromBufferAttribute(p, i).applyMatrix4(M); out.push(q.x, q.y, q.z); } });
   const b = new T.BufferGeometry(); b.setAttribute('position', new T.Float32BufferAttribute(out, 3)); const m = new T.Mesh(b, ghost); m.castShadow = true; v.root.add(m);
 }
 // Formes partagées par tous les tirs : rien à créer ni à envoyer à la carte graphique en plein combat
 const ROD = new T.CylinderGeometry(1, 1, 1, 8), ORB = new T.IcosahedronGeometry(1, 2); ROD.userData.keep = ORB.userData.keep = true;
-const drop = o => o.traverse(q => { if (q.geometry && !q.geometry.userData.keep) q.geometry.dispose(); if (q.material && q.material.userData.own) { q.material.map?.dispose(); q.material.dispose(); } });
+const drop = o => o.traverse(q => { q.skeleton?.dispose(); if (q.geometry && !q.geometry.userData.keep) q.geometry.dispose(); if (q.material && q.material.userData.own) { q.material.map?.dispose(); q.material.dispose(); } });
 const own = m => { m.userData.own = true; return m; };
 // --- Lieux : ciel, lumière, sol, obstacles et décor propres à chaque terrain ---
 const THEME = {
@@ -317,6 +362,12 @@ const View3D = {
     if (this.cine) for (const [u, v] of this.u) if (u !== this.cine.u && !u.dead) { const dx = this.cine.u.x - pos.x, dz = this.cine.u.y - pos.z, k = clamp(((u.x - pos.x) * dx + (u.y - pos.z) * dz) / (dx * dx + dz * dz), 0, 1); if (k < .97 && Math.hypot(pos.x + dx * k - u.x, pos.z + dz * k - u.y) < 62) v.root.visible = false; }
     if (shake) pos.add(V((Math.random() - .5) * shake * 1.5, (Math.random() - .5) * shake * 1.5, 0)); c.position.copy(pos); if (c.fov !== fov) { c.fov = fov; c.updateProjectionMatrix(); } c.lookAt(look); c.updateMatrixWorld(); this.r.render(this.sc, c);
   },
+  // Planche de contrôle : toutes les machines, au repos, en marche de profil, en visée de trois quarts (tests)
+  poses(cv, from, os) {
+    const r = new T.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: true }); r.setSize(1180, 820); r.setScissorTest(true);
+    MACHINES.slice(from, from + 5).forEach((m, i) => [[0, 0, 0, 0, -.7], [1.4, 1, 0, 0, 0], [4.4, 1, 0, 1, 2.3]].forEach(([ph, w, k, wi, a], j) => { const sc = new T.Scene(), v = mech(m, i % 2), c = new T.PerspectiveCamera(26, 236 / 273, 5, 900), q = [i * 236, (2 - j) * 273, 236, 273]; sc.background = new T.Color('#aeb8bd'); sc.add(new T.HemisphereLight('#fff6e6', '#4b4a55', 1.6)); const d = new T.DirectionalLight('#fff', 2.5); d.position.set(80, 120, 90); sc.add(d, v.root); v.phase = ph; pose(v, 1, w, k, wi); v.root.rotation.y = a;
+      c.position.set(0, 75, 300); c.lookAt(0, 56, 0); r.setViewport(...q); r.setScissor(...q); r.render(sc, c); }));
+  },
   // Illustrations des cartes : une image par machine, rendue une seule fois
   thumbs(list) {
     let r; try { r = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); } catch { return null; }
@@ -365,4 +416,4 @@ const View3D = {
     return () => { cancelAnimationFrame(id); drop(sc); r.dispose(); r.forceContextLoss(); };
   },
 };
-window.View3D = View3D; window.dispatchEvent(new Event('view3d'));
+await LOAD; window.View3D = View3D; window.dispatchEvent(new Event('view3d'));

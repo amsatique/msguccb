@@ -2,14 +2,14 @@
 // Parcours réel dans Chromium sans tête : node tests/ui.js [dossier des captures]. CHROME = chemin du navigateur.
 const { spawn } = require('child_process'), http = require('http'), fs = require('fs'), os = require('os'), path = require('path'), assert = require('assert');
 const ROOT = path.join(__dirname, '..'), OUT = process.argv[2], TROIS = process.argv[3] === '3d', wait = ms => new Promise(r => setTimeout(r, ms));
-const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json' };
 const base = path.join(os.homedir(), '.cache/ms-playwright');
 const found = fs.existsSync(base) ? fs.readdirSync(base).filter(d => d.startsWith('chromium_headless')).map(d => path.join(base, d, 'chrome-headless-shell-linux64/chrome-headless-shell'))[0] : null;
 const chrome = process.env.CHROME || found;
 if (!chrome) { console.log('Chromium absent, test ignoré'); process.exit(0); }
 let live; const stop = setTimeout(() => { console.error('Test bloqué : arrêt après 80 s'); live?.kill(); process.exit(1); }, 80000);
 (async () => {
-  const srv = http.createServer((q, r) => { const f = path.join(ROOT, path.normalize(q.url === '/' ? '/index.html' : q.url.split('?')[0])); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': MIME[path.extname(f)] || 'text/plain' }); r.end(e ? '' : b); }); }).listen(0, '127.0.0.1');
+  const srv = http.createServer((q, r) => { const f = path.join(ROOT, path.normalize(q.url.split('?')[0] === '/' ? '/index.html' : q.url.split('?')[0])); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': MIME[path.extname(f)] || 'text/plain' }); r.end(e ? '' : b); }); }).listen(0, '127.0.0.1');
   await new Promise(r => srv.on('listening', r)); const url = `http://127.0.0.1:${srv.address().port}/`, dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rupture-'));
   const p = spawn(chrome, ['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--remote-debugging-port=0', '--user-data-dir=' + dir, 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
   live = p;
@@ -24,7 +24,15 @@ let live; const stop = setTimeout(() => { console.error('Test bloqué : arrêt a
     const fit = async l => { const o = await js(`[...document.querySelectorAll('#bar,#screen,#units,#hud')].filter(e=>e.offsetParent&&e.scrollWidth>e.clientWidth+1).map(e=>e.id)`); assert.deepEqual(o, [], 'débordement ' + l); };
     const shot = async name => { await fit(name); if (OUT) { fs.mkdirSync(OUT, { recursive: true }); fs.writeFileSync(path.join(OUT, name + '.png'), Buffer.from((await send('Page.captureScreenshot')).data, 'base64')); } };
     await send('Runtime.enable'); await send('Page.enable'); await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 }); await size(1180, 820);
-    await send('Page.navigate', { url }); await wait(1200);
+    await send('Page.navigate', { url: url + (process.env.TOUS ? '?tous' : '') }); await wait(1200);
+    if (process.argv[3] === 'modele') {
+      assert(await js('!!window.View3D'), 'module 3D');
+      for (const k of [0, 5, 10]) { await js(`document.querySelector('#pz')?.remove();View3D.poses(document.body.appendChild(Object.assign(document.createElement('canvas'),{id:'pz',style:'position:fixed;inset:0;z-index:99'})),${k})`); await shot('m-poses-' + k); }
+      await js(`document.querySelector('#pz').remove();localStorage['ligne-de-rupture']=JSON.stringify({...Gacha.fresh(),help:true,owned:Object.fromEntries(CARDS.map(c=>[c.id,1]))})`); await send('Page.reload'); await wait(1500);
+      await click('[data-go=cards]'); await shot('m-collection'); await click('[data-id=chalumeau]'); await wait(900); await shot('m-fiche'); await click('[data-close]');
+      await js(`Battle.start({decks:[[['chalumeau','odile',null],['pilon','anselme',null],['noctuelle','celeste',null]],[['chalumeau','brume',null],['grandecrecelle','nadja',null],['crecelle','ismene',null]]],map:0,seed:4},()=>{})`); await wait(3500); await shot('m-combat');
+      await js(`(()=>{const s=Battle.state,u=s.units[0],e=s.units[3];u.dead=e.dead=0;u.x=u.tx=330;u.y=u.ty=200;e.x=e.tx=480;e.y=e.ty=200;e.hp=e.maxhp;u.hp=u.maxhp;u.a=0;u.lock=1;u.lockOn=e;u.en=100;Engine.rupture(s,u)})()`); await wait(1300); await shot('m-rupture'); assert.deepEqual(errs, []); console.log('Parcours modèle OK'); return;
+    }
     if (process.argv[3] === 'mesure') {
       // Coût d'un combat chargé : appels de dessin, temps de calcul, géométries créées en jeu
       await js(`localStorage['ligne-de-rupture']=JSON.stringify({...Gacha.fresh(),help:true})`); await send('Page.reload'); await wait(1200);
