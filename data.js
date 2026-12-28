@@ -1,7 +1,7 @@
 'use strict';
 // Données du jeu : tout l'univers (noms, machines, équipages) est original.
 // Affichée sur l'accueil ; même numéro que CACHE dans sw.js (un test le vérifie).
-const VERSION = { n: 39, date: '28/12/2026' };
+const VERSION = { n: 40, date: '28/12/2026' };
 // Machines qui ont un modèle 3D dans modeles/ ; à défaut, view3d.js les construit par code
 const MODELES = ['bricole', 'palan', 'chalumeau', 'pelle', 'cabestan', 'musaraigne', 'crecelle', 'longuevue', 'etambot', 'noctuelle', 'pilon', 'grandecrecelle', 'vieillereine', 'braisier', 'vigie', 'soute', 'gabier', 'semeuse', 'fanal', 'etrave', 'bourdon', 'mole', 'standard'];
 const RARITIES = [
@@ -229,6 +229,8 @@ const MAPS = [
   { name: 'Nœud, ville orbitale', theme: 'noeud', terrain: 'vide', obs: [[600,150,46],[600,490,46],[430,320,40],[770,320,40]] },
   { name: 'Fosse de tri', theme: 'fosse', terrain: 'sol', obs: [[480,250,50],[720,390,50],[330,470,30],[870,170,30],[600,560,28],[600,80,28]] },
   { name: 'Anneau brisé', theme: 'anneau', terrain: 'vide', obs: [[600,320,84],[330,320,30],[870,320,30]] },
+  { name: 'Port de glace', theme: 'glace', terrain: 'sol', obs: [[600,215,44],[600,425,44],[360,130,32],[840,510,32],[300,430,30],[900,210,30]] },
+  { name: 'Serre orbitale', theme: 'serre', terrain: 'vide', obs: [[470,320,40],[730,320,40],[600,110,36],[600,530,36],[330,200,26],[870,440,26]] },
 ];
 const COST_LIMIT = 1000, AID_LIMIT = 1800, AID_SLOTS = 3, PULL_COST = 100, PULL10_COST = 900, MAX_LEVEL = 5;
 if (typeof module !== 'undefined') module.exports = { SIGNE, CRIS, VERSION, MODELES, ESC_NEED, BOOSTS, TALENTS, AID_LIMIT, AID_SLOTS, RARITIES, WEAPONS, TERRAINS, MACHINES, PILOTS, EQUIPS, SUPPORTS, SKILLS, MODS, CARDS, BY_ID, MAPS, COST_LIMIT, PULL_COST, PULL10_COST, MAX_LEVEL };

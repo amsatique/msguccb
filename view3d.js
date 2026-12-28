@@ -114,6 +114,8 @@ const THEME = {
   noeud: { brume: [1.05, 2.3], sky: '#8794a6', sun: '#ffe9cc', hemi: '#cfdcf0', low: '#4a4a50', from: [330, 620, 560], planet: ['#a3b2c6', 1] },
   fosse: { brume: [1.05, 2.3], sky: '#cbb693', sun: '#ffedc8', hemi: '#fff1da', low: '#5c5040', from: [820, 640, 480], planet: null },
   anneau: { sky: '#0e1220', sun: '#fff', hemi: '#c8d6f0', low: '#2b2f45', from: [420, 560, 620], planet: ['#c9785a', 1] },
+  glace: { brume: [1.05, 2.1], sky: '#b4c4d2', sun: '#fff1dc', hemi: '#dcebfa', low: '#5f6d7c', from: [260, 420, 620], planet: null },
+  serre: { sky: '#0f1a2b', sun: '#fff6e0', hemi: '#dcefe0', low: '#33443a', from: [760, 640, 560], planet: ['#6fa3b8', 1] },
 };
 function lights(sc, q) {
   sc.add(new T.HemisphereLight(q.hemi, q.low, 1.5)); const d = new T.DirectionalLight(q.sun, 2.5); d.position.set(...q.from); d.target.position.set(600, 0, 320);
@@ -122,7 +124,7 @@ function lights(sc, q) {
 function ground(kind) { const { m, aire } = terrain(kind); SOL.aire.value.set(...aire); return m; }
 function decor(s, kind, q) {
   const g = new T.Group(); let r = 7; const R = () => (r = (r * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 5; i++) R();
-  g.add(lieu(kind, s, R, ghost)); if (kind === 'anneau') etoiles(g, R); astre(g, q); return g;
+  g.add(lieu(kind, s, R, ghost)); if (kind === 'anneau' || kind === 'serre') etoiles(g, R); astre(g, q); return g;
 }
 function etoiles(g, R) {
   const p = []; for (let i = 0; i < 700; i++) { const a = R() * 6.283, h = -.75 + R() * 1.5, d = Math.sqrt(1 - h * h); p.push(600 + Math.cos(a) * d * 5200, h * 5200, 320 + Math.sin(a) * d * 5200); } const b = new T.BufferGeometry(); b.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.add(new T.Points(b, own(new T.PointsMaterial({ color: '#fff', size: 2.4, sizeAttenuation: false, fog: false }))));

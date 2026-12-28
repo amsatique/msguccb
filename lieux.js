@@ -4,18 +4,18 @@ import * as T from './vendor/three.module.js';
 const ETAGE = 17.5, TUILE = 8 * ETAGE; // une façade de la ville = 8 étages
 // Case de la texture (colonne, ligne) et taille d'un motif dans le jeu
 const mur = (c, l, w = TUILE, h = w) => ({ uv: [c * .5 + .004, (1 - l) * .5 + .004, c * .5 + .496, (1 - l) * .5 + .496], w, h });
-const MUR = { beton: mur(0, 0), verre: mur(1, 0), brique: mur(0, 1), entrepot: mur(1, 0, 230, 150), navire: mur(0, 1, 300, 110), falaise: { ...mur(0, 0, 150, 120), teinte: '#8d7458' }, ferraille: { ...mur(1, 0, 190, 150), teinte: '#6a635b' }, usine: { ...mur(0, 1, 170, 150), teinte: '#83857f' }, paroi: mur(0, 0, 150), reservoir: mur(1, 0, 130, 110), machinerie: mur(0, 1, 160) };
+const MUR = { beton: mur(0, 0), verre: mur(1, 0), brique: mur(0, 1), entrepot: mur(1, 0, 230, 150), navire: mur(0, 1, 300, 110), falaise: { ...mur(0, 0, 150, 120), teinte: '#8d7458' }, ferraille: { ...mur(1, 0, 190, 150), teinte: '#6a635b' }, usine: { ...mur(0, 1, 170, 150), teinte: '#83857f' }, paroi: mur(0, 0, 150), reservoir: mur(1, 0, 130, 110), machinerie: mur(0, 1, 160), glacier: { ...mur(0, 0, 190, 150), teinte: '#e8eff5' }, raffinerie: { ...mur(1, 0, 190, 150), teinte: '#e4ebf0' }, gelee: mur(0, 1, 300, 110), verriere: mur(0, 0, 170, 150), hydro: mur(1, 0, 110, 90), cuve: mur(0, 1, 120, 100) };
 const BAC = [[0, 0, '#8f4036'], [1, 0, '#35567f'], [0, 1, '#7d4a38'], [1, 1, '#8b807a']].map(([c, l, teinte]) => ({ uv: [c * .25 + .006, .75 - l * .25 + .004, c * .25 + .244, .996 - l * .25], w: 1e3, h: 1e3, teinte })); // un conteneur par quart
 export const texture = (src, repete) => new T.TextureLoader().loadAsync(src).then(t => { t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; if (repete) t.wrapS = t.wrapT = T.RepeatWrapping; return t; });
 export const LIEUX = {};
-const SOLS = { noeud: ['ville', 'asphalte', 260, '#dfe5ee'], quai: ['quai', 'sol-quai', 300, '#cfd2d4'], fosse: ['fosse', 'sol-fosse', 420, '#e6e2dc'], anneau: ['anneau', 'sol-anneau', 330, '#d5dae2'] };
+const SOLS = { noeud: ['ville', 'asphalte', 260, '#dfe5ee'], quai: ['quai', 'sol-quai', 300, '#cfd2d4'], fosse: ['fosse', 'sol-fosse', 420, '#e6e2dc'], anneau: ['anneau', 'sol-anneau', 330, '#d5dae2'], glace: ['glace', 'sol-glace', 380, '#e3e9ef'], serre: ['serre', 'sol-serre', 260, '#c9d6bf'] };
 export const chargeLieux = () => Promise.all(Object.entries(SOLS).map(([k, [a, b]]) => Promise.all([texture(`decors/${a}.webp`), texture(`decors/${b}.webp`, true)]).then(([atlas, sol]) => { LIEUX[k] = { atlas, sol }; }).catch(e => console.warn('décor absent', k, e.message))));
 
 class Maille {
   constructor() { this.p = []; this.u = []; this.c = []; this.n = []; }
-  // Quadrilatère a, b, c, d (sens direct vu de face) ; teintes du bas et du haut ; uv = [u0, v0, u1, v1] dans la texture
+  // Quadrilatère a, b, c, d (sens direct vu de face) ; teintes du bas et du haut ; uv = [u0, v0, u1, v1] dans la texture ; n : une normale, ou une par coin pour un arrondi
   quad(a, b, c, d, n, bas, haut, uv = [.502, .002, .502, .002]) {
-    const [s, t, e, f] = uv; for (const [p, u, v, k] of [[a, s, t, bas], [b, e, t, bas], [c, e, f, haut], [a, s, t, bas], [c, e, f, haut], [d, s, f, haut]]) { this.p.push(...p); this.n.push(...n); this.u.push(u, v); this.c.push(k.r, k.g, k.b); }
+    const [s, t, e, f] = uv; for (const [p, u, v, k, i] of [[a, s, t, bas, 0], [b, e, t, bas, 1], [c, e, f, haut, 2], [a, s, t, bas, 0], [c, e, f, haut, 2], [d, s, f, haut, 3]]) { this.p.push(...p); this.n.push(...(n[0].length ? n[i] : n)); this.u.push(u, v); this.c.push(k.r, k.g, k.b); }
   }
   build(mat) { const g = new T.BufferGeometry(); for (const [k, a, n] of [['position', this.p, 3], ['normal', this.n, 3], ['uv', this.u, 2], ['color', this.c, 3]]) g.setAttribute(k, new T.Float32BufferAttribute(a, n)); return new T.Mesh(g, mat); }
 }
@@ -122,9 +122,42 @@ function anneau(m, sol, s, R) {
   for (let i = -16; i <= 16; i++) { if (i === 5 || i === 6) continue; const a = i * .085, r = 1500, x = 600 + Math.sin(a) * r, z = 1150 - Math.cos(a) * r, e = 190 + ((i * 53 + 900) % 90); boite(m, 134, e, 120, x, -60, z, i % 3 ? '#e6e9ee' : '#c6ccd6', { mur: 'paroi', ao: .8, ry: -a }); boite(m, 136, 16, 132, x, e - 60, z, '#c4702f', { ry: -a, ao: .9 }); if (i % 4 === 0) { boite(m, 5, 150, 5, x, e - 44, z, '#c9ced6', { ry: -a }); for (const c of [-1, 1]) boite(m, 118, 62, 2, x + c * 66 * Math.cos(a), e + 24, z + c * 66 * Math.sin(a), '#263f78', { ry: -a, ao: .8 }); } }
   for (let i = 0; i < 40; i++) { const c = R() > .5 ? 1 : -1; boite(m, 14 + R() * 50, 10 + R() * 26, 14 + R() * 40, 600 + c * (950 + R() * 500), -80 + R() * 260, -200 + R() * 900, '#aeb5bf', { mur: 'machinerie', ry: R() * 3, ao: .8 }); }
 }
-const AIRE = { anneau: [1500, 860] }, PLAN = { noeud, quai, fosse, anneau };
+// Boule un peu irrégulière : feuillage à facettes, ou congère aplatie et lissée
+function boule(m, x, y, z, r, c, R, plate = 1, lisse = plate < .5) {
+  const N = lisse ? 12 : 8, L = 4, haut = col(c, 1.12), bas = col(c, lisse ? .74 : .5), k = [...Array(L + 1)].map((_, j) => [...Array(N)].map(() => r * (j === 0 || j === L ? 1 : .86 + R() * .26))), at = (i, j) => { const a = i / N * 6.283, b = -Math.PI / 2 + j / L * Math.PI, q = k[j][i % N]; return [x + Math.cos(a) * Math.cos(b) * q, y + Math.sin(b) * q * plate, z - Math.sin(a) * Math.cos(b) * q]; };
+  for (let i = 0; i < N; i++) for (let j = 0; j < L; j++) { const a = (i + .5) / N * 6.283, b = -Math.PI / 2 + (j + .5) / L * Math.PI; m.quad(at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1), lisse ? [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([p, q]) => { const e = p / N * 6.283, f = -Math.PI / 2 + q / L * Math.PI, v = [Math.cos(e) * Math.cos(f) * plate, Math.sin(f), -Math.sin(e) * Math.cos(f) * plate], l = Math.hypot(...v); return v.map(w => w / l); }) : [Math.cos(a) * Math.cos(b), Math.sin(b), -Math.sin(a) * Math.cos(b)], bas.clone().lerp(haut, j / L), bas.clone().lerp(haut, (j + 1) / L)); }
+}
+const FEUILLE = ['#4f7a3a', '#5f8a42', '#41683a', '#7a9448', '#3d6b4a'];
+function arbre(m, x, z, h, R, y = 0) { const c = FEUILLE[R() * 5 | 0], r = h * .3; boite(m, h * .07, h * .6, h * .07, x, y, z, '#6b5138'); boule(m, x, y + h * .72, z, r, c, R); boule(m, x + r * .6, y + h * .58, z + r * .3, r * .72, c, R); boule(m, x - r * .55, y + h * .6, z - r * .35, r * .68, c, R); }
+function glace(m, sol, s, R) {
+  const neige = '#eef3f7', bleu = '#cfe0ec';
+  // Obstacles : blocs de banquise dressés, coiffés de neige
+  s.obs.forEach((o, i) => { const a = o.r * 1.42, h = [56, 50, 46, 52][i % 4]; boite(m, a, h, a, o.x, 0, o.y, '#e4f0f8', { mur: { ...MUR.glacier, w: a * 1.3, h: h * 1.2 }, ry: .2 + i * .5, ao: .7 }); boite(m, a * .62, h * .34, a * .62, o.x + a * .06, h, o.y, '#dcebf6', { mur: { ...MUR.glacier, w: a, h }, ry: i * .8, ao: .85 }); boule(m, o.x - a * .1, h, o.y + a * .1, a * .5, neige, R, .3); });
+  for (const x of [170, 1030]) for (let z = 50; z < 610; z += 30) plat(sol, 4, 18, x, z, '#d8743a');
+  // Bassin gelé, brise-glace pris dans la banquise, icebergs
+  plat(sol, 4200, 1500, 600, -860, '#a9c6d8', .6); boite(m, 4200, 6, 14, 600, 0, -108, neige, { ao: .7 }); for (let i = 0; i < 46; i++) boite(m, 60 + R() * 150, 5 + R() * 6, 50 + R() * 90, -900 + R() * 3000, 0, -180 - R() * 560, i % 3 ? neige : bleu, { ry: R() * 3, ao: .75 });
+  const coque = (x, z, l) => { boite(m, l, 84, 100, x, -6, z, '#eef0f2', { mur: 'gelee', ao: .55 }); for (const c of [-1, 1]) boite(m, 44, 92, 62, x + c * (l / 2 + 16), -6, z, '#d5dade', { mur: 'gelee', ao: .55 }); boite(m, 150, 74, 80, x + l * .2, 78, z, '#e6e4dd', { ao: .8 }); boite(m, 152, 9, 78, x + l * .2, 128, z, '#ffd890', { ao: 1 }); boite(m, 30, 46, 30, x + l * .14, 152, z, '#c8502f'); boite(m, 4, 90, 4, x + l * .27, 152, z, '#59616b'); for (let i = 0; i < 5; i++) boite(m, 34, 16 + R() * 14, 60, x - l * .42 + i * 48, 78, z, i % 2 ? '#c8502f' : '#dfe5ea', { ao: .8 }); };
+  coque(260, -230, 620); coque(1080, -330, 700); for (let i = 0; i < 9; i++) { const x = -700 + i * 330 + R() * 80, a = 150 + R() * 140, h = 130 + R() * 190; boite(m, a, h, a * .8, x, -8, -640 - R() * 160, '#dcebf6', { mur: 'glacier', ry: R() * 2, ao: .7 }); boite(m, a * .6, h * .5, a * .5, x + 20, h - 8, -690, '#e9f3fa', { mur: 'glacier', ry: R() * 2, ao: .85 }); }
+  // Raffinerie sur les côtés, réservoirs, congères devant
+  for (const c of [-1, 1]) { for (let i = 0; i < 5; i++) { const z = -40 + i * 190, h = 110 + R() * 50, x = 600 + c * 800; boite(m, 180, h, 170, x, 0, z + 85, '#eceff1', { mur: 'raffinerie', ao: .6 }); boite(m, 184, 5, 174, x, h, z + 85, neige, { ao: .9 }); } for (let i = 0; i < 4; i++) { const z = 30 + i * 180; for (const [dy, r] of [[0, 34], [34, 34]]) boite(m, r * 1.7, 34, r * 1.7, 600 + c * 672, dy, z, '#dfe4e8', { ry: .4, ao: dy ? .9 : .6 }); boule(m, 600 + c * 672, 68, z, 30, neige, R, .3); } for (let i = 0; i < 3; i++) boite(m, 16, 260, 16, 600 + c * (740 + i * 60), 0, -30 + i * 260, '#c8502f', { ao: .7 }); }
+  for (let i = 0; i < 20; i++) boule(m, -120 + i * 76, 0, 700 + R() * 30, 34 + R() * 30, neige, R, .42); for (let i = 0; i < 7; i++) { boite(m, 180, 48 + R() * 12, 100, -90 + i * 230, 0, 810, '#e6eaed', { mur: 'raffinerie' }); boite(m, 184, 5, 104, -90 + i * 230, 58, 810, neige, { ao: .9 }); }
+  for (let i = 0; i < 7; i++) if (R() > .3) camion(m, 20 + i * 170, -66, 0, R); for (let x = 20; x < 1260; x += 200) lampadaire(m, x, 662, -1);
+}
+function serre(m, sol, s, R) {
+  const [w, h] = AIRE.serre, blanc = '#e3e8e6'; boite(m, w, 60, h, 600, -61, 325, '#c9d2ce', { mur: 'cuve', ao: .8 });
+  // Allées dallées dans la pelouse
+  for (const z of [212, 428]) for (let x = 10; x < 1200; x += 34) if (!pris(s, x, z, 18)) plat(sol, 28, 26, x, z, x % 3 ? '#b9beb6' : '#aeb4ab', .5); for (const x of [170, 1030]) for (let z = 20; z < 630; z += 34) plat(sol, 26, 28, x, z, '#b4b9b0', .56);
+  // Obstacles : bacs plantés
+  s.obs.forEach(o => { const a = o.r * 1.42; boite(m, a, 26, a, o.x, 0, o.y, '#eef1ee', { mur: { ...MUR.cuve, w: a, h: 40 }, ao: .6 }); boite(m, a * .9, 2, a * .9, o.x, 25, o.y, '#5a4634', { ao: 1 }); const n = o.r > 30 ? 3 : 1; for (let i = 0; i < n; i++) arbre(m, o.x + (n > 1 ? Math.cos(i * 2.1) * a * .24 : 0), o.y + (n > 1 ? Math.sin(i * 2.1) * a * .24 : 0), 42 + R() * 10, R, 25); });
+  // Verrière en arc derrière, travées de culture sur les côtés
+  for (let i = -13; i <= 13; i++) { const a = i * .1, r = 1250, x = 600 + Math.sin(a) * r, z = 960 - Math.cos(a) * r, e = 260; boite(m, 126, e, 14, x, -60, z, '#f2f6f2', { mur: 'verriere', ry: -a, ao: .85 }); boite(m, 128, 12, 30, x, e - 60, z, blanc, { ry: -a, ao: .9 }); boite(m, 9, e + 80, 24, x + Math.cos(a) * 63, -60, z + Math.sin(a) * 63, blanc, { ry: -a, ao: .8 }); boite(m, 7, 7, 260, x + Math.cos(a) * 63 - Math.sin(a) * 110, e + 14, z + Math.sin(a) * 63 + Math.cos(a) * 110, blanc, { ry: -a, ao: .9 }); }
+  for (const c of [-1, 1]) for (let i = 0; i < 5; i++) { const z = -10 + i * 160; boite(m, 60, 84, 120, 600 + c * 700, 0, z + 40, '#fff', { mur: 'hydro', ao: .7 }); boite(m, 64, 6, 126, 600 + c * 700, 84, z + 40, blanc, { ao: .9 }); if (i < 4) arbre(m, 600 + c * 662, z + 120, 60 + R() * 20, R); }
+  for (let i = 0; i < 20; i++) arbre(m, -110 + i * 76 + R() * 20, -52 - R() * 34, 62 + R() * 44, R); for (let i = 0; i < 9; i++) boite(m, 130, 24, 34, -80 + i * 170, 0, 712, '#fff', { mur: { ...MUR.hydro, h: 60 }, ao: .7 }); for (let i = 0; i < 34; i++) { const x = R() * 1200, z = R() < .5 ? -14 - R() * 16 : 660 + R() * 20; boule(m, x, 2, z, 7 + R() * 8, FEUILLE[R() * 5 | 0], R, .8); }
+  for (let x = -60; x < 1300; x += 180) lampadaire(m, x, 690, -1);
+}
+const AIRE = { anneau: [1500, 860], serre: [1560, 900] }, PLAN = { noeud, quai, fosse, anneau, glace, serre };
 export function lieu(kind, s, R, ombre) {
-  const m = new Maille(), sol = new Maille(), g = new T.Group(), lueur = kind === 'noeud'; PLAN[kind](m, sol, s, R);
+  const m = new Maille(), sol = new Maille(), g = new T.Group(), lueur = kind === 'noeud' || kind === 'glace'; PLAN[kind](m, sol, s, R);
   // Limite de jeu peinte au sol
   for (const [x, z, w, d] of [[600, -4, 1212, 4], [600, 644, 1212, 4], [-4, 320, 4, 648], [1204, 320, 4, 648]]) plat(sol, w, d, x, z, '#efe7d0', .9);
   // Fenêtres allumées : les points jaunes et clairs de la texture brillent d'eux-mêmes

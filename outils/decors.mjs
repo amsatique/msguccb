@@ -13,11 +13,13 @@ const POINT = { input: { create: { width: 5, height: 5, channels: 3, background:
 for (const [nom, cases] of Object.entries({
   quai: [['conteneurs-1', 48, 46, 985, 979], ['entrepot-1', 0, 345, 1024, 970], ['navire-1', 0, 340, 1024, 1022], TOIT],
   fosse: [['falaise-1', 0, 135, 1024, 1022], ['ferraille-1', 0, 140, 1024, 885], ['usine-1', 85, 380, 935, 915], TOIT],
+  glace: [['glacier-2', 0, 230, 1024, 980], ['usine-1', 85, 380, 935, 915], ['coque-gelee-1', 0, 310, 1024, 975], TOIT],
+  serre: [['verriere-1', 0, 300, 1024, 990], ['hydro-1', 78, 70, 960, 935], ['cuve-1', 60, 70, 960, 930], ['sol-anneau-1', 0, 0, 1024, 1024]],
   anneau: [['paroi-1', 62, 58, 962, 962], ['reservoir-1', 70, 190, 955, 845], ['machinerie-1', 72, 135, 950, 890], ['sol-anneau-1', 0, 0, 1024, 1024]],
-})) await sharp({ create: { width: 1024, height: 1024, channels: 3, background: '#fff' } }).composite([...await Promise.all(cases.map(async (c, i) => ({ input: await crop(...c).modulate({ brightness: { 'machinerie-1': 2.2, 'navire-1': 1.4 }[c[0]] || 1.1, saturation: c[0] === 'falaise-1' ? .65 : 1 }).png().toBuffer(), left: i % 2 * 512, top: (i >> 1) * 512 }))), POINT]).webp({ quality: 84 }).toFile(`${O}/${nom}.webp`);
+})) await sharp({ create: { width: 1024, height: 1024, channels: 3, background: '#fff' } }).composite([...await Promise.all(cases.map(async (c, i) => ({ input: await crop(...c).modulate({ brightness: { 'machinerie-1': 2.2, 'navire-1': 1.4 }[c[0]] || 1.1, saturation: nom === 'glace' && i === 1 ? .35 : { 'falaise-1': .65, 'glacier-2': .75 }[c[0]] || 1 }).png().toBuffer(), left: i % 2 * 512, top: (i >> 1) * 512 }))), POINT]).webp({ quality: 84 }).toFile(`${O}/${nom}.webp`);
 // Sols sans couture : fondu avec leur copie décalée d'une demi-image
-for (const [src, nom, gain] of [['asphalte', 'asphalte', 1.45], ['sol-quai-1', 'sol-quai', 1], ['sol-fosse-1', 'sol-fosse', 1], ['sol-anneau-1', 'sol-anneau', 1]]) {
-  const N = src === 'asphalte' ? 512 : 1024, a = await sharp(`${I}/${src}.png`).resize(N, N).linear(gain, gain > 1 ? 6 : 0).modulate({ saturation: nom === 'sol-fosse' ? .55 : 1 }).removeAlpha().raw().toBuffer(), o = Buffer.alloc(N * N * 3), h = N / 2, bord = src.startsWith('sol-anneau') ? 1 : N * .14;
+for (const [src, nom, gain] of [['asphalte', 'asphalte', 1.45], ['sol-quai-1', 'sol-quai', 1], ['sol-fosse-1', 'sol-fosse', 1], ['sol-anneau-1', 'sol-anneau', 1], ['sol-glace-2', 'sol-glace', .92], ['sol-serre-2', 'sol-serre', 1.25]]) {
+  const N = src === 'asphalte' ? 512 : 1024, a = await sharp(`${I}/${src}.png`).resize(N, N).linear(gain, gain > 1 ? 6 : 0).modulate({ saturation: { 'sol-fosse': .55, 'sol-serre': .7 }[nom] || 1 }).removeAlpha().raw().toBuffer(), o = Buffer.alloc(N * N * 3), h = N / 2, bord = src.startsWith('sol-anneau') ? 1 : N * .14;
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const k = Math.min(1, Math.min(x, y, N - 1 - x, N - 1 - y) / bord), q = (y * N + x) * 3, r = ((y + h) % N * N + (x + h) % N) * 3; for (let j = 0; j < 3; j++) o[q + j] = a[q + j] * k + a[r + j] * (1 - k); }
-  await sharp(o, { raw: { width: N, height: N, channels: 3 } }).webp({ quality: 80 }).toFile(`${O}/${nom}.webp`);
+  await sharp(o, { raw: { width: N, height: N, channels: 3 } }).webp({ quality: nom === 'sol-serre' ? 50 : 80 }).toFile(`${O}/${nom}.webp`);
 }

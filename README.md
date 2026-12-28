@@ -54,7 +54,7 @@ node tests/ui.js [dossier]  # parcours réel dans Chromium, captures facultative
 node tests/ui.js [dossier] objectifs  # zone, convoi, capsules et ralenti de fin
 node tests/ui.js [dossier] camp    # campagne : missions, étoiles, chapitres, hors ligne
 node tests/ui.js [dossier] 3d  # vue 3D : fiches, combat, Rupture
-node tests/ui.js [dossier] lieux   # les 4 terrains et les portraits
+node tests/ui.js [dossier] lieux   # les 6 terrains et les portraits
 node tests/ui.js [dossier] caisse  # l'ouverture de caisse
 node tests/ui.js [dossier] ligue   # ligue, tirage, escorte et combat classé
 node tests/ui.js [dossier] tuto    # tutoriel joué en entier
