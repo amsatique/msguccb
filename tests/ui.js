@@ -7,7 +7,7 @@ const base = path.join(os.homedir(), '.cache/ms-playwright');
 const found = fs.existsSync(base) ? fs.readdirSync(base).filter(d => d.startsWith('chromium_headless')).map(d => path.join(base, d, 'chrome-headless-shell-linux64/chrome-headless-shell'))[0] : null;
 const chrome = process.env.CHROME || found;
 if (!chrome) { console.log('Chromium absent, test ignoré'); process.exit(0); }
-let live; const stop = setTimeout(() => { console.error('Test bloqué : arrêt après 170 s'); live?.kill(); process.exit(1); }, 170000);
+let live; const stop = setTimeout(() => { console.error('Test bloqué : arrêt après 230 s'); live?.kill(); process.exit(1); }, 230000);
 (async () => {
   const srv = http.createServer((q, r) => { const f = path.join(ROOT, path.normalize(q.url.split('?')[0] === '/' ? '/index.html' : q.url.split('?')[0])); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': MIME[path.extname(f)] || 'text/plain' }); r.end(e ? '' : b); }); }).listen(0, '127.0.0.1');
   await new Promise(r => srv.on('listening', r)); const url = `http://127.0.0.1:${srv.address().port}/`, dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rupture-'));
@@ -177,6 +177,9 @@ let live; const stop = setTimeout(() => { console.error('Test bloqué : arrêt a
     // Chapitre 4 : la suite pour qui avait fini les trente premières missions, jusqu'au Standard
     await plein(30); await send('Page.reload'); await pret(); await click('[data-go=camp]'); assert.equal(await js(`document.querySelector('.tabs [aria-pressed=true]').dataset.chap`), '3'); await shot('23-chapitre-4'); await size(820, 1180); await wait(80); await shot('23-chapitre-4-portrait'); await size(1180, 820);
     await plein(39); await send('Page.reload'); await pret(); await click('[data-go=camp]'); await click('[data-m="39"]'); await wait(300); await shot('24-standard'); await click('#fight'); for (let i = 0; i < 100 && !await js('!!Battle.state&&Battle.state.t>1'); i++) await wait(100); assert.equal(await js('Battle.state.units.find(u=>u.team).m.id'), 'standard'); await wait(600); await shot('25-standard-combat'); await gagne(); assert.equal(await js(`!!document.querySelector('#next')`), false, 'dernière mission'); await shot('26-fin-campagne');
+    // Difficile : fermé tant que le chapitre n'est pas terminé, puis étoiles et jetons à part
+    await click('[data-close]'); await click('[data-chap="0"]'); await click('#dur'); await wait(80); assert.equal(await js(`document.querySelectorAll('[data-m]:not(:disabled)').length`), 10, 'difficile ouvert'); await shot('27-difficile'); const j0 = await js(`JSON.parse(localStorage['ligne-de-rupture']).jetons`); await click('[data-m="0"]'); await wait(200); await shot('28-difficile-briefing'); await click('#fight'); for (let i = 0; i < 100 && !await js('!!Battle.state&&Battle.state.t>.3'); i++) await wait(100); await gagne(); await wait(100); await shot('29-difficile-bilan');
+    { const v = await js(`JSON.parse(localStorage['ligne-de-rupture'])`); assert.equal(v.dur[0], 7); assert(v.jetons >= j0 + 12, 'jetons des étoiles'); } await click('[data-close]'); await click('#dur'); await wait(60); assert.equal(await js(`document.querySelector('#dur').getAttribute('aria-pressed')`), 'false');
     // Hors ligne
     await js('navigator.serviceWorker.ready.then(()=>1)'); await wait(300); srv.closeAllConnections(); await new Promise(r => srv.close(r)); await send('Page.reload'); await wait(900); assert.equal(await js(`!!document.querySelector('#combat')`), true, 'hors ligne');
     assert.deepEqual(errs, []); console.log('Parcours campagne OK (étoiles, chapitres, hors ligne)');

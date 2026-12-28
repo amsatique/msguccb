@@ -18,12 +18,15 @@
     open(`<div class="detail"><div>${c.type === 'machine' && lv && window.View3D ? `<canvas class="turn" aria-label="${c.name} en 3D, à tourner au doigt"></canvas>` : ''}${face(c, lv, 'div')}</div><div><h2>${c.name}</h2><p>${c.text}</p><dl>${c.cost ? row('Coût', c.cost) : ''}${st}</dl><p class="dim">${lv ? `Niveau ${lv} sur ${MAX_LEVEL}. Chaque doublon ajoute 3 %.` : 'Carte pas encore obtenue.'}${save.foil[c.id] ? ' Version brillante.' : ''}</p><button class="main" data-close>Fermer</button></div></div>`);
     const cv = dlg.querySelector('.turn'); if (cv) View3D.besoin([c]).then(() => { if (!cv.isConnected || !dlg.open) return; const end = View3D.preview(cv, c); if (end) dlg.onclose = end; else cv.remove(); });
   }
+  const DUR_ETOILE = 4;
+  let dur = false; // campagne en difficile
   let chap = null; // chapitre affiché ; par défaut, celui de la prochaine mission
   const SCREENS = {
     camp() {
-      const open9 = i => i === 0 || (save.stars[i - 1] & 1), todo = MISSIONS.findIndex((_, i) => !(save.stars[i] & 1)), c = chap ?? Math.floor(Math.max(0, todo) / PER), from = c * PER;
-      scr.innerHTML = `<div class="head"><h1>Campagne</h1><span class="dim">${save.stars.slice(from, from + PER).reduce((n, s) => n + count(s), 0)} étoiles sur ${PER * 3}</span></div><div class="tabs">${CHAPTERS.map((n, k) => `<button data-chap="${k}" aria-pressed="${k === c}">${k + 1}. ${n}</button>`).join('')}</div><ol class="missions">${MISSIONS.slice(from, from + PER).map((m, j) => [m, from + j]).map(([m, i]) => `<li><button data-m="${i}" ${open9(i) ? '' : 'disabled'}><b>${i + 1}</b><span><strong>${m.name}</strong><small>${open9(i) ? GOALS[m.goal] : 'Réussissez la mission précédente'}</small></span><img src="${affiche(i)}" alt="" loading="lazy" decoding="async">${stars(save.stars[i] || 0)}</button></li>`).join('')}</ol>`;
+      const open9 = i => i === 0 || (save.stars[i - 1] & 1), todo = MISSIONS.findIndex((_, i) => !(save.stars[i] & 1)), c = chap ?? Math.floor(Math.max(0, todo < 0 ? MISSIONS.length - 1 : todo) / PER), from = c * PER, S = dur ? save.dur : save.stars, fini = save.stars.slice(from, from + PER).filter(n => n & 1).length === PER, ok = i => (dur ? fini : open9(i)), non = dur ? 'Terminez ce chapitre en normal' : 'Réussissez la mission précédente';
+      scr.innerHTML = `<div class="head"><h1>Campagne</h1><span class="dim">${S.slice(from, from + PER).reduce((n, s) => n + count(s), 0)} étoiles sur ${PER * 3}</span></div><div class="tabs">${CHAPTERS.map((n, k) => `<button data-chap="${k}" aria-pressed="${k === c}">${k + 1}. ${n}</button>`).join('')}<button id="dur" aria-pressed="${dur}">Difficile</button></div>${dur ? `<p class="dim">Adversaires renforcés, cartes au niveau maximal. Chaque étoile rapporte ${DUR_ETOILE} jetons ; les trente étoiles d’un chapitre, un bon Relique.</p>` : ''}<ol class="missions ${dur ? 'dur' : ''}">${MISSIONS.slice(from, from + PER).map((m, j) => [m, from + j]).map(([m, i]) => `<li><button data-m="${i}" ${ok(i) ? '' : 'disabled'}><b>${i + 1}</b><span><strong>${m.name}</strong><small>${ok(i) ? GOALS[m.goal] : non}</small></span><img src="${affiche(i)}" alt="" loading="lazy" decoding="async">${stars(S[i] || 0)}</button></li>`).join('')}</ol>`;
       scr.querySelectorAll('[data-chap]').forEach(b => (b.onclick = () => { chap = +b.dataset.chap; go('camp'); }));
+      $('#dur').onclick = () => { Sound.tap(); dur = !dur; chap = c; go('camp'); };
       $('.missions').onclick = e => { const b = e.target.closest('[data-m]'); if (b && !b.disabled) brief(+b.dataset.m); };
     },
     home() {
@@ -159,7 +162,7 @@
   function combattre() {
     const err = problem(), k = MISSIONS.findIndex((_, i) => !(save.stars[i] & 1)), m = MISSIONS[k], c = Season.CLASSES[Season.classOf(save.season.pts)], al = Alerte.etat(save, new Date());
     open(`<div class="head"><h2>Combattre</h2><button data-close>Fermer</button></div>${err ? `<p class="err">${err}</p>` : ''}<div class="modes"><button class="main" id="camp"><strong>Campagne</strong><span>${m ? `Mission ${k + 1}, ${m.name}` : 'Toutes les missions sont réussies'}</span></button><button id="lig"><strong>Ligue</strong><span>${c.name}, ${save.season.pts} points</span></button><button id="ale"><strong>Alerte</strong><span>${BY_ID[al.id].name}, ${al.name.toLowerCase()} · palier ${save.alerte.palier} sur ${Alerte.PALIERS.length}</span></button><button id="go"><strong>Sortie libre</strong><span>Contre l’IA, sur le terrain de votre choix</span></button></div><button id="how">Comment jouer</button>`);
-    $('#camp').onclick = () => { dlg.close(); go('camp'); if (m) { chap = Math.floor(k / PER); go('camp'); brief(k); } }; $('#lig').onclick = () => { dlg.close(); go('ligue'); }; $('#ale').onclick = () => { dlg.close(); go('alerte'); };
+    $('#camp').onclick = () => { dlg.close(); dur = false; go('camp'); if (m) { chap = Math.floor(k / PER); go('camp'); brief(k); } }; $('#lig').onclick = () => { dlg.close(); go('ligue'); }; $('#ale').onclick = () => { dlg.close(); go('alerte'); };
     $('#go').onclick = () => { if (err) { dlg.close(); go('deck'); } else if (save.help) field(); else intro(field); }; $('#how').onclick = () => help();
   }
   function reglages() {
@@ -177,14 +180,21 @@
   { const f = Battle.start; Battle.start = (...a) => { quitte(); return f.apply(Battle, a); }; }
   const affiche = i => `missions/${String(i + 1).padStart(2, '0')}.webp`;
   function brief(i) {
-    const m = MISSIONS[i], p = BY_ID[m.who], got = save.stars[i] || 0, err = problem();
+    const m = MISSIONS[i], p = BY_ID[m.who], got = (dur ? save.dur : save.stars)[i] || 0, err = problem();
     window.View3D?.besoin([...save.deck, ...m.foe].map(q => BY_ID[q[0]])); // les machines arrivent pendant la lecture
-    open(`<div class="affiche"><img src="${affiche(i)}" alt=""><h2>${i + 1}. ${m.name}</h2></div><div class="brief"><figure>${Art.card(p)}<figcaption>${p.name}</figcaption></figure><div><p class="say">${m.text}</p><p><b>${GOALS[m.goal]}</b> · ${m.lieu || MAPS[m.map].name}, ${TERRAINS[MAPS[m.map].terrain].toLowerCase()}</p><ul>${Campaign.starText(i).map((t, j) => `<li class="${got & (1 << j) ? 'got' : ''}">${t}</li>`).join('')}</ul>${err ? `<p class="err">${err}</p>` : ''}<div class="row"><button class="main big" id="fight" ${err ? 'disabled' : ''}>Lancer la mission</button><button id="hang">Hangar</button><button data-close>Fermer</button></div></div></div>`);
+    open(`<div class="affiche"><img src="${affiche(i)}" alt=""><h2>${i + 1}. ${m.name}${dur ? ' · Difficile' : ''}</h2></div><div class="brief"><figure>${Art.card(p)}<figcaption>${p.name}</figcaption></figure><div><p class="say">${m.text}</p><p><b>${GOALS[m.goal]}</b> · ${m.lieu || MAPS[m.map].name}, ${TERRAINS[MAPS[m.map].terrain].toLowerCase()}</p><ul>${Campaign.starText(i, dur).map((t, j) => `<li class="${got & (1 << j) ? 'got' : ''}">${t}</li>`).join('')}</ul>${err ? `<p class="err">${err}</p>` : ''}<div class="row"><button class="main big" id="fight" ${err ? 'disabled' : ''}>Lancer la mission</button><button id="hang">Hangar</button><button data-close>Fermer</button></div></div></div>`);
     $('#fight').onclick = () => { dlg.close(); if (save.help) mission(i); else intro(() => mission(i)); }; $('#hang').onclick = () => { dlg.close(); go('deck'); };
   }
   function mission(i) {
-    const c = Campaign.setup(i);
-    Battle.start({ decks: [Campaign.team(i, save.deck.map(s => [...s])), c.foe], levels: [{ ...save.owned }, c.foeLevels], map: c.map, obs: c.obs, tp: c.tp, seed: Math.floor(rand() * 2 ** 32), fps: save.fps, pilot: lvl(), ctrl: [...save.ctrl], pref: [...save.pref], skill: [Engine.autoSkill(lvl()), c.foeSkill], time: c.time, gauge: c.gauge, goal: c.goal, boost: c.boost, supports: [[...save.support], c.foeSup], aids: [Campaign.team(i, save.aid.map(s => [...s])), c.foeAid], title: GOALS[c.goal] }, s => endMission(i, s));
+    const c = Campaign.setup(i, dur), D = dur;
+    Battle.start({ decks: [Campaign.team(i, save.deck.map(s => [...s])), c.foe], levels: [{ ...save.owned }, c.foeLevels], map: c.map, obs: c.obs, tp: c.tp, dur: c.dur, seed: Math.floor(rand() * 2 ** 32), fps: save.fps, pilot: lvl(), ctrl: [...save.ctrl], pref: [...save.pref], skill: [Engine.autoSkill(lvl()), c.foeSkill], time: c.time, gauge: c.gauge, goal: c.goal, boost: c.boost, supports: [[...save.support], c.foeSup], aids: [Campaign.team(i, save.aid.map(s => [...s])), c.foeAid], title: GOALS[c.goal] }, s => (D ? endDur(i, s) : endMission(i, s)));
+  }
+  // Mission difficile : jetons par étoile nouvelle, bon Relique quand un chapitre en a trente
+  function endDur(i, s) {
+    const r = Campaign.stars(i, s, true), old = save.dur[i] || 0, now = r.reduce((n, b, j) => n | (b ? 1 << j : 0), old), win = r[0], fresh = count(now) - count(old), scrap = (win ? 300 : 140), k = Math.floor(i / PER), plein = () => save.dur.slice(k * PER, k * PER + PER).filter(n => n === 7).length === PER, avant = plein();
+    while (save.dur.length < i) save.dur.push(0); save.dur[i] = now; save.scrap += scrap; save.jetons += fresh * DUR_ETOILE; const bon = !avant && plein(); if (bon) save.bons[1]++; const extra = payout(s, win), note = tally(s); store(); chap = k; dur = true; go('camp');
+    open(`<div><h2>${win ? 'Mission difficile réussie' : 'Mission échouée'}</h2>${bon ? `<p class="say">Trente étoiles en difficile : « ${CHAPTERS[k]} » n’a plus rien à vous apprendre.</p>` : ''}<ul class="done">${Campaign.starText(i, true).map((t, j) => `<li class="${r[j] ? 'got' : ''}">${t}</li>`).join('')}</ul>${note.html}<dl><dt>Ferraille</dt><dd>+${scrap + note.scrap}</dd>${fresh ? `<dt>Étoiles</dt><dd>+${fresh * DUR_ETOILE} jetons</dd>` : ''}${bon ? '<dt>Chapitre complet</dt><dd>Un bon Relique</dd>' : ''}${extra}${save.fps && s.perf ? `<dt>Fluidité</dt><dd>${s.perf}</dd>` : ''}</dl><div class="row"><button class="main big" id="again">Rejouer</button><button data-close>Retour</button></div></div>`);
+    $('#again').onclick = () => { dlg.close(); mission(i); };
   }
   function endMission(i, s) {
     const r = Campaign.stars(i, s), old = save.stars[i] || 0, now = r.reduce((n, b, j) => n | (b ? 1 << j : 0), old), win = r[0], fresh = count(now) - count(old), scrap = (win ? 120 : 80) + fresh * 150;

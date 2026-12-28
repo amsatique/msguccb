@@ -144,6 +144,9 @@ const GR = require('../grade.js');
 const { MISSIONS, CHAPTERS, PER, Campaign } = require('../campaign.js'); assert.equal(MISSIONS.length, CHAPTERS.length * PER); assert.equal(G.sanitize({ v: 1, stars: Array(45).fill(7) }).stars.length, MISSIONS.length);
 // Chaque machine d'as a sa mise en scène de Rupture, et aucune n'est identique
 { const as = D.MACHINES.filter(m => m.duo).map(m => m.id); assert.deepEqual(Object.keys(D.SIGNE).sort(), as.sort()); assert.equal(new Set(Object.values(D.SIGNE).map(q => q[0] + q[2])).size, as.length); assert.equal(new Set(Object.values(D.SIGNE).map(q => q[1])).size, as.length); }
+// Difficile : plus dur que la mission d'origine, étoiles gardées à part et seulement pour les missions réussies
+for (let i = 0; i < MISSIONS.length; i++) { const f = c => E.create({ decks: [Campaign.team(i, G.fresh().deck), c.foe], levels: [{}, c.foeLevels], map: c.map, goal: c.goal, boost: c.boost, dur: c.dur }).units.filter(u => u.team), a = f(Campaign.setup(i)), b = f(Campaign.setup(i, true)); assert(b.every((u, j) => u.maxhp * u.power > a[j].maxhp * a[j].power), 'difficile ' + (i + 1)); }
+assert.deepEqual(G.sanitize({ v: 1, stars: [7, 0, 1], dur: [7, 7, 3, 7] }).dur, [7, 0, 3, 0]); assert.deepEqual(G.sanitize({ v: 1 }).dur, []);
 for (const m of MISSIONS) { assert((m.aid || []).length <= m.foe.length && !E.aidError([], m.aid || [])); (m.aid || []).flat(2).forEach(id => assert(D.BY_ID[id], id)); }
 // Troisième étoile au défi, duel à une unité, points et obstacles de la mission
 { const i = MISSIONS.findIndex(m => m.defi && m.defi[0] === 'percee'), s = { over: 0, gauge: [9, 0], max: [10, 1], tally: { percee: 1 } }; assert.deepEqual(Campaign.stars(i, s), [true, true, false]); s.tally.percee = 2; assert(Campaign.stars(i, s)[2]);

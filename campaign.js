@@ -51,19 +51,24 @@ const CHAPTERS = ['La Ligne 9', 'Après Orvane', 'Le Môle', 'L’autre bout du 
 const DEFIS = { percee: [s => s.tally.percee, n => `${n} Percées réussies`], parade: [s => s.count.parade, n => (n > 1 ? `${n} Ruptures défendues avec un Soutien` : 'Une Rupture défendue avec un Soutien')], op: [s => s.tally.op, n => (n > 1 ? `${n} machines détruites par une Rupture` : 'Une machine détruite par une Rupture')], renfort: [s => s.count.renfort, n => `${n} Renforts appelés`] };
 const GOALS = { gauge: 'Videz la jauge adverse', hold: 'Tenez jusqu’à la fin du temps', boss: 'Détruisez la machine renforcée', duel: 'Un contre un : videz la jauge adverse', zone: 'Tenez la zone', convoi: 'Menez le convoi à bon port', ravit: 'Ramassez six capsules' };
 const Campaign = {
-  setup(i) {
+  // Difficile : coques et tirs renforcés, pilotes plus vifs, cartes adverses au niveau maximal ; le réglage de chaque mission est dans DUR
+  setup(i, dur, regle) {
     const m = MISSIONS[i], cost = m.foe.reduce((n, s) => n + s.reduce((a, id) => a + (id ? BY_ID_C(id).cost : 0), 0), 0), lv = {};
     m.foe.flat().concat(m.sup).forEach(id => { if (id) lv[id] = Math.min(5, 1 + Math.floor(i / 3)); });
-    return { foe: m.foe, foeLevels: lv, map: m.map, obs: m.obs, tp: m.tp, goal: m.goal, time: m.time || 180, gauge: m.goal === 'boss' ? [1500, cost] : m.gauge, boost: m.boost, foeSup: m.sup, foeAid: m.aid || [], foeSkill: m.skill };
+    if (dur) for (const id in lv) lv[id] = 5; const h = dur ? regle || DUR[i] || 1 : 0;
+    return { dur: dur ? { hp: 1.3 * h, power: 1.22 * h } : null, foe: m.foe, foeLevels: lv, map: m.map, obs: m.obs, tp: m.tp, goal: m.goal, time: m.time || 180, gauge: m.goal === 'boss' ? [1500, cost] : m.gauge, boost: m.boost, foeSup: m.sup, foeAid: m.aid || [], foeSkill: dur ? Math.min(1, m.skill + .1) : m.skill };
   },
   // En duel, seule la première unité part
   team: (i, l) => (MISSIONS[i].goal === 'duel' ? l.slice(0, 1) : l),
   // Trois étoiles : réussir, garder la moitié de sa jauge, puis le défi, les pertes ou le temps.
-  stars(i, s) {
+  stars(i, s, dur) {
+    if (dur) return s.over !== 0 ? [false, false, false] : [true, s.gauge[0] >= s.max[0] / 2, s.losses[0] <= 1];
     if (s.over !== 0) return [false, false, false];
     return [true, s.gauge[0] >= s.max[0] / 2, MISSIONS[i].defi ? DEFIS[MISSIONS[i].defi[0]][0](s) >= MISSIONS[i].defi[1] : MISSIONS[i].goal === 'hold' ? s.losses[0] <= 1 : s.t <= 100];
   },
-  starText: i => ['Mission réussie', 'Au moins la moitié de votre jauge', MISSIONS[i].defi ? DEFIS[MISSIONS[i].defi[0]][1](MISSIONS[i].defi[1]) : MISSIONS[i].goal === 'hold' ? 'Une machine perdue au plus' : 'En 100 secondes ou moins'],
+  starText: (i, dur) => dur ? ['Mission réussie en difficile', 'Au moins la moitié de votre jauge', 'Une machine perdue au plus'] : ['Mission réussie', 'Au moins la moitié de votre jauge', MISSIONS[i].defi ? DEFIS[MISSIONS[i].defi[0]][1](MISSIONS[i].defi[1]) : MISSIONS[i].goal === 'hold' ? 'Une machine perdue au plus' : 'En 100 secondes ou moins'],
 };
+// Réglage fin des missions difficiles (1 par défaut)
+const DUR = { 0: 1.59, 1: 1.56, 2: 1.08, 3: 1.27, 4: 1.51, 5: 1.12, 6: 0.83, 7: 0.98, 8: 0.83, 9: 0.93, 10: 1, 11: 1.22, 12: 0.95, 13: 0.95, 14: 1.08, 15: 0.83, 16: 0.93, 17: 0.93, 18: 0.83, 19: 0.95, 20: 0.98, 21: 1, 22: 0.91, 23: 0.88, 24: 0.98, 25: 0.93, 26: 0.88, 27: 0.95, 28: 0.88, 29: 0.83, 30: 1.03, 31: 0.83, 32: 0.88, 33: 0.83, 34: 0.95, 35: 0.88, 36: 0.83, 37: 0.93, 38: 0.86, 39: 0.83 };
 const BY_ID_C = id => (typeof module !== 'undefined' ? require('./data.js').BY_ID : BY_ID)[id];
 if (typeof module !== 'undefined') module.exports = { MISSIONS, CHAPTERS, PER, GOALS, Campaign };

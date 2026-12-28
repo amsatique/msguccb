@@ -1,15 +1,15 @@
 'use strict';
-// Difficulté des missions : l'IA joue le camp du joueur. node tests/campaign.js [parties par mission] [missions, « 9,24 »]
+// Difficulté des missions : l'IA joue le camp du joueur. node tests/campaign.js [parties par mission] [missions, « 9,24 »] ; DUR=1 : version difficile
 const { Worker, isMainThread, workerData, parentPort } = require('worker_threads');
-const E = require('../engine.js'), { MISSIONS, Campaign } = require('../campaign.js'), N = +process.argv[2] || 60, LISTE = process.argv[3] ? process.argv[3].split(',').map(n => n - 1) : MISSIONS.map((_, i) => i);
+const E = require('../engine.js'), { MISSIONS, Campaign } = require('../campaign.js'), N = +process.argv[2] || 60, DUR = !!process.env.DUR, LISTE = process.argv[3] ? process.argv[3].split(',').map(n => n - 1) : MISSIONS.map((_, i) => i);
 if (!isMainThread) {
   for (const i of workerData.list) {
-    let w = 0, w3 = 0, T = 0; const c = Campaign.setup(i);
+    let w = 0, w3 = 0, T = 0; const c = Campaign.setup(i, DUR);
     for (let k = 0; k < workerData.N; k++) {
-      const d = Campaign.team(i, E.enemyDeck(Math.min(10, i + 1), E.rng(k * 97 + i))), lv = Object.fromEntries(d.flat().filter(Boolean).map(id => [id, Math.min(5, 1 + Math.floor(i / 3))]));
-      const s = E.create({ decks: [d, c.foe], levels: [lv, c.foeLevels], map: c.map, obs: c.obs, tp: c.tp, seed: k, skill: [.6, c.foeSkill], time: c.time, gauge: c.gauge, goal: c.goal, boost: c.boost, supports: [['depanneuse', 'batterie'], c.foeSup], aids: [E.enemyAids(Math.min(10, i + 1), E.rng(k + 5), d), c.foeAid] });
+      const d = Campaign.team(i, E.enemyDeck(DUR ? 10 : Math.min(10, i + 1), E.rng(k * 97 + i))), lv = Object.fromEntries(d.flat().filter(Boolean).map(id => [id, DUR ? 5 : Math.min(5, 1 + Math.floor(i / 3))]));
+      const s = E.create({ decks: [d, c.foe], levels: [lv, c.foeLevels], map: c.map, obs: c.obs, tp: c.tp, dur: c.dur, seed: k, skill: [.6, c.foeSkill], time: c.time, gauge: c.gauge, goal: c.goal, boost: c.boost, supports: [['depanneuse', 'batterie'], c.foeSup], aids: [E.enemyAids(DUR ? 10 : Math.min(10, i + 1), E.rng(k + 5), d), c.foeAid] });
       s.autoSup[0] = true; s.units.forEach(u => (u.ctrl = 2)); while (s.over === null) { E.step(s); s.fx.length = 0; }
-      const r = Campaign.stars(i, s); w += r[0]; w3 += r.every(Boolean); T += s.t;
+      const r = Campaign.stars(i, s, DUR); w += r[0]; w3 += r.every(Boolean); T += s.t;
     }
     parentPort.postMessage([i, w, w3, T]);
   }
