@@ -1,7 +1,7 @@
 'use strict';
 // Données du jeu : tout l'univers (noms, machines, équipages) est original.
 // Affichée sur l'accueil ; même numéro que CACHE dans sw.js (un test le vérifie).
-const VERSION = { n: 41, date: '28/12/2026' };
+const VERSION = { n: 42, date: '28/12/2026' };
 // Machines qui ont un modèle 3D dans modeles/ ; à défaut, view3d.js les construit par code
 const MODELES = ['bricole', 'palan', 'chalumeau', 'pelle', 'cabestan', 'musaraigne', 'crecelle', 'longuevue', 'etambot', 'noctuelle', 'pilon', 'grandecrecelle', 'vieillereine', 'braisier', 'vigie', 'soute', 'gabier', 'semeuse', 'fanal', 'etrave', 'bourdon', 'mole', 'standard', 'rabot', 'scaphandre', 'cerfvolant', 'brise', 'faucheuse', 'horloge'];
 const RARITIES = [
@@ -23,34 +23,34 @@ const TERRAINS = { vide: 'Vide', sol: 'Sol' };
 const M = (id, name, r, cost, hp, speed, turn, power, weapon, terrain, rupture, burst, energy, look, text) =>
   ({ id, type: 'machine', name, r, cost, hp, speed, turn, power, weapon, terrain, rupture, burst, energy, look, text });
 const MACHINES = [
-  M('bricole','Bricole',0,190,650,88,2.6,1.00,'rivet','sol','Volée de rivets',230,45,{legs:4,hull:'box',w:.50,h:.26,boom:.30,hue:38},'Engin de chantier que tout le monde sait réparer.'),
+  M('bricole','Bricole',0,190,680,88,2.6,1.00,'rivet','sol','Volée de rivets',230,45,{legs:4,hull:'box',w:.50,h:.26,boom:.30,hue:38},'Engin de chantier que tout le monde sait réparer.'),
   M('palan','Palan',0,205,700,74,2.1,1.00,'harpon','vide','Câble tendu',250,50,{legs:3,hull:'tall',w:.34,h:.42,boom:.46,hue:196},'Treuil de quai, patient et précis.'),
   M('chalumeau','Chalumeau',0,195,690,100,2.9,1.00,'torche','sol','Découpe franche',250,45,{legs:2,hull:'wedge',w:.44,h:.28,boom:.22,hue:14},'Découpeur d’épaves. Travaille au contact.'),
-  M('pelle','Pelle-Neuve',0,200,650,70,1.9,1.00,'mortier','sol','Tir en cloche',240,50,{legs:6,hull:'box',w:.56,h:.22,boom:.28,hue:78},'Lance des charges de terrassement.'),
+  M('pelle','Pelle-Neuve',0,200,710,70,1.9,1.04,'mortier','sol','Tir en cloche',240,50,{legs:6,hull:'box',w:.56,h:.22,boom:.28,hue:78},'Lance des charges de terrassement.'),
   M('cabestan','Cabestan',0,215,820,64,1.8,1.00,'rivet','vide','Grand serrage',240,50,{legs:4,hull:'round',w:.44,h:.38,boom:.24,hue:220},'Lourd, lent, difficile à déloger.'),
   M('musaraigne','Musaraigne',1,235,750,124,3.5,1.10,'torche','sol','Morsure',285,45,{legs:6,hull:'wedge',w:.40,h:.20,boom:.18,hue:330},'Éclaireur de galerie. Toujours dans le dos.'),
   M('crecelle','Crécelle',1,250,760,96,2.7,1.14,'rivet','vide','Rafale longue',285,50,{legs:2,hull:'tall',w:.32,h:.40,boom:.38,hue:52},'On l’entend avant de la voir.'),
-  M('longuevue','Longue-Vue',1,255,690,78,2.2,1.22,'harpon','sol','Trait lointain',310,55,{legs:3,hull:'wedge',w:.36,h:.30,boom:.62,hue:168},'Ancien théodolite, reconverti au tir.'),
+  M('longuevue','Longue-Vue',1,255,740,78,2.2,1.26,'harpon','sol','Trait lointain',310,55,{legs:3,hull:'wedge',w:.36,h:.30,boom:.62,hue:168},'Ancien théodolite, reconverti au tir.'),
   M('etambot','Étambot',1,265,1030,66,1.9,1.06,'torche','vide','Mur de feu',290,50,{legs:4,hull:'box',w:.52,h:.36,boom:.22,hue:8},'La poupe d’un remorqueur, avec des pattes.'),
-  M('noctuelle','Noctuelle',2,300,760,118,3.3,1.24,'harpon','vide','Aile coupante',350,55,{legs:2,hull:'wedge',w:.52,h:.24,boom:.52,hue:276},'Prototype silencieux de la compagnie Orvane.'),
+  M('noctuelle','Noctuelle',2,300,820,118,3.3,1.24,'harpon','vide','Aile coupante',350,55,{legs:2,hull:'wedge',w:.52,h:.24,boom:.52,hue:276},'Prototype silencieux de la compagnie Orvane.'),
   M('pilon','Marteau-Pilon',2,320,1040,66,1.9,1.18,'mortier','sol','Frappe de fond',370,60,{legs:6,hull:'round',w:.52,h:.40,boom:.32,hue:24},'Fait trembler le pont à chaque pas.'),
-  M('grandecrecelle','Double-Crécelle',2,310,880,98,2.8,1.28,'rivet','sol','Double rafale',350,55,{legs:4,hull:'tall',w:.42,h:.42,boom:.44,hue:60},'Deux tambours, un seul bouton d’arrêt. Cassé.'),
-  M('vieillereine','Vieille-Reine',3,385,1190,82,2.4,1.40,'harpon','vide','Dernier amarrage',450,65,{legs:6,hull:'tall',w:.46,h:.50,boom:.58,hue:348},'La première Haleuse. Personne ne sait qui l’a construite.'),
+  M('grandecrecelle','Double-Crécelle',2,310,910,98,2.8,1.28,'rivet','sol','Double rafale',350,55,{legs:4,hull:'tall',w:.42,h:.42,boom:.44,hue:60},'Deux tambours, un seul bouton d’arrêt. Cassé.'),
+  M('vieillereine','Vieille-Reine',3,385,1130,82,2.4,1.40,'harpon','vide','Dernier amarrage',450,65,{legs:6,hull:'tall',w:.46,h:.50,boom:.58,hue:348},'La première Haleuse. Personne ne sait qui l’a construite.'),
   M('braisier','Grand Braisier',3,380,1090,98,2.9,1.36,'torche','sol','Coulée blanche',440,60,{legs:4,hull:'round',w:.50,h:.44,boom:.34,hue:18},'Un haut-fourneau qui a appris à courir.'),
   M('vigie','Vigie',0,195,650,96,2.9,1.00,'rivet','vide','Feu de repérage',235,45,{legs:2,hull:'box',w:.36,h:.32,boom:.34,hue:40},'Fabriquée en mille exemplaires. Il en reste mille et une.'),
   M('soute','Soute',1,255,900,70,2.0,1.10,'mortier','vide','Déchargement',290,50,{legs:4,hull:'box',w:.54,h:.42,boom:.24,hue:18},'Livrait du grain. Livre autre chose, dans les mêmes caisses.'),
   M('gabier','Gabier',1,245,730,120,3.4,1.10,'torche','vide','Descente en rappel',280,45,{legs:2,hull:'tall',w:.30,h:.38,boom:.30,hue:268},'Grimpe aux câbles que les autres regardent d’en bas.'),
   M('semeuse','Semeuse',1,250,830,82,2.3,1.12,'rivet','sol','Champ semé',285,50,{legs:4,hull:'round',w:.46,h:.34,boom:.30,hue:52},'Elle sème, elle recule, elle attend.'),
-  M('fanal','Fanal',2,305,840,90,2.7,1.31,'harpon','sol','Extinction des feux',360,55,{legs:2,hull:'tall',w:.32,h:.46,boom:.58,hue:214},'Il éclairait les quais. Il choisit maintenant qui reste dans le noir.'),
+  M('fanal','Fanal',2,305,870,90,2.7,1.31,'harpon','sol','Extinction des feux',360,55,{legs:2,hull:'tall',w:.32,h:.46,boom:.58,hue:214},'Il éclairait les quais. Il choisit maintenant qui reste dans le noir.'),
   M('etrave','Étrave',2,310,930,108,3.0,1.22,'torche','vide','Coup de proue',355,55,{legs:2,hull:'wedge',w:.46,h:.34,boom:.24,hue:204},'Dessinée pour fendre la glace. Le reste est moins dur.'),
   M('bourdon','Bourdon',2,315,1060,68,1.9,1.18,'mortier','vide','Glas',365,60,{legs:4,hull:'round',w:.54,h:.44,boom:.34,hue:130},'Quand il sonne, on compte les coups. Puis les absents.'),
-  M('mole','Le Môle',3,385,1240,68,1.9,1.36,'mortier','sol','Fermeture du port',450,65,{legs:6,hull:'box',w:.60,h:.52,boom:.36,hue:350},'Une digue, un port et sa garnison. Le tout se déplace.'),
-  M('standard','Le Standard',3,385,1130,84,2.2,1.38,'harpon','vide','Ne quittez pas',450,65,{legs:4,hull:'tall',w:.52,h:.56,boom:.40,hue:176},'Douze mille lignes passent par lui. Il les écoute toutes.'),
-  M('rabot','Rabot',0,200,720,82,2.2,1.00,'torche','vide','Coup de lame',245,50,{legs:4,hull:'box',w:.52,h:.30,boom:.24,hue:12},'Aplanit tout : les quais, les tôles, les avis contraires.'),
+  M('mole','Le Môle',3,385,1180,68,1.9,1.27,'mortier','sol','Fermeture du port',450,65,{legs:6,hull:'box',w:.60,h:.52,boom:.36,hue:350},'Une digue, un port et sa garnison. Le tout se déplace.'),
+  M('standard','Le Standard',3,385,1060,84,2.2,1.35,'harpon','vide','Ne quittez pas',450,65,{legs:4,hull:'tall',w:.52,h:.56,boom:.40,hue:176},'Douze mille lignes passent par lui. Il les écoute toutes.'),
+  M('rabot','Rabot',0,200,750,82,2.2,1.00,'torche','vide','Coup de lame',245,50,{legs:4,hull:'box',w:.52,h:.30,boom:.24,hue:12},'Aplanit tout : les quais, les tôles, les avis contraires.'),
   M('scaphandre','Scaphandre',1,260,980,66,1.9,1.12,'harpon','vide','Appel du fond',295,50,{legs:4,hull:'round',w:.50,h:.44,boom:.40,hue:206},'Descendu réparer une écluse. Remonté douze ans plus tard.'),
-  M('cerfvolant','Cerf-Volant',1,240,680,126,3.5,1.08,'mortier','sol','Lâcher de lest',280,45,{legs:2,hull:'wedge',w:.34,h:.34,boom:.30,hue:210},'Trop léger pour encaisser, trop rapide pour en avoir besoin.'),
+  M('cerfvolant','Cerf-Volant',1,240,635,126,3.5,1.05,'mortier','sol','Lâcher de lest',280,45,{legs:2,hull:'wedge',w:.34,h:.34,boom:.30,hue:210},'Trop léger pour encaisser, trop rapide pour en avoir besoin.'),
   M('brise','Brise-Glace',2,315,1080,74,2.1,1.20,'torche','sol','Débâcle',360,60,{legs:4,hull:'box',w:.54,h:.42,boom:.24,hue:2},'Ouvre le passage. Ce qui se trouvait dans le passage n’a pas d’avis.'),
-  M('faucheuse','Faucheuse',2,305,850,104,3.0,1.27,'rivet','vide','Moisson',355,55,{legs:2,hull:'tall',w:.38,h:.46,boom:.44,hue:110},'Machine agricole, dit la plaque. La plaque ne précise pas la récolte.'),
+  M('faucheuse','Faucheuse',2,305,905,104,3.0,1.27,'rivet','vide','Moisson',355,55,{legs:2,hull:'tall',w:.38,h:.46,boom:.44,hue:110},'Machine agricole, dit la plaque. La plaque ne précise pas la récolte.'),
   M('horloge','Grande Horloge',3,385,1170,80,2.3,1.38,'rivet','sol','Heure pile',450,65,{legs:4,hull:'tall',w:.54,h:.56,boom:.40,hue:224},'Elle avance d’une minute par siècle. Personne n’ose la remettre à l’heure.'),
 ];
 // Portée de chaque machine selon la posture [Assaut, Éclair, Fracas, Garde] ; 0 = posture absente
@@ -79,26 +79,26 @@ const LIVREE = {
 };
 const AS = (model, duo, id, name, r, cost, hp, speed, turn, power, rupture, burst, energy, teinte, hue, text) => { const b = MACHINES.find(m => m.id === model); return { ...b, modes: b.modes.map(v => v || .95), id, model, duo, name, r, cost, hp, speed, turn, power, rupture, burst, energy, teinte, livree: LIVREE[id], look: { ...b.look, hue }, text }; };
 MACHINES.push(
-  AS('bricole','nadja','bricole_as','Bricole de course',2,285,760,124,3.2,1.22,'Tour d’honneur',330,50,2.6,190,'Allégée au chalumeau. Nadja a gardé les freins, par politesse.'),
+  AS('bricole','nadja','bricole_as','Bricole de course',2,285,830,124,3.2,1.22,'Tour d’honneur',330,50,2.6,190,'Allégée au chalumeau. Nadja a gardé les freins, par politesse.'),
   AS('palan','sorel','palan_as','Palan au cordeau',2,295,860,82,2.4,1.26,'Fil à plomb',350,55,3.0,20,'Chaque boulon est à sa place. Sorel a vérifié deux fois.'),
   AS('chalumeau','maud','chalumeau_as','Chalumeau de minuit',2,290,830,110,3.1,1.24,'Heure supplémentaire',345,50,3.9,215,'Il travaille encore quand le quai est fermé.'),
   AS('cabestan','ruben','cabestan_as','Cabestan bavard',2,310,1120,70,2.0,1.16,'Longue réponse',340,55,2.2,100,'Sa radio grésille même débranchée.'),
-  AS('longuevue','celeste','longuevue_as','Longue-Vue d’Ondoyer',2,315,790,86,2.4,1.30,'Coup unique',375,60,2.4,300,'Une seule munition à bord. Elle suffit.'),
+  AS('longuevue','celeste','longuevue_as','Longue-Vue d’Ondoyer',2,315,860,86,2.4,1.30,'Coup unique',375,60,2.4,300,'Une seule munition à bord. Elle suffit.'),
   AS('musaraigne','ivo','musaraigne_as','Musaraigne Sans-Port',3,365,900,134,3.7,1.38,'Sortie de secours',430,60,1.7,60,'Immatriculée nulle part, vue partout.'),
   AS('noctuelle','zephyrin','noctuelle_as','Noctuelle d’aube',3,380,930,124,3.4,1.38,'Premier rayon',455,65,2.2,30,'Ses ailes ont gardé la couleur du dernier matin.'),
   AS('crecelle','brume','crecelle_as','Crécelle de la Commandante',3,385,990,102,2.9,1.38,'Trente ans de cordée',440,60,3.4,240,'Elle fait moins de bruit. C’est bien plus inquiétant.'),
   AS('pelle','anselme','pelle_as','Pelle du dimanche',2,290,830,78,2.1,1.22,'Dernier sermon',345,55,2.7,250,'Elle ne sort qu’après l’office. Les absents sont notés.'),
-  AS('etambot','yelda','etambot_as','Étambot express',2,300,1040,84,2.4,1.18,'Livraison contre signature',345,55,3.2,165,'Yelda a retiré tout ce qui ne servait pas à arriver.'),
+  AS('etambot','yelda','etambot_as','Étambot express',2,300,1000,84,2.4,1.18,'Livraison contre signature',345,55,3.2,165,'Yelda a retiré tout ce qui ne servait pas à arriver.'),
   AS('pilon','tiburce','pilon_as','Marteau aux mille nœuds',3,375,1110,72,2.1,1.28,'Compte à rebours',445,65,2.5,140,'Tiburce a noué chaque câble lui-même. Il connaît leur nombre.'),
   AS('grandecrecelle','ismene','grandecrecelle_as','Double-Crécelle débridée',3,375,960,108,3.0,1.38,'Bouton d’arrêt absent',435,60,3.8,290,'Ismène a démonté le limiteur. Elle cherche encore où il allait.'),
   AS('vieillereine','odile','vieillereine_as','Vieille-Reine des quais',3,385,1220,80,2.4,1.38,'Quai dégagé',445,65,2.0,110,'Odile l’a repeinte en une nuit, sans réveiller personne.'),
-  AS('braisier','hermance','braisier_as','Braisier d’essai',3,385,1060,104,3.0,1.38,'Hors tolérance',445,60,3.3,205,'Le plan disait impossible. Hermance a corrigé le plan.'),
-  AS('vigie','gaspard','vigie_as','Vigie longues ondes',2,290,800,112,3.1,1.24,'Appel général',335,50,1.3,95,'Gaspard entend les autres arriver avant qu’ils partent.'),
-  AS('soute','octave','soute_as','Soute aux grands cœurs',2,305,1090,74,2.1,1.22,'Tout doit partir',345,55,2.9,160,'Octave a peint la caisse. Le contenu est une surprise.'),
+  AS('braisier','hermance','braisier_as','Braisier d’essai',3,385,1020,104,3.0,1.38,'Hors tolérance',445,60,3.3,205,'Le plan disait impossible. Hermance a corrigé le plan.'),
+  AS('vigie','gaspard','vigie_as','Vigie longues ondes',2,290,840,112,3.1,1.24,'Appel général',335,50,1.3,95,'Gaspard entend les autres arriver avant qu’ils partent.'),
+  AS('soute','octave','soute_as','Soute aux grands cœurs',2,305,980,74,2.1,1.20,'Tout doit partir',345,55,2.9,160,'Octave a peint la caisse. Le contenu est une surprise.'),
   AS('gabier','perle','gabier_as','Gabier de contrebande',2,295,820,128,3.5,1.24,'Double fond',345,50,2.0,330,'Trois compartiments cachés. Perle en avoue deux.'),
   AS('etrave','isaure','etrave_as','Étrave amirale',3,380,1060,112,3.1,1.38,'Droit devant',440,60,4.2,45,'Isaure a perdu un œil et deux navires. Jamais un cap.'),
-  AS('fanal','solene','fanal_as','Fanal noir',3,385,950,106,3.0,1.38,'Heure sans lune',450,65,3.0,265,'On ne voit sa lumière qu’une fois.'),
-  AS('bourdon','leopold','bourdon_as','Bourdon de cathédrale',3,380,1200,72,2.1,1.36,'Volée de bronze',445,65,3.7,200,'Quarante ans de plans, une seule cloche.'),
+  AS('fanal','solene','fanal_as','Fanal noir',3,385,1040,106,3.0,1.38,'Heure sans lune',450,65,3.0,265,'On ne voit sa lumière qu’une fois.'),
+  AS('bourdon','leopold','bourdon_as','Bourdon de cathédrale',3,380,1140,72,2.1,1.36,'Volée de bronze',445,65,3.7,200,'Quarante ans de plans, une seule cloche.'),
 );
 // Manœuvres : la Rupture de base, un réglage qui renforce la machine elle-même, une Rupture majeure.
 // need : cadence d'équipe exigée ; x : dégâts ; acc : précision
@@ -132,22 +132,22 @@ const PILOTS = [
   P('tiburce','Tiburce Lann',0,30,.03,.01,'harpon','lock',.12,'Compte les câbles pour s’endormir.'),
   P('yelda','Yelda Corvo',0,30,.01,.04,'torche','speed',.06,'Livreuse, puis pilote, puis les deux.'),
   P('anselme','Père Anselme',0,30,.03,.01,'mortier','burst',.08,'Aumônier de quai, artilleur le dimanche.'),
-  P('ismene','Ismène Tarr',0,30,.02,.03,'rivet','energy',.10,'Apprentie. Démonte ce qu’on lui prête.'),
+  P('ismene','Ismène Tarr',0,30,.02,.03,'rivet','energy',.08,'Apprentie. Démonte ce qu’on lui prête.'),
   P('gaspard','Gaspard Nille',0,30,.03,.02,'rivet','lock',.12,'Opérateur radio. N’a jamais retiré son casque.'),
   P('sorel','Sorel Vantuyl',1,50,.06,.03,'harpon','lock',.22,'Géomètre renvoyé pour excès d’exactitude.'),
-  P('maud','Maud Quillebert',1,50,.03,.06,'torche','lowhp',.22,'Ne rentre jamais avant d’avoir fini.'),
-  P('ruben','Ruben Achterberg',1,50,.04,.03,'mortier','armor',.11,'Parle à sa machine. Elle répond, dit-il.'),
+  P('maud','Maud Quillebert',1,45,.03,.06,'torche','lowhp',.22,'Ne rentre jamais avant d’avoir fini.'),
+  P('ruben','Ruben Achterberg',1,50,.04,.03,'mortier','armor',.07,'Parle à sa machine. Elle répond, dit-il.'),
   P('nadja','Nadja Orsk',1,50,.05,.05,'rivet','speed',.10,'Championne des courses de pont.'),
   P('octave','Octave Brand',1,50,.03,.04,'mortier','armor',.11,'Porte les blessés d’une main, sa machine de l’autre.'),
   P('perle','Perle Davout',1,50,.04,.06,'torche','energy',.17,'Tout ce qu’elle vend est tombé d’un cargo.'),
   P('celeste','Céleste Ondoyer',2,75,.08,.07,'harpon','burst',.20,'Ne tire qu’une fois. Rarement deux.'),
   P('ivo','Ivo Sans-Port',2,75,.06,.09,'torche','speed',.15,'Recherché sur quatre lunes, attendu sur la cinquième.'),
-  P('hermance','Hermance Doule',2,75,.08,.05,'mortier','energy',.24,'Ingénieure en chef d’Orvane, démissionnaire.'),
+  P('hermance','Hermance Doule',2,65,.08,.05,'mortier','energy',.27,'Ingénieure en chef d’Orvane, démissionnaire.'),
   P('leopold','Léopold Quint',2,75,.07,.05,'mortier','armor',.17,'A dessiné la moitié du port. L’autre moitié s’est effondrée.'),
   P('isaure','Isaure Valmer',2,75,.09,.06,'torche','lock',.30,'Capitaine sans navire. Elle en cherche un à prendre.'),
   P('brume','La Commandante Brume',3,100,.11,.09,'rivet','lock',.40,'Trente ans de cordée, aucun équipier perdu.'),
-  P('zephyrin','Zéphyrin Aulne',3,100,.10,.12,'harpon','lowhp',.38,'Sourit seulement quand l’alarme sonne.'),
-  P('solene','Solène Kerr',3,100,.12,.10,'harpon','burst',.30,'Quarante victoires. Elle n’en raconte aucune.'),
+  P('zephyrin','Zéphyrin Aulne',3,90,.10,.12,'harpon','lowhp',.38,'Sourit seulement quand l’alarme sonne.'),
+  P('solene','Solène Kerr',3,90,.12,.10,'harpon','burst',.30,'Quarante victoires. Elle n’en raconte aucune.'),
 ];
 // Ce que dit chaque pilote en lançant une Rupture : [frappe, majeure]
 const CRIS = {
@@ -207,14 +207,14 @@ const MODS = { hp: 'Coque', speed: 'Vitesse', range: 'Portée', power: 'Dégâts
 const modText = c => (c.mod === 'start' ? `+${c.val} point tactique` : `${c.mod === 'shut' ? '−' : '+'}${Math.round(c.val * 100)} %`);
 const EQUIPS = [
   Q('plaque','Plaque soudée',0,15,'hp',.08,'Une porte de soute, en gros.'),
-  Q('graisse','Graisse de course',0,15,'speed',.08,'Sent très mauvais.'),
+  Q('graisse','Graisse de course',0,15,'speed',.07,'Sent très mauvais.'),
   Q('lunette','Lunette d’arpenteur',0,15,'range',.06,'Graduée en unités oubliées.'),
   Q('condensateur','Condensateur',1,28,'energy',.20,'Bourdonne quand il est content.'),
   Q('double','Double blindage',1,30,'hp',.16,'Deux portes de soute.'),
-  Q('gyro','Gyroscope de quai',1,28,'lock',.25,'Garde le cap même quand vous le perdez.'),
+  Q('gyro','Gyroscope de quai',1,22,'lock',.25,'Garde le cap même quand vous le perdez.'),
   Q('surpresseur','Surpresseur',2,45,'power',.17,'Interdit par trois règlements.'),
-  Q('oeil','Œil d’Orvane',3,60,'range',.17,'Regarde parfois ailleurs.'),
-  Q('cor','Cor d’appel',0,15,'call',.30,'Trois notes. Tout le quai connaît la troisième.'),
+  Q('oeil','Œil d’Orvane',3,45,'range',.17,'Regarde parfois ailleurs.'),
+  Q('cor','Cor d’appel',0,15,'call',.25,'Trois notes. Tout le quai connaît la troisième.'),
   Q('jonction','Boîte de jonction',1,28,'start',1,'Déjà chargée. Ne demandez pas où.'),
   Q('coin','Coin d’abattage',1,28,'breach',.45,'Il suffit d’une fissure.'),
   Q('volet','Volet rapide',2,40,'shut',.40,'Se referme avant qu’on ait fini de regarder.'),

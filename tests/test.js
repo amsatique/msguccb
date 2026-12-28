@@ -101,7 +101,7 @@ for (const m of D.MACHINES.filter(m => m.r > 1)) assert(m.ops.length === 3 && m.
 {
   const mk = q => E.create({ decks: [[['bricole', 'odile', q]], [['palan', 'tiburce', null]]], aids: [[[['pelle'], []]], []] }), [a, b] = [mk(null).units[0], mk('jonction').units[0]]; assert.equal(b.tp, a.tp + 1); assert(E.create({ decks: [[['bricole', 'odile', 'jonction']], [['palan', 'tiburce', null]]], tp: [0, 4] }).units[0].tp === 1);
   const hit = q => { const s = mk(q), [u, e] = s.units; Object.assign(u, { x: 300, y: 60, a: 0, lock: 1, lockOn: e }); Object.assign(e, { x: 420, y: 60, open: 5 }); s.rand = () => .1; const h = e.hp; E.strike(s, u); return h - e.hp; }; assert(Math.abs(hit('coin') / hit(null) - 1.45) < .01);
-  const left = q => { const s = mk(q); s.lvl[0] = 2; E.callAid(s, s.units[0]); return s.units[0].tro.left; }; assert(left('cor') > left(null) * 1.29);
+  const left = q => { const s = mk(q); s.lvl[0] = 2; E.callAid(s, s.units[0]); return s.units[0].tro.left; }; assert(left('cor') > left(null) * (.99 + D.BY_ID.cor.val));
   const open = q => { const s = E.create({ decks: [[['palan', 'tiburce', null]], [['bricole', 'odile', q]]], drill: true }), [u, e] = s.units; Object.assign(u, { x: 300, y: 60, tx: 300, ty: 60, cool: 0 }); Object.assign(e, { x: 420, y: 60, tx: 420, ty: 60, hp: e.maxhp * .751 }); s.rand = () => .1; for (let i = 0; i < 200 && !e.open; i++) E.step(s); return e.open; }; assert(Math.abs(open('volet') / open(null) - .6) < .02);
 }
 for (const p of D.PILOTS) assert(D.TALENTS[p.id] && D.SKILLS[D.TALENTS[p.id][0]] && D.TALENTS[p.id][0] !== p.skill, 'talent ' + p.id);

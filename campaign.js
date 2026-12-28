@@ -69,6 +69,6 @@ const Campaign = {
   starText: (i, dur) => dur ? ['Mission réussie en difficile', 'Au moins la moitié de votre jauge', 'Une machine perdue au plus'] : ['Mission réussie', 'Au moins la moitié de votre jauge', MISSIONS[i].defi ? DEFIS[MISSIONS[i].defi[0]][1](MISSIONS[i].defi[1]) : MISSIONS[i].goal === 'hold' ? 'Une machine perdue au plus' : 'En 100 secondes ou moins'],
 };
 // Réglage fin des missions difficiles (1 par défaut)
-const DUR = { 0: 1.59, 1: 1.56, 2: 1.08, 3: 1.27, 4: 1.51, 5: 1.12, 6: 0.83, 7: 0.98, 8: 0.83, 9: 0.93, 10: 1, 11: 1.22, 12: 0.95, 13: 0.95, 14: 1.08, 15: 0.83, 16: 0.93, 17: 0.93, 18: 0.83, 19: 0.95, 20: 0.98, 21: 1, 22: 0.91, 23: 0.88, 24: 0.98, 25: 0.93, 26: 0.88, 27: 0.95, 28: 0.88, 29: 0.83, 30: 1.03, 31: 0.83, 32: 0.88, 33: 0.83, 34: 0.95, 35: 0.88, 36: 0.83, 37: 0.93, 38: 0.86, 39: 0.83 };
+const DUR = { 0: 1.59, 1: 1.39, 2: 1.05, 3: 1.27, 4: 1.59, 5: 1.08, 6: 0.95, 7: 1.08, 8: 0.88, 9: 0.95, 10: 1.03, 11: 1.2, 12: 0.95, 13: 0.91, 14: 1.1, 15: 0.83, 16: 0.83, 17: 0.95, 18: 0.83, 19: 0.95, 20: 0.98, 21: 1.08, 22: 0.91, 23: 0.86, 24: 1.03, 25: 0.95, 26: 0.91, 27: 0.95, 28: 0.91, 29: 0.93, 30: 0.98, 31: 0.88, 32: 0.91, 33: 0.83, 34: 0.98, 35: 0.93, 36: 0.88, 37: 0.93, 38: 0.83, 39: 0.88 };
 const BY_ID_C = id => (typeof module !== 'undefined' ? require('./data.js').BY_ID : BY_ID)[id];
 if (typeof module !== 'undefined') module.exports = { MISSIONS, CHAPTERS, PER, GOALS, Campaign };
