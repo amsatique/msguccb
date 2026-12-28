@@ -1,7 +1,7 @@
 'use strict';
 // Données du jeu : tout l'univers (noms, machines, équipages) est original.
 // Affichée sur l'accueil ; même numéro que CACHE dans sw.js (un test le vérifie).
-const VERSION = { n: 16, date: '28/12/2026' };
+const VERSION = { n: 17, date: '28/12/2026' };
 // Machines qui ont un modèle 3D dans modeles/ ; à défaut, view3d.js les construit par code
 const MODELES = ['bricole', 'palan', 'chalumeau', 'pelle', 'cabestan', 'musaraigne', 'crecelle', 'longuevue', 'etambot', 'noctuelle', 'pilon', 'grandecrecelle', 'vieillereine', 'braisier'];
 const RARITIES = [
@@ -24,21 +24,28 @@ const M = (id, name, r, cost, hp, speed, turn, power, weapon, terrain, rupture, 
 const MACHINES = [
   M('bricole','Bricole',0,190,620,88,2.6,1.00,'rivet','sol','Volée de rivets',230,45,{legs:4,hull:'box',w:.50,h:.26,boom:.30,hue:38},'Engin de chantier que tout le monde sait réparer.'),
   M('palan','Palan',0,205,700,74,2.1,1.00,'harpon','vide','Câble tendu',250,50,{legs:3,hull:'tall',w:.34,h:.42,boom:.46,hue:196},'Treuil de quai, patient et précis.'),
-  M('chalumeau','Chalumeau',0,195,640,100,2.9,1.00,'torche','sol','Découpe franche',250,45,{legs:2,hull:'wedge',w:.44,h:.28,boom:.22,hue:14},'Découpeur d’épaves. Travaille au contact.'),
-  M('pelle','Pelle-Neuve',0,200,680,70,1.9,1.00,'mortier','sol','Tir en cloche',240,50,{legs:6,hull:'box',w:.56,h:.22,boom:.28,hue:78},'Lance des charges de terrassement.'),
+  M('chalumeau','Chalumeau',0,195,690,100,2.9,1.00,'torche','sol','Découpe franche',250,45,{legs:2,hull:'wedge',w:.44,h:.28,boom:.22,hue:14},'Découpeur d’épaves. Travaille au contact.'),
+  M('pelle','Pelle-Neuve',0,200,650,70,1.9,1.00,'mortier','sol','Tir en cloche',240,50,{legs:6,hull:'box',w:.56,h:.22,boom:.28,hue:78},'Lance des charges de terrassement.'),
   M('cabestan','Cabestan',0,215,820,64,1.8,1.00,'rivet','vide','Grand serrage',240,50,{legs:4,hull:'round',w:.44,h:.38,boom:.24,hue:220},'Lourd, lent, difficile à déloger.'),
-  M('musaraigne','Musaraigne',1,235,680,122,3.5,1.10,'torche','sol','Morsure',285,45,{legs:6,hull:'wedge',w:.40,h:.20,boom:.18,hue:330},'Éclaireur de galerie. Toujours dans le dos.'),
-  M('crecelle','Crécelle',1,250,720,94,2.7,1.14,'rivet','vide','Rafale longue',285,50,{legs:2,hull:'tall',w:.32,h:.40,boom:.38,hue:52},'On l’entend avant de la voir.'),
+  M('musaraigne','Musaraigne',1,235,710,122,3.5,1.10,'torche','sol','Morsure',285,45,{legs:6,hull:'wedge',w:.40,h:.20,boom:.18,hue:330},'Éclaireur de galerie. Toujours dans le dos.'),
+  M('crecelle','Crécelle',1,250,760,96,2.7,1.14,'rivet','vide','Rafale longue',285,50,{legs:2,hull:'tall',w:.32,h:.40,boom:.38,hue:52},'On l’entend avant de la voir.'),
   M('longuevue','Longue-Vue',1,255,690,78,2.2,1.22,'harpon','sol','Trait lointain',310,55,{legs:3,hull:'wedge',w:.36,h:.30,boom:.62,hue:168},'Ancien théodolite, reconverti au tir.'),
   M('etambot','Étambot',1,265,1030,66,1.9,1.06,'torche','vide','Mur de feu',290,50,{legs:4,hull:'box',w:.52,h:.36,boom:.22,hue:8},'La poupe d’un remorqueur, avec des pattes.'),
   M('noctuelle','Noctuelle',2,300,760,118,3.3,1.24,'harpon','vide','Aile coupante',350,55,{legs:2,hull:'wedge',w:.52,h:.24,boom:.52,hue:276},'Prototype silencieux de la compagnie Orvane.'),
-  M('pilon','Marteau-Pilon',2,320,1010,66,1.9,1.18,'mortier','sol','Frappe de fond',370,60,{legs:6,hull:'round',w:.52,h:.40,boom:.32,hue:24},'Fait trembler le pont à chaque pas.'),
+  M('pilon','Marteau-Pilon',2,320,960,64,1.9,1.18,'mortier','sol','Frappe de fond',370,60,{legs:6,hull:'round',w:.52,h:.40,boom:.32,hue:24},'Fait trembler le pont à chaque pas.'),
   M('grandecrecelle','Double-Crécelle',2,310,880,98,2.8,1.28,'rivet','sol','Double rafale',350,55,{legs:4,hull:'tall',w:.42,h:.42,boom:.44,hue:60},'Deux tambours, un seul bouton d’arrêt. Cassé.'),
   M('vieillereine','Vieille-Reine',3,385,1190,82,2.4,1.40,'harpon','vide','Dernier amarrage',450,65,{legs:6,hull:'tall',w:.46,h:.50,boom:.58,hue:348},'La première Haleuse. Personne ne sait qui l’a construite.'),
   M('braisier','Grand Braisier',3,380,1090,98,2.9,1.36,'torche','sol','Coulée blanche',440,60,{legs:4,hull:'round',w:.50,h:.44,boom:.34,hue:18},'Un haut-fourneau qui a appris à courir.'),
 ];
+// Portée de chaque machine selon la posture [Assaut, Éclair, Fracas, Garde] ; 0 = posture absente
+const MODES = {
+  bricole: [1, .92, 0, 1.05], palan: [1, 0, 1.08, .95], chalumeau: [1.05, 1.2, 1.05, 0], pelle: [.95, 0, 1.02, .9], cabestan: [.95, 0, 1, 1.1],
+  musaraigne: [1.05, 1.22, 0, .95], crecelle: [1.12, 1.1, 1, 0], longuevue: [1.12, .95, 1, 0], etambot: [1, 0, 1.1, 1],
+  noctuelle: [1.05, 1.12, .95, .9], pilon: [.95, .85, 1, .95], grandecrecelle: [1, 1, 1.08, .95], vieillereine: [1.08, 1, 1.08, 1], braisier: [1, 1.1, 1.1, 1],
+};
+MACHINES.forEach(m => { m.modes = MODES[m.id]; });
 // Machines d'as : un modèle existant, repeint et réglé pour un pilote. duo : +8 % de dégâts et visée plus rapide avec lui.
-const AS = (model, duo, id, name, r, cost, hp, speed, turn, power, rupture, burst, energy, teinte, hue, text) => { const b = MACHINES.find(m => m.id === model); return { ...b, id, model, duo, name, r, cost, hp, speed, turn, power, rupture, burst, energy, teinte, look: { ...b.look, hue }, text }; };
+const AS = (model, duo, id, name, r, cost, hp, speed, turn, power, rupture, burst, energy, teinte, hue, text) => { const b = MACHINES.find(m => m.id === model); return { ...b, modes: b.modes.map(v => v || .95), id, model, duo, name, r, cost, hp, speed, turn, power, rupture, burst, energy, teinte, look: { ...b.look, hue }, text }; };
 MACHINES.push(
   AS('bricole','nadja','bricole_as','Bricole de course',2,285,760,124,3.2,1.22,'Tour d’honneur',330,50,2.6,190,'Allégée au chalumeau. Nadja a gardé les freins, par politesse.'),
   AS('palan','sorel','palan_as','Palan au cordeau',2,295,860,82,2.4,1.26,'Fil à plomb',350,55,3.0,20,'Chaque boulon est à sa place. Sorel a vérifié deux fois.'),

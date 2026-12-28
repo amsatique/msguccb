@@ -21,7 +21,7 @@ const Battle = (() => {
     $('pause').onclick = () => pause();
     $('units').innerHTML = mine().map((u, i) => `<article data-u="${i}" class="r${u.m.r}"><button class="pic" aria-label="Sélectionner ${u.m.name}">${Art.card(u.m)}<strong>${u.m.name}</strong><small>${u.p.name}</small></button>
       <div class="gauges"><label>Coque<i><u class="hp"></u></i></label><label>Visée<i><u class="lk"></u></i></label><label>Énergie<i><u class="en"></u><s style="left:${u.m.energy}%"></s></i></label></div>
-      <div class="st" role="group" aria-label="Posture">${Engine.STANCES.map((n, j) => `<button data-st="${j}">${n}</button>`).join('')}</div>
+      <div class="st" role="group" aria-label="Posture">${Engine.STANCES.map((n, j) => `<button data-st="${j}" ${u.m.modes[j] ? '' : 'disabled aria-label="' + n + ', absente sur cette machine"'}>${n}</button>`).join('')}</div>
       <button class="ct"></button><button class="sa">Percée</button><button class="go">${u.m.rupture}</button><button class="tr"></button><em></em></article>`).join('') + (s.sup[0].length ? `<aside aria-label="Appuis">${s.sup[0].map((q, i) => `<button data-sup="${i}"><strong>${q.c.name}</strong><small></small></button>`).join('')}</aside>` : '');
     $('units').classList.toggle('sup', !!s.sup[0].length);
     SUP = [...$('units').querySelectorAll('[data-sup]')]; SUP.forEach((b, i) => (b.onclick = () => Engine.support(s, 0, i)));
@@ -46,7 +46,7 @@ const Battle = (() => {
     mine().forEach((u, i) => {
       const e = H[i], can = Engine.canRupture(u);
       set(e.hp, 'w', (u.hp / u.maxhp).toFixed(3)); set(e.lk, 'w', u.lock.toFixed(2)); set(e.en, 'w', (u.en / 100).toFixed(2)); set(e.ct, 'text', CTRL[u.ctrl]);
-      e.st.forEach((b, j) => set(b, 'cls', j === u.stance ? 'on' : ''));
+      e.st.forEach((b, j) => set(b, 'cls', (j === u.stance ? 'on' : '') + (u.target && u.m.modes[j] && Engine.affinity(j, u.target.stance) > 1 ? ' adv' : '')));
       set(e.a, 'cls', `r${u.m.r}${sel === i ? ' sel' : ''}${u.dead ? ' dead' : ''}`); if (e.go.disabled === can) e.go.disabled = !can;
       set(e.go, 'cls', aim === u ? 'go confirm' : 'go'); set(e.go, 'text', aim === u ? 'Confirmer' : u.m.rupture);
       const q = aim === u && Engine.estimate(s, u), duo = aim === u && Engine.strReady(u), sa = aim === u ? duo : Engine.canStrike(u), par = Engine.canParry(s, u), tr = par || Engine.canAid(s, u);
@@ -84,7 +84,7 @@ const Battle = (() => {
   function fx() {
     for (const f of s.fx) {
       if (v3) { v3.event(f); if (f.k === 'wind' && f.u.team === 0 && !calm.matches) { v3.focus(f.u, f.e); cine = 1.7; touches.clear(); } }
-      if (f.k === 'shot') { Sound.shot(); parts.push({ k: 'line', x: f.x, y: f.y, ex: f.ex, ey: f.ey, w: f.u.m.weapon, hit: f.hit, t: .16, d: .16 }); if (f.hit) parts.push({ k: 'num', x: f.ex, y: f.ey - 30, text: f.dmg, big: f.aff > 1, t: .7, d: .7 }); }
+      if (f.k === 'shot') { Sound.shot(); parts.push({ k: 'line', x: f.x, y: f.y, ex: f.ex, ey: f.ey, w: f.u.m.weapon, hit: f.hit, t: .16, d: .16 }); if (f.hit) parts.push({ k: 'num', x: f.ex, y: f.ey - 30, text: f.crit ? f.dmg + ' !' : f.dmg, big: f.crit || f.aff > 1, t: .7, d: .7 }); else if (f.dodge) parts.push({ k: 'num', x: f.ex, y: f.ey - 30, text: 'Esquive', t: .6, d: .6 }); }
       else if (f.k === 'wind') { Sound.wind(); perf.rup = f.u.m.rupture; perf.until = performance.now() + 4000; note = { t: 1.4, text: f.u.m.rupture + (f.str ? ` · avec ${f.str.name}` : ''), team: f.u.team }; }
       else if (f.k === 'rupture') { Sound.rupture(); shake = 9; parts.push({ k: 'beam', x: f.u.x, y: f.u.y, ex: f.e.x, ey: f.e.y, team: f.u.team, t: .5, d: .5 }, { k: 'num', x: f.e.x, y: f.e.y - 44, text: f.dmg || 'Manqué', big: 2, t: 1.2, d: 1.2 }); }
       else if (f.k === 'percee') { Sound.wind(); shake = 5; parts.push({ k: 'beam', x: f.u.x, y: f.u.y, ex: f.e.x, ey: f.e.y, team: f.u.team, t: .28, d: .28 }, { k: 'num', x: f.e.x, y: f.e.y - 40, text: f.dmg || 'Manqué', big: 1, t: 1, d: 1 }); }
@@ -134,7 +134,7 @@ const Battle = (() => {
     if (!cine) for (const u of s.units) {
       if (u.dead) continue; const p = inView(u.x, u.y, 0), w = Math.max(46, 62 * k), y = p.y + 34 * k;
       g.fillStyle = Art.INK; g.fillRect(p.x - w / 2 - 1.5, y, w + 3, 9); g.fillStyle = u.team ? '#ee8fbd' : COL[0]; g.fillRect(p.x - w / 2, y + 1.5, w * u.hp / u.maxhp, 6);
-      g.font = '700 14px system-ui'; g.strokeStyle = Art.INK; g.lineWidth = 4; g.fillStyle = '#fff'; const st = [Engine.on(s, u.team, 'shield') && 'blindée', Engine.on(s, u.team, 'slow') && 'ralentie', Engine.on(s, u.team, 'smoke') && 'aveuglée'].filter(Boolean), tx = Engine.STANCES[u.stance] + (st.length ? ' · ' + st.join(', ') : ''); g.strokeText(tx, p.x, y + 24); g.fillText(tx, p.x, y + 24);
+      g.font = '700 14px system-ui'; g.strokeStyle = Art.INK; g.lineWidth = 4; g.fillStyle = '#fff'; const st = [u.brkT > 0 && u.brk[2], Engine.on(s, u.team, 'shield') && 'blindée', Engine.on(s, u.team, 'slow') && 'ralentie', Engine.on(s, u.team, 'smoke') && 'aveuglée'].filter(Boolean), tx = Engine.STANCES[u.stance] + (st.length ? ' · ' + st.join(', ') : ''); g.strokeText(tx, p.x, y + 24); g.fillText(tx, p.x, y + 24);
       if (u.lock > .02 && u.lockOn && !u.lockOn.dead) { const q = inView(u.lockOn.x, u.lockOn.y, 34); g.beginPath(); g.arc(q.x, q.y, (40 + u.team * 8) * k, -1.57, -1.57 + 6.283 * u.lock); g.strokeStyle = Art.INK; g.lineWidth = 7; g.stroke(); g.strokeStyle = u.lock >= 1 ? '#fff' : u.team ? '#ee8fbd' : COL[0]; g.lineWidth = 4; g.stroke(); }
       if (u.wind && u.windOn) { const a = inView(u.x, u.y, 30), b = inView(u.windOn.x, u.windOn.y, 30); g.strokeStyle = u.team ? '#ee8fbd' : COL[0]; g.lineWidth = 3 + 6 * (1 - u.wind / Engine.WIND); g.setLineDash([14, 9]); g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); g.setLineDash([]); }
     }
@@ -162,7 +162,7 @@ const Battle = (() => {
       if (Engine.on(s, u.team, 'slow')) { g.strokeStyle = '#18211e'; g.lineWidth = 3; g.beginPath(); for (let q = -30; q <= 30; q += 15) { g.moveTo(u.x + q, u.y - 30); g.lineTo(u.x + q, u.y + 30); g.moveTo(u.x - 30, u.y + q); g.lineTo(u.x + 30, u.y + q); } g.stroke(); }
       if (Engine.on(s, u.team, 'smoke')) { g.fillStyle = '#e8eadfaa'; for (let q = 0; q < 3; q++) { g.beginPath(); g.arc(u.x - 20 + q * 20, u.y - 26 - (q % 2) * 10, 17, 0, 7); g.fill(); } }
       g.fillStyle = Art.INK; g.fillRect(u.x - 28, u.y + 34, 56, 8); g.fillStyle = COL[u.team]; g.fillRect(u.x - 27, u.y + 35, 54 * u.hp / u.maxhp, 6);
-      g.fillStyle = '#f7f1e0'; g.font = '700 15px system-ui'; g.textAlign = 'center'; g.fillText(Engine.STANCES[u.stance], u.x, u.y + 58);
+      g.fillStyle = '#f7f1e0'; g.font = '700 15px system-ui'; g.textAlign = 'center'; g.fillText(Engine.STANCES[u.stance] + (u.brkT > 0 ? ' · ' + u.brk[2] : ''), u.x, u.y + 58);
       if (u.lock > .02 && u.lockOn && !u.lockOn.dead) { const e = u.lockOn, r = 34 + u.team * 7; g.strokeStyle = u.lock >= 1 ? '#fff' : COL[u.team]; g.lineWidth = 4; g.beginPath(); g.arc(e.x, e.y, r, -1.57, -1.57 + 6.283 * u.lock); g.stroke(); }
       if (u.wind && u.windOn) { const e = u.windOn; g.strokeStyle = COL[u.team]; g.lineWidth = 3 + 9 * (1 - u.wind / Engine.WIND); g.setLineDash([16, 10]); g.beginPath(); g.moveTo(u.x, u.y); g.lineTo(e.x, e.y); g.stroke(); g.setLineDash([]); }
     }

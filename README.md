@@ -8,7 +8,7 @@ les dessins et les sons sont originaux.
 
 - Une unité = une machine + un pilote + un équipement facultatif. Trois unités, 1 000 points au plus.
 - Glisser la carte déplace l'unité ; elle tire seule quand un ennemi est dans sa zone.
-- Assaut bat Tir, Tir bat Garde, Garde bat Assaut.
+- Quatre postures en cercle : Assaut (précision) bat Éclair (esquive), qui bat Fracas (dégâts, critiques, lenteur), qui bat Garde (protection), qui bat Assaut. Chacune a sa portée ; certaines machines n'en ont que trois.
 - **Percée** : garder la cible en zone remplit la visée ; visée pleine, attaque gratuite et immédiate, perdue au bout de 7 s.
 - **Rupture** : la grosse attaque, payée en énergie dès que la cible est accrochée, plus précise visée pleine, à confirmer après lecture des chiffres.
 - **Escorte** (800 points, facultative) : par unité, un Renfort (machine appelée 9 s, à partir de la cadence 2) et un Soutien (pilote qui appuie une Rupture ou pare celle d'en face).

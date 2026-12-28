@@ -32,12 +32,16 @@ for (const c of D.SUPPORTS) {
   const en = a.en, hp = b.hp; assert(E.support(s, 0, 0), c.id); assert.equal(E.support(s, 0, 0), false);
   assert({ heal: a.hp > 100, energy: a.en > en, smoke: b.lock === 0 && E.on(s, 1, 'smoke'), slow: E.on(s, 1, 'slow'), shield: E.on(s, 0, 'shield'), strike: b.hp < hp, revive: a.dead < 1, lock: a.lock === 1 }[c.effect], c.id);
 }
+// Quatre postures en cercle, diagonales neutres, postures absentes refusées
+for (let i = 0; i < 4; i++) { assert(E.affinity(i, (i + 1) % 4) > 1 && E.affinity((i + 1) % 4, i) < 1); assert.equal(E.affinity(i, (i + 2) % 4), 1); assert.equal(E.affinity(i, i), 1); }
+for (const m of D.MACHINES) assert(m.modes.length === 4 && m.modes.filter(Boolean).length >= 3 && (m.r < 2 || m.modes.every(Boolean)), m.id);
+{ const s = E.create({ decks: [G.fresh().deck, G.fresh().deck] }), u = s.units[0]; assert.equal(E.setStance(u, 2), false, 'bricole sans Fracas'); assert(E.setStance(u, 3)); assert.equal(E.setStance(u, 0), false, 'délai'); }
 // Escouades : renfort, soutien, parade, percée, talents
 {
   const deck = G.fresh().deck, s = E.create({ decks: [deck, deck], aids: [[['pelle', 'maud']], []] }), [u, , , e] = s.units;
   assert.equal(E.callAid(s, u), false, 'cadence exigée'); s.lvl[0] = 2; assert(E.callAid(s, u)); assert.equal(E.callAid(s, u), false, 'recharge');
   assert(!s.units.includes(u.tro) && !u.tro.dead); for (let i = 0; i < 30 * 10; i++) E.step(s); assert(u.tro.dead, 'le renfort repart'); assert.equal(s.count.renfort, 1);
-  assert.equal(E.strike(s, u), false, 'percée sans visée'); u.dead = e.dead = 0; Object.assign(u, { x: 300, y: 60, a: 0, lock: 1, lockOn: e, en: 0, wind: 0 }); Object.assign(e, { x: 420, y: 60, hp: e.maxhp }); const hp = e.hp; s.rand = () => .1; assert(E.strike(s, u)); assert(e.hp < hp && !u.lock, 'percée');
+  assert.equal(E.strike(s, u), false, 'percée sans visée'); u.dead = e.dead = 0; Object.assign(u, { x: 300, y: 60, a: 0, lock: 1, lockOn: e, en: 0, wind: 0 }); Object.assign(e, { x: 420, y: 60, hp: e.maxhp }); const hp = e.hp; s.rand = () => .1; assert(E.strike(s, u)); assert(e.hp < hp && !u.lock && e.brkT > 0, 'percée');
   Object.assign(u, { lock: .5, lockOn: e, en: 100, strCd: 0 }); const solo = E.estimate(s, u).dmg, duo = E.estimate(s, u, e, true).dmg; assert(duo > solo * 1.15, 'soutien offensif'); assert(E.rupture(s, u, true)); assert(u.strCd > 0 && u.windOff > 0);
   u.wind = 0; u.windOn = null; e.wind = 1; e.windOn = u; u.strCd = 0; assert(E.parry(s, u)); assert(u.guard > 0 && !E.canParry(s, u), 'parade');
 }
