@@ -37,6 +37,10 @@ Deux appuis par deck, sans coût : les dégâts infligés font monter la cadence
 
 Quatre chapitres de dix missions (`campaign.js`) : vider la jauge, tenir le temps, détruire une machine renforcée, ou un contre un. Trois étoiles chacune ; à partir du chapitre 2, la troisième demande souvent un défi (Percées, défenses, Ruptures, Renforts).
 
+### Alerte de la semaine
+
+Du lundi au dimanche (`alerte.js`) : une machine géante parmi sept et une règle parmi cinq, tirées de la date. Les dégâts s'additionnent d'un combat à l'autre et ouvrent cinq paliers de récompenses. `node tests/alerte.js` donne les dégâts moyens par combat selon le grade.
+
 ## Lancer et tester
 
 HTML + JavaScript, sans dépendance ni build.

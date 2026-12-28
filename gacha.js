@@ -3,7 +3,7 @@
 (function (root) {
   const D = typeof module !== 'undefined' ? require('./data.js') : { RARITIES, CARDS, BY_ID, MAX_LEVEL };
   const PITY_PROTO = 10, PITY_RELIC = 50, FOIL = .08, PRICE = [12, 30, 90, 220], DUP = [2, 5, 15, 40];
-  const fresh = () => ({ v: 1, scrap: 1000, owned: { bricole: 1, palan: 1, chalumeau: 1, odile: 1, tiburce: 1, yelda: 1, depanneuse: 1 }, support: ['depanneuse', null], stars: [], aid: [0, 1, 2].map(() => [[null, null, null], [null, null, null]]), tuto: false, sol: '', foil: {}, auto: 0, exp: 0, top: 1, best: 0, jetons: 0, bons: [0, 0], feat: false, grat: 3, sheet: { n: 0, seed: Math.floor(Math.random() * 2 ** 31), open: [] }, season: { n: 0, pts: 0, games: 0 }, jobs: { day: 0, prog: [0, 0, 0] }, deck: [['bricole', 'odile', null], ['palan', 'tiburce', null], ['chalumeau', 'yelda', null]], equipe: 0, equipes: [null, null, null, null], ctrl: [1, 1, 1], pref: [-1, -1, -1], pityP: 0, pityR: 0, rank: 1, wins: 0, games: 0, mute: false, fps: true, help: false });
+  const fresh = () => ({ v: 1, scrap: 1000, owned: { bricole: 1, palan: 1, chalumeau: 1, odile: 1, tiburce: 1, yelda: 1, depanneuse: 1 }, support: ['depanneuse', null], stars: [], aid: [0, 1, 2].map(() => [[null, null, null], [null, null, null]]), tuto: false, sol: '', foil: {}, auto: 0, exp: 0, top: 1, best: 0, jetons: 0, bons: [0, 0], feat: false, grat: 3, sheet: { n: 0, seed: Math.floor(Math.random() * 2 ** 31), open: [] }, season: { n: 0, pts: 0, games: 0 }, jobs: { day: 0, prog: [0, 0, 0] }, alerte: { w: 0, dmg: 0, palier: 0, best: 0 }, deck: [['bricole', 'odile', null], ['palan', 'tiburce', null], ['chalumeau', 'yelda', null]], equipe: 0, equipes: [null, null, null, null], ctrl: [1, 1, 1], pref: [-1, -1, -1], pityP: 0, pityR: 0, rank: 1, wins: 0, games: 0, mute: false, fps: true, help: false });
   // Trois caisses : 'ligne' (toutes les cartes), 'machine' (machines seules), 'saison' (vedettes : une chance sur deux
   // à rareté égale ; une Relique hors vedette garantit que la suivante le sera). Les garanties sont communes.
   function pool(caisse, r) { return D.CARDS.filter(c => c.r === r && (caisse !== 'machine' || c.type === 'machine')); }
@@ -67,6 +67,7 @@
     f.jetons = int(o.jetons, 0, 0, 1e6); f.bons = [0, 1].map(i => int(Array.isArray(o.bons) ? o.bons[i] : 0, 0, 0, 999)); f.feat = !!o.feat; f.grat = int(o.grat, 3, 0, 999);
     const q = o.sheet || {}; f.sheet = { n: int(q.n, 0, 0, 1e6), seed: int(q.seed, f.sheet.seed, 0, 2 ** 31), open: Array.isArray(q.open) ? [...new Set(q.open.filter(v => Number.isInteger(v) && v >= 0 && v < 12))].slice(0, 11) : [] };
     const z = o.season || {}; f.season = { n: int(z.n, 0, 0, 1e5), pts: int(z.pts, 0, 0, 1e5), games: int(z.games, 0, 0, 1e6) };
+    const al = o.alerte || {}; f.alerte = { w: int(al.w, 0, 0, 1e6), dmg: int(al.dmg, 0, 0, 1e7), palier: int(al.palier, 0, 0, 5), best: int(al.best, 0, 0, 1e6) };
     const b = o.jobs || {}; f.jobs = { day: int(b.day, 0, 0, 1e7), prog: [0, 1, 2].map(i => int(Array.isArray(b.prog) ? b.prog[i] : 0, 0, 0, 99)) };
     return f;
   }

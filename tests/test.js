@@ -109,6 +109,12 @@ for (const m of D.MACHINES) if (m.model) assert(D.MODELES.includes(m.model) && D
 assert(E.aidError(G.fresh().deck, [['bricole', null]]) && E.aidError(G.fresh().deck, [[['braisier', 'vieillereine', 'noctuelle_as'], []], [['crecelle_as', 'musaraigne_as'], []], []]) && !E.aidError(G.fresh().deck, [['pelle', 'maud']]));
 for (let k = 1; k <= 10; k++) for (let i = 0; i < 20; i++) { const q = E.rng(i * 17 + k), d = E.enemyDeck(k, q); assert.equal(E.aidError(d, E.enemyAids(k, q, d)), null); }
 // Caisses : taux des vedettes, garantie, comptoir, planche, ligue, contrats
+// Alerte de la semaine : du lundi au dimanche, paliers donnés une seule fois, remise à zéro la semaine suivante
+{ const A = require('../alerte.js'), lun = new Date(2026, 11, 28, 0, 5), dim = new Date(2027, 0, 3, 23, 50), apres = new Date(2027, 0, 4, 0, 5), v = G.fresh(); assert.equal(A.semaine(lun), A.semaine(dim)); assert.equal(A.semaine(apres), A.semaine(lun) + 1); assert.equal(A.reste(lun), 7); assert.equal(A.reste(dim), 1);
+  A.etat(v, lun); const sc = v.scrap, faux = (hp, over) => ({ over, units: [{ boss: true, maxhp: 20000, hp, dead: over === 0 }] }); let b = A.bilan(v, faux(7000, 1)); assert.equal(b.n, 13000); assert.equal(b.lots.length, 2); assert.equal(v.scrap, sc + 200); assert.equal(v.jetons, 10); b = A.bilan(v, faux(0, 0)); assert.equal(b.n, 25000); assert.equal(v.alerte.palier, 3); A.etat(v, lun); assert.equal(v.alerte.dmg, 38000); assert.deepEqual(G.sanitize(JSON.parse(JSON.stringify(v))).alerte, v.alerte);
+  A.etat(v, apres); assert.equal(v.alerte.dmg, 0); A.etat(v, lun); assert.equal(v.alerte.w, A.semaine(apres), 'reculer la date ne rouvre rien');
+  for (let w = 0; w < 35; w++) { const a = A.info(w), c = A.setup(a, G.fresh()); assert(D.BY_ID[a.id] && D.BY_ID[a.pilote] && D.BY_ID[a.eq] && a.dit); assert.deepEqual(A.refus(a, G.fresh().deck), []); assert(E.create({ decks: [G.fresh().deck, c.foe], levels: [{}, c.foeLevels], map: c.map, goal: c.goal, gauge: c.gauge, boost: c.boost, supports: [c.sup, c.foeSup], aids: [c.aid, []], tp: c.tp, theme: c.theme }).units[3].boss); }
+  assert.equal(A.refus({ regle: 'leger' }, [['mole', 'odile', null]]).length, 1); }
 const S = require('../season.js');
 {
   const f = S.info(0).feat, q = E.rng(4), g = G.fresh(); let rel = 0, v = 0, miss = 0;

@@ -77,6 +77,13 @@
         <ol class="rank">${table.map((q, i) => `<li class="${q.me ? 'me' : ''}"><i>${i + 1}</i><span>${q.name}</span><b>${q.pts}</b></li>`).join('')}</ol></section>`;
       $('.foes').onclick = e => { const b = e.target.closest('[data-o]'); if (b && !b.disabled) { const o = foes[b.dataset.o]; if (save.help) ranked(o); else intro(() => ranked(o)); } };
     },
+    // Alerte de la semaine : le géant, la règle, les paliers
+    alerte() {
+      const now = new Date(), a = Alerte.etat(save, now), q = save.alerte, m = BY_ID[a.id], non = Alerte.refus(a, save.deck), err = problem() || (non.length ? `Trop lourd cette semaine : ${non.join(', ')}.` : ''), P = Alerte.PALIERS, max = P.at(-1)[0], j = Alerte.reste(now); store(); window.View3D?.besoin([m]);
+      scr.innerHTML = `<div class="head"><h1>Alerte de la semaine</h1><span class="dim">Encore ${j} jour${j > 1 ? 's' : ''}</span></div><section class="alerte"><div class="geant r${m.r}">${Art.card(m)}<h2>${m.name}</h2></div><div><p class="say">${a.text}</p><p><b>${a.name}.</b> ${a.dit}</p><p class="dim">${MAPS[a.map].name}, ${TERRAINS[MAPS[a.map].terrain].toLowerCase()}. Les dégâts s’additionnent toute la semaine, même quand vous perdez. Abattre le géant les augmente d’un quart.</p>
+        <div class="cost">Dégâts <b>${num(q.dmg)}</b><i><u style="transform:scaleX(${Math.min(1, q.dmg / max)})"></u></i></div><ol class="paliers">${P.map(([n], i) => `<li class="${i < q.palier ? 'got' : ''}"><b>${num(n)}</b><span>${Alerte.lot(i)}</span></li>`).join('')}</ol>${q.best ? `<p class="dim">Votre meilleur combat : ${num(q.best)} dégâts.</p>` : ''}${err ? `<p class="err">${err}</p>` : ''}<div class="row"><button class="main big" id="fight" ${err ? 'disabled' : ''}>Combattre</button><button id="hang">Hangar</button></div></div></section>`;
+      $('#hang').onclick = () => go('deck'); $('#fight').onclick = () => { if (save.help) alerte(); else intro(alerte); };
+    },
     pull(tab = 'caisses') {
       const z = Season.info(save.season.n), names = z.feat.map(id => BY_ID[id].name), tabs = { caisses: 'Caisses', comptoir: 'Comptoir', planche: `Planche à gratter${save.grat ? ` (${save.grat})` : ''}` };
       const head = `<div class="head"><h1>Tirage</h1><div class="tabs">${Object.entries(tabs).map(([k, t]) => `<button data-tab="${k}" aria-pressed="${k === tab}">${t}</button>`).join('')}</div></div>`;
@@ -150,9 +157,9 @@
   }
   // Un seul bouton pour se battre : trois façons, la suite de la campagne en tête
   function combattre() {
-    const err = problem(), k = MISSIONS.findIndex((_, i) => !(save.stars[i] & 1)), m = MISSIONS[k], c = Season.CLASSES[Season.classOf(save.season.pts)];
-    open(`<div class="head"><h2>Combattre</h2><button data-close>Fermer</button></div>${err ? `<p class="err">${err}</p>` : ''}<div class="modes"><button class="main" id="camp"><strong>Campagne</strong><span>${m ? `Mission ${k + 1}, ${m.name}` : 'Toutes les missions sont réussies'}</span></button><button id="lig"><strong>Ligue</strong><span>${c.name}, ${save.season.pts} points</span></button><button id="go"><strong>Sortie libre</strong><span>Contre l’IA, sur le terrain de votre choix</span></button></div><button id="how">Comment jouer</button>`);
-    $('#camp').onclick = () => { dlg.close(); go('camp'); if (m) { chap = Math.floor(k / PER); go('camp'); brief(k); } }; $('#lig').onclick = () => { dlg.close(); go('ligue'); };
+    const err = problem(), k = MISSIONS.findIndex((_, i) => !(save.stars[i] & 1)), m = MISSIONS[k], c = Season.CLASSES[Season.classOf(save.season.pts)], al = Alerte.etat(save, new Date());
+    open(`<div class="head"><h2>Combattre</h2><button data-close>Fermer</button></div>${err ? `<p class="err">${err}</p>` : ''}<div class="modes"><button class="main" id="camp"><strong>Campagne</strong><span>${m ? `Mission ${k + 1}, ${m.name}` : 'Toutes les missions sont réussies'}</span></button><button id="lig"><strong>Ligue</strong><span>${c.name}, ${save.season.pts} points</span></button><button id="ale"><strong>Alerte</strong><span>${BY_ID[al.id].name}, ${al.name.toLowerCase()} · palier ${save.alerte.palier} sur ${Alerte.PALIERS.length}</span></button><button id="go"><strong>Sortie libre</strong><span>Contre l’IA, sur le terrain de votre choix</span></button></div><button id="how">Comment jouer</button>`);
+    $('#camp').onclick = () => { dlg.close(); go('camp'); if (m) { chap = Math.floor(k / PER); go('camp'); brief(k); } }; $('#lig').onclick = () => { dlg.close(); go('ligue'); }; $('#ale').onclick = () => { dlg.close(); go('alerte'); };
     $('#go').onclick = () => { if (err) { dlg.close(); go('deck'); } else if (save.help) field(); else intro(field); }; $('#how').onclick = () => help();
   }
   function reglages() {
@@ -211,6 +218,14 @@
       const now = save.season.pts, up = Season.classOf(now) > Season.classOf(old), extra = payout(s, win), note = tally(s, 'ligue', { Prudent: .8, Risqué: 1.3 }[o.label] || 1); store(); go('ligue');
       open(`<div><h2>${win ? `Victoire contre ${o.name}` : s.over < 0 ? 'Égalité' : `${o.name} l’emporte`}</h2>${up ? `<p class="say">Vous passez ${Season.CLASSES[Season.classOf(now)].name}.</p>` : ''}${note.html}<dl><dt>Points de Ligue</dt><dd>${old} → ${now}</dd><dt>Ferraille</dt><dd>+${scrap + note.scrap}</dd>${extra}${save.fps && s.perf ? `<dt>Fluidité</dt><dd>${s.perf}</dd>` : ''}</dl><div class="row"><button class="main big" data-close>Adversaire suivant</button><button id="grat">Gratter (${save.grat})</button></div></div>`);
       $('#grat').onclick = () => { dlg.close(); go('pull'); SCREENS.pull('planche'); };
+    });
+  }
+  function alerte() {
+    const a = Alerte.etat(save, new Date()), c = Alerte.setup(a, save), w = save.alerte.w;
+    Battle.start({ decks: [save.deck.map(s => [...s]), c.foe], levels: [{ ...save.owned }, c.foeLevels], map: c.map, seed: Math.floor(rand() * 2 ** 32), fps: save.fps, pilot: lvl(), ctrl: [...save.ctrl], pref: [...save.pref], skill: [Engine.autoSkill(lvl()), c.skill], time: c.time, gauge: c.gauge, goal: c.goal, boost: c.boost, supports: [c.sup, c.foeSup], aids: [c.aid, [[], [], []]], tp: c.tp, theme: c.theme, title: `Alerte · ${a.name}` }, s => {
+      const win = s.over === 0, scrap = win ? 260 : 140, b = save.alerte.w === w ? Alerte.bilan(save, s) : { n: 0, lots: [] }; save.scrap += scrap; const extra = payout(s, win), note = tally(s); store(); go('alerte');
+      open(`<div><h2>${win ? `${BY_ID[a.id].name} est à terre` : 'Le géant tient encore'}</h2><p class="say">${num(b.n)} dégâts${b.rec ? ', votre meilleur combat de la semaine' : ''}.</p>${note.html}<dl>${b.lots.map(t => `<dt>Palier franchi</dt><dd>${t}</dd>`).join('')}<dt>Total de la semaine</dt><dd>${num(save.alerte.dmg)}</dd><dt>Ferraille</dt><dd>+${scrap + note.scrap}</dd>${extra}${save.fps && s.perf ? `<dt>Fluidité</dt><dd>${s.perf}</dd>` : ''}</dl><div class="row"><button class="main big" id="again">Y retourner</button><button data-close>Retour</button></div></div>`);
+      $('#again').onclick = () => { dlg.close(); alerte(); };
     });
   }
   function pull(n, cost, box = 'ligne') {
