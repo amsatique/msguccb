@@ -29,32 +29,32 @@ for (const [, f] of html.matchAll(/(?:src|href)="([^"#]+)"/g)) { assert(sw.inclu
 for (const c of D.SUPPORTS) {
   const s = E.create({ decks: [G.fresh().deck, G.fresh().deck], supports: [[c.id], []] }), [a, b] = [s.units[0], s.units[3]];
   assert.equal(E.support(s, 0, 0), false, 'cadence ' + c.id); s.lvl[0] = 5; a.hp = 100; b.lock = 1; a.target = b; if (c.effect === 'revive') a.dead = 5;
-  const en = a.en, hp = b.hp; assert(E.support(s, 0, 0), c.id); assert.equal(E.support(s, 0, 0), false);
-  assert({ heal: a.hp > 100, energy: a.en > en, smoke: b.lock === 0 && E.on(s, 1, 'smoke'), slow: E.on(s, 1, 'slow'), shield: E.on(s, 0, 'shield'), strike: b.hp < hp, revive: a.dead < 1, lock: a.lock === 1 }[c.effect], c.id);
+  const en = a.tp, hp = b.hp; assert(E.support(s, 0, 0), c.id); assert.equal(E.support(s, 0, 0), false);
+  assert({ heal: a.hp > 100, energy: a.tp > en, smoke: b.lock === 0 && E.on(s, 1, 'smoke'), slow: E.on(s, 1, 'slow'), shield: E.on(s, 0, 'shield'), strike: b.hp < hp, revive: a.dead < 1, lock: a.lock === 1 }[c.effect], c.id);
 }
 // Quatre postures en cercle, diagonales neutres, postures absentes refusées
 for (let i = 0; i < 4; i++) { assert(E.affinity(i, (i + 1) % 4) > 1 && E.affinity((i + 1) % 4, i) < 1); assert.equal(E.affinity(i, (i + 2) % 4), 1); assert.equal(E.affinity(i, i), 1); }
 for (const m of D.MACHINES) assert(m.modes.length === 4 && m.modes.filter(Boolean).length >= 3 && (m.r < 2 || m.modes.every(Boolean)), m.id);
 { const s = E.create({ decks: [G.fresh().deck, G.fresh().deck] }), u = s.units[0]; assert.equal(E.setStance(u, 2), false, 'bricole sans Fracas'); assert(E.setStance(u, 3)); assert.equal(E.setStance(u, 0), false, 'délai'); }
-// Manœuvres : cadence, énergie, réglage sans cible, majeure plus forte ; pilote automatique
-for (const m of D.MACHINES) { assert(m.ops.length >= 2 && m.ops.length <= 3 && m.ops.every(o => o.en <= 100 && o.label.length < 9), m.id); if (m.r > 1) assert.equal(m.ops.length, 3); }
+// Manœuvres : cadence, points, réglage sans cible, majeure plus forte ; pilote automatique
+for (const m of D.MACHINES) { assert(m.ops.length >= 2 && m.ops.length <= 3 && m.ops.every(o => o.tp >= 1 && o.tp <= E.TP_MAX - 2 && o.label.length < 9), m.id); if (m.r > 1) assert.equal(m.ops.length, 3); }
 assert.equal(new Set(D.MACHINES.flatMap(m => m.ops.filter(o => !o.boost).map(o => o.name))).size, D.MACHINES.flatMap(m => m.ops.filter(o => !o.boost)).length, 'noms de Rupture uniques');
 {
-  const dk = [['pilon', 'odile', null], ...G.fresh().deck.slice(1)], s = E.create({ decks: [dk, dk] }), [u, , , e] = s.units; u.en = 100;
-  assert.equal(E.rupture(s, u, false, 1), false, 'cadence'); s.lvl[0] = 4; assert(E.rupture(s, u, false, 1)); assert(u.bstT > 0 && u.en === 65 && !u.wind); assert.equal(E.canOp(s, u, 1), false, 'pas deux fois');
-  u.en = 100; assert.equal(E.canOp(s, u, 2), false, 'sans cible'); u.lock = 1; u.lockOn = e; const a = E.estimate(s, u, e, false, 0), b = E.estimate(s, u, e, false, 2); assert(b.dmg > a.dmg * 1.5 && b.acc < a.acc); assert(E.rupture(s, u, false, 2)); assert.equal(u.windOp, 2); assert.equal(u.en, 100 - u.m.ops[2].en);
+  const dk = [['pilon', 'odile', null], ...G.fresh().deck.slice(1)], s = E.create({ decks: [dk, dk] }), [u, , , e] = s.units; u.tp = 10;
+  assert.equal(E.rupture(s, u, 1), false, 'cadence'); s.lvl[0] = 4; assert(E.rupture(s, u, 1)); assert(u.bstT > 0 && u.tp === 9 && !s.duel); assert.equal(E.canOp(s, u, 1), false, 'pas deux fois');
+  u.tp = 10; assert.equal(E.canOp(s, u, 2), false, 'sans cible'); u.lock = 1; u.lockOn = e; const a = E.estimate(s, u, e, 0), b = E.estimate(s, u, e, 2); assert(b.dmg > a.dmg * 1.5 && b.acc < a.acc); assert(E.rupture(s, u, 2)); assert.equal(s.duel.i, 2); assert.equal(u.tp, 10 - u.m.ops[2].tp);
   assert.equal(E.autoLevel(0), 1); assert.equal(E.autoLevel(9999), 10); assert(E.autoSkill(10) < 1); assert.equal(G.sanitize({ v: 1, games: 30 }).auto, 30);
   for (const t of [0, 1, 2]) { const s = E.create({ decks: [dk, dk], seed: 5 }); s.tactic = t; s.units.forEach(q => (q.ctrl = 2)); while (s.over === null) { E.step(s); s.fx.length = 0; } }
 }
 // Compétences d'escorte : muettes avant la cadence 3, puis chacune a son effet
 {
-  const deck = G.fresh().deck, mk = (m, p) => { const s = E.create({ decks: [deck, deck], aids: [[[m, p]], []] }), [u, , , e] = s.units; Object.assign(u, { x: 300, y: 60, hp: 400, en: 20, lock: 0 }); Object.assign(e, { x: 420, y: 60, lock: .9, en: 0 }); return [s, u, e]; };
+  const deck = G.fresh().deck, mk = (m, p) => { const s = E.create({ decks: [deck, deck], aids: [[[m, p]], []] }), [u, , , e] = s.units; Object.assign(u, { x: 300, y: 60, hp: 400, tp: 2, lock: 0 }); Object.assign(e, { x: 420, y: 60, lock: .9, tp: 0 }); return [s, u, e]; };
   for (const c of [...D.MACHINES, ...D.PILOTS]) assert(c.esc && c.esc.name.length < 15 && !/undefined|NaN/.test(c.esc.text), c.id);
-  for (const [id, ok] of [['vieillereine', (s, u) => u.hp > 405], ['braisier', (s, u) => u.en > 30 && s.units[1].en > 30], ['pilon', (s, u, e) => e.brk?.[0] === 'speed'], ['noctuelle', (s, u, e) => e.brk?.[0] === 'lock' && e.lock < .3]]) for (const lv of [2, 3]) {
+  for (const [id, ok] of [['vieillereine', (s, u) => u.hp > 405], ['braisier', (s, u) => u.tp > 2 && s.units[1].tp > 2], ['pilon', (s, u, e) => e.brk?.[0] === 'speed'], ['noctuelle', (s, u, e) => e.brk?.[0] === 'lock' && e.lock < .3]]) for (const lv of [2, 3]) {
     const [s, u, e] = mk(id, 'maud'); s.lvl[0] = lv; s.drill = true; for (const q of [...s.units, ...s.aids]) q.power = 0; assert(E.callAid(s, u)); for (let i = 0; i < 15; i++) E.step(s); assert.equal(!!ok(s, u, e), lv === 3, id + ' cadence ' + lv);
   }
-  const duo = (p, f) => { const [s, u, e] = mk('pelle', p); s.lvl[0] = 3; Object.assign(u, { lock: .3, lockOn: e, en: 100 }); const a = E.estimate(s, u, e).acc, b = E.estimate(s, u, e, true).acc, xp = s.xp[0]; assert(E.rupture(s, u, true)); assert(f(s, u, b - a, xp), 'soutien ' + p); };
-  duo('maud', (s, u) => u.hp > 400); duo('hermance', (s, u) => u.en > 100 - u.m.energy + 10); duo('nadja', (s, u) => u.lock > .4); duo('ruben', (s, u, d, xp) => s.xp[0] > xp); duo('sorel', (s, u, d) => d > .1);
+  const duo = (p, f) => { const [s, u, e] = mk('pelle', p); s.lvl[0] = 3; Object.assign(u, { lock: .3, lockOn: e, tp: 9 }); const a = E.estimate(s, u, e).acc, b = E.estimate(s, u, e, 0, u.strs).acc, xp = s.xp[0]; assert(E.rupture(s, u, 0, u.strs)); assert(f(s, u, b - a, xp), 'soutien ' + p); };
+  duo('maud', (s, u) => u.hp > 400); duo('hermance', (s, u) => u.tp > 9 - u.m.ops[0].tp - E.STR_TP); duo('nadja', (s, u) => u.lock > .4); duo('ruben', (s, u, d, xp) => s.xp[0] > xp); duo('sorel', (s, u, d) => d > .1);
 }
 // Armes par posture, escorte à trois emplacements, consigne du Renfort, cible d'entraînement
 for (const m of D.MACHINES) assert(m.arms.length === 4 && m.arms.every(w => D.WEAPONS[w]) && m.arms.some((w, i) => m.modes[i] && w !== m.weapon) && m.arms.some((w, i) => m.modes[i] && w === m.weapon), 'armes ' + m.id);
@@ -63,16 +63,29 @@ for (const m of D.MACHINES) assert(m.arms.length === 4 && m.arms.every(w => D.WE
   assert.equal(u.w.id, 'rivet'); const large = E.reach(u); assert(E.setStance(u, 1)); assert.equal(u.w.id, 'torche'); assert(E.reach(u) < large); s.lvl[0] = 2;
   const vus = []; for (let k = 0; k < 3; k++) { assert(E.callAid(s, u)); vus.push(u.tro.m.id); assert.equal(E.callAid(s, u), false, 'un seul à la fois'); if (!k) { assert(E.orderAid(s, u)); const p = [u.tro.x, u.tro.y]; for (let i = 0; i < 60; i++) E.step(s); assert.deepEqual([u.tro.x, u.tro.y], p, 'tient la position'); } for (let i = 0; i < 30 * 9.2; i++) E.step(s); }
   assert.deepEqual(vus, ['pelle', 'cabestan', 'crecelle']); assert.equal(E.orderAid(s, u), false); assert.equal(foe.x, x, 'cible immobile'); assert.equal(u.hp, u.maxhp);
-  const e = foe; Object.assign(u, { lock: 1, lockOn: e, en: 100, wind: 0 }); assert(E.rupture(s, u, true)); assert.equal(E.nextStr(u).c.id, 'sorel', 'le suivant prend le relais');
+  const e = foe; Object.assign(u, { lock: 1, lockOn: e, tp: 10 }); assert(E.rupture(s, u, 0, [u.strs[0]])); assert.deepEqual(E.readyStr(u).map(q => q.c.id), ['sorel'], 'l’autre reste disponible');
 }
 // Escouades : renfort, soutien, parade, percée, talents
 {
   const deck = G.fresh().deck, s = E.create({ decks: [deck, deck], aids: [[['pelle', 'maud']], []] }), [u, , , e] = s.units;
   assert.equal(E.callAid(s, u), false, 'cadence exigée'); s.lvl[0] = 2; assert(E.callAid(s, u)); assert.equal(E.callAid(s, u), false, 'recharge');
   assert(!s.units.includes(u.tro) && !u.tro.dead); for (let i = 0; i < 30 * 10; i++) E.step(s); assert(u.tro.dead, 'le renfort repart'); assert.equal(s.count.renfort, 1);
-  assert.equal(E.strike(s, u), false, 'percée sans visée'); u.dead = e.dead = 0; Object.assign(u, { x: 300, y: 60, a: 0, lock: 1, lockOn: e, en: 0, wind: 0 }); Object.assign(e, { x: 420, y: 60, hp: e.maxhp }); const hp = e.hp; s.rand = () => .1; assert(E.strike(s, u)); assert(e.hp < hp && !u.lock && e.brkT > 0, 'percée');
-  Object.assign(u, { lock: .5, lockOn: e, en: 100 }); const solo = E.estimate(s, u).dmg, duo = E.estimate(s, u, e, true).dmg; assert(duo > solo * 1.15, 'soutien offensif'); assert(E.rupture(s, u, true)); assert(u.strs[0].cd > 0 && u.windOff > 0);
-  u.wind = 0; u.windOn = null; e.wind = 1; e.windOn = u; u.strs[0].cd = 0; assert(E.parry(s, u)); assert(u.guard > 0 && !E.canParry(s, u), 'parade');
+  assert.equal(E.strike(s, u), false, 'percée sans visée'); u.dead = e.dead = 0; Object.assign(u, { x: 300, y: 60, a: 0, lock: 1, lockOn: e, tp: 0 }); Object.assign(e, { x: 420, y: 60, hp: e.maxhp }); const hp = e.hp; s.rand = () => .1; assert.equal(E.strike(s, u), false, 'percée sur cible fermée'); e.open = 5; assert(E.strike(s, u)); assert(e.hp < hp && !u.lock && e.brkT > 0, 'percée');
+  const q = u.strs; Object.assign(u, { lock: .5, lockOn: e, tp: 10 }); const solo = E.estimate(s, u).dmg, duo = E.estimate(s, u, e, 0, q).dmg; assert(duo > solo * 1.15, 'soutien offensif'); assert(E.rupture(s, u, 0, q)); assert(q[0].cd > 0 && s.duel && u.tp === 10 - u.m.ops[0].tp - E.STR_TP); assert(E.estimate(s, u, e, 0, [], q).dmg < solo, 'soutien défensif');
+}
+// Ouverture : à chaque quart de coque, la visée repart de bas, puis l'état expire
+{
+  const deck = G.fresh().deck, s = E.create({ decks: [deck, deck], drill: true }), [u, , , e] = s.units; Object.assign(u, { x: 300, y: 100, tx: 300, ty: 100, a: 0, cool: 0 }); Object.assign(e, { x: 420, y: 100, tx: 420, ty: 100 }); s.rand = () => .1;
+  e.hp = e.maxhp * .752; Object.assign(u, { lock: .9, lockOn: e }); for (let i = 0; i < 90 && !e.open; i++) E.step(s); assert(e.open > 0 && u.lock < .5, 'ouverte'); assert.equal(E.canStrike(u), false, 'visée à refaire');
+  u.power = 0; for (let i = 0; i <= 30 * E.OPEN; i++) E.step(s); assert.equal(e.open, 0, 'se referme'); assert.equal(u.lock, 1); assert.equal(E.canStrike(u), false);
+}
+// Duel : tout est figé ; le joueur choisit sa défense, le pilote automatique et l'adversaire répondent seuls
+{
+  const deck = G.fresh().deck, mk = human => { const s = E.create({ decks: [deck, deck], aids: [[[['pelle'], ['maud', 'sorel']]], []], human }), [u, , , e] = s.units; u.power = 0; u.tp = 5; Object.assign(e, { lock: 1, lockOn: u, tp: 10 }); return [s, u, e]; };
+  let [s, u, e] = mk(true); assert(E.rupture(s, e)); assert(s.duel.wait); const t = s.t, x = s.units.map(q => q.x); for (let i = 0; i < 300; i++) E.step(s); assert.equal(s.t, t); assert.deepEqual(s.units.map(q => q.x), x); assert(s.duel.wait, 'attend le joueur'); assert.equal(E.rupture(s, e), false, 'un duel à la fois');
+  assert(E.defend(s, u.strs)); assert.equal(E.defend(s, []), false); assert.equal(u.tp, 3); assert.equal(s.count.parade, 1); for (let i = 0; i < 30 * E.WIND + 2; i++) E.step(s); assert.equal(s.duel, null); assert(s.t > t && s.fx.some(f => f.k === 'rupture')); assert(u.strs.every(q => q.cd > 0));
+  [s, u, e] = mk(true); u.tp = 0; assert(E.rupture(s, e)); assert.equal(s.duel.wait, false, 'rien à choisir'); [s, u, e] = mk(true); u.ctrl = 2; E.rupture(s, e); assert.equal(s.duel.wait, false); [s, u, e] = mk(false); E.rupture(s, e); assert.equal(s.duel.wait, false);
+  [s, u, e] = mk(true); u.tp = 1; E.rupture(s, e); E.defend(s, u.strs); assert.equal(u.tp, 0, 'seulement ce qui est payable'); assert.equal(s.duel.def.length, 1);
 }
 for (const p of D.PILOTS) assert(D.TALENTS[p.id] && D.SKILLS[D.TALENTS[p.id][0]] && D.TALENTS[p.id][0] !== p.skill, 'talent ' + p.id);
 for (const m of D.MACHINES) if (m.model) assert(D.MODELES.includes(m.model) && D.BY_ID[m.duo].type === 'pilote', m.id);

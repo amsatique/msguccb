@@ -371,9 +371,10 @@ const View3D = {
     if (dt && Math.random() < dt * 14) this.spark(v.root.position.x + (Math.random() - .5) * 50, 18, v.root.position.z + (Math.random() - .5) * 30, 1, 70, Math.random() < .4 ? '#ff9a3c' : '#3b4440', 9);
   },
   // Point de vue rapproché : le premier d'où aucun obstacle ne cache la machine, sinon en hauteur
-  clear(p, u) { return this.s.obs.every(o => { const dx = u.x - p.x, dz = u.y - p.z, k = clamp(((o.x - p.x) * dx + (o.y - p.z) * dz) / (dx * dx + dz * dz), 0, 1); return Math.hypot(p.x + dx * k - o.x, p.z + dz * k - o.y) > o.r + 14 || (k > .8 && Math.hypot(p.x - o.x, p.z - o.y) > o.r + 60); }); },
+  // Point de vue dégagé, et à l'intérieur du terrain : au-delà, le décor boucherait l'image
+  clear(p, u) { return p.x > -10 && p.x < 1210 && p.z > -10 && p.z < 660 && this.s.obs.every(o => { const dx = u.x - p.x, dz = u.y - p.z, k = clamp(((o.x - p.x) * dx + (o.y - p.z) * dz) / (dx * dx + dz * dz), 0, 1); return Math.hypot(p.x + dx * k - o.x, p.z + dz * k - o.y) > o.r + 14 || (k > .8 && Math.hypot(p.x - o.x, p.z - o.y) > o.r + 60); }); },
   spot(u, e) {
-    const h = clamp(this.u.get(u).top / 88, 1, 1.9), a = Math.atan2(e.y - u.y, e.x - u.x), s = u.y > 320 ? -1 : 1, at = (f, d, y) => V(u.x + (Math.cos(a) * f - Math.sin(a) * d) * h, y * h, u.y + (Math.sin(a) * f + Math.cos(a) * d) * h);
+    const h = clamp(this.u.get(u).top / 88, 1, 1.9), a = Math.atan2(e.y - u.y, e.x - u.x), s = (u.y > 320) === (Math.cos(a) > 0) ? -1 : 1, at = (f, d, y) => V(u.x + (Math.cos(a) * f - Math.sin(a) * d) * h, y * h, u.y + (Math.sin(a) * f + Math.cos(a) * d) * h);
     for (const [f, d] of [[95, 105], [95, -105], [135, 45], [135, -45], [20, 140], [20, -140], [-70, 125], [-70, -125]]) { const p = at(f, d * s, 30); if (this.clear(p, u)) return p; }
     return at(70, 80 * s, 165);
   },

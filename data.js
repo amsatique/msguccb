@@ -1,7 +1,7 @@
 'use strict';
 // Données du jeu : tout l'univers (noms, machines, équipages) est original.
 // Affichée sur l'accueil ; même numéro que CACHE dans sw.js (un test le vérifie).
-const VERSION = { n: 21, date: '28/12/2026' };
+const VERSION = { n: 22, date: '28/12/2026' };
 // Machines qui ont un modèle 3D dans modeles/ ; à défaut, view3d.js les construit par code
 const MODELES = ['bricole', 'palan', 'chalumeau', 'pelle', 'cabestan', 'musaraigne', 'crecelle', 'longuevue', 'etambot', 'noctuelle', 'pilon', 'grandecrecelle', 'vieillereine', 'braisier'];
 const RARITIES = [
@@ -72,14 +72,14 @@ const BOOSTS = {
 const BOOST = { bricole: 'armor', palan: 'lock', chalumeau: 'speed', pelle: 'power', cabestan: 'armor', noctuelle: 'speed', pilon: 'power', grandecrecelle: 'power', vieillereine: 'armor', braisier: 'power', bricole_as: 'speed', palan_as: 'lock', chalumeau_as: 'power', cabestan_as: 'armor', longuevue_as: 'lock', musaraigne_as: 'speed', noctuelle_as: 'lock', crecelle_as: 'power' };
 const MAJOR = { musaraigne: 'Terrier sans fond', crecelle: 'Tambour vidé', longuevue: 'Point de fuite', etambot: 'Tuyère ouverte', noctuelle: 'Nuit tranchée', pilon: 'Pont effondré', grandecrecelle: 'Grand vacarme', vieillereine: 'Toutes amarres larguées', braisier: 'Gueule du four', bricole_as: 'Dernier virage', palan_as: 'Angle parfait', chalumeau_as: 'Nuit blanche', cabestan_as: 'Dernier mot', longuevue_as: 'Seconde munition', musaraigne_as: 'Porte dérobée', noctuelle_as: 'Plein soleil', crecelle_as: 'Ordre de la Commandante' };
 MACHINES.forEach(m => {
-  m.ops = [{ label: 'Frappe', name: m.rupture, en: m.energy, need: 1, x: 1, acc: 0 }]; const b = BOOST[m.id];
-  if (b) m.ops.push({ label: BOOSTS[b].label, name: BOOSTS[b].label, en: 35, need: 2, boost: b, desc: BOOSTS[b].desc });
-  if (MAJOR[m.id]) m.ops.push({ label: 'Majeure', name: MAJOR[m.id], en: Math.min(95, m.energy + 25), need: m.r === 2 ? 4 : 3, x: 1.55, acc: -.06 });
+  m.ops = [{ label: 'Frappe', name: m.rupture, tp: Math.round(m.energy / 20) + 1, need: 1, x: 1, acc: 0 }]; const b = BOOST[m.id];
+  if (b) m.ops.push({ label: BOOSTS[b].label, name: BOOSTS[b].label, tp: 1, need: 2, boost: b, desc: BOOSTS[b].desc });
+  if (MAJOR[m.id]) m.ops.push({ label: 'Majeure', name: MAJOR[m.id], tp: Math.round(m.energy / 20) + 3, need: m.r === 2 ? 4 : 3, x: 1.55, acc: -.06 });
 });
 const P = (id, name, r, cost, aim, dodge, fav, skill, val, text) => ({ id, type: 'pilote', name, r, cost, aim, dodge, fav, skill, val, text });
-// skill : lock (verrouillage), energy (énergie), armor (blindage), speed (vitesse), burst (Rupture), lowhp (rage)
+// skill : lock (verrouillage), energy (points tactiques), armor (blindage), speed (vitesse), burst (Rupture), lowhp (rage)
 const SKILLS = {
-  lock: 'Verrouillage plus rapide', energy: 'Énergie gagnée', armor: 'Dégâts subis réduits',
+  lock: 'Verrouillage plus rapide', energy: 'Points tactiques gagnés', armor: 'Dégâts subis réduits',
   speed: 'Vitesse', burst: 'Dégâts de Rupture', lowhp: 'Dégâts sous 40 % de coque',
 };
 const PILOTS = [
@@ -108,9 +108,12 @@ const TALENTS = {
 // Compétences d'escorte, actives à partir de la cadence ESC_NEED. La valeur croît avec la rareté.
 // Renfort (machine) : à l'arrivée, ou tant qu'il est présent ; Soutien (pilote) : quand il appuie une Rupture ou pare.
 const ESC_NEED = 3, p100 = v => Math.round(v * 100) + '\u00a0%';
+const dec = v => v.toFixed(1).replace(/\.0$/, '').replace('.', ',');
+// Nom d'usage : le prénom, ou le dernier mot après un titre
+const prenom = p => (/^(La|Le|Père) /.test(p.name) ? p.name.split(' ').pop() : p.name.split(' ')[0]);
 const RENFORTS = {
   soin: { name: 'Réparation', val: .10, text: v => `répare ${p100(v)} de la coque de sa machine pendant sa présence` },
-  energie: { name: 'Ravitaillement', val: 9, text: v => `donne ${Math.round(v)} d’énergie à toute l’équipe en arrivant` },
+  energie: { name: 'Ravitaillement', val: .5, text: v => `donne ${dec(v)} point tactique à toute l’équipe en arrivant` },
   abri: { name: 'Couverture', val: .16, text: v => `réduit de ${p100(v)} les dégâts subis par sa machine tant qu’il est là` },
   reperage: { name: 'Repérage', val: .30, text: v => `accélère de ${p100(v)} la visée de sa machine tant qu’il est là` },
   grappin: { name: 'Grappin', val: 6, text: v => `entrave l’adversaire le plus proche pendant ${Math.round(v)}\u00a0s en arrivant` },
@@ -118,7 +121,7 @@ const RENFORTS = {
 };
 const SOUTIENS = {
   soin: { name: 'Main sûre', val: .07, text: v => `répare ${p100(v)} de la coque de sa machine` },
-  energie: { name: 'Réserve', val: 13, text: v => `rend ${Math.round(v)} d’énergie à sa machine` },
+  energie: { name: 'Réserve', val: .8, text: v => `rend ${dec(v)} point tactique à sa machine` },
   cadence: { name: 'Meneur', val: 170, text: v => `fait monter la cadence de l’équipe (${Math.round(v)} points)` },
   precision: { name: 'Œil juste', val: .09, text: v => `+${p100(v)} de précision en attaque, −${p100(v)} à l’adversaire en parade` },
   visee: { name: 'Second regard', val: .45, text: v => `rend ${p100(v)} de visée à sa machine` },
@@ -130,7 +133,7 @@ const ESC = {
 };
 for (const [l, t] of [[MACHINES, RENFORTS], [PILOTS, SOUTIENS]]) l.forEach(c => { const k = ESC[c.id], q = t[k], val = q.val * (1 + .2 * c.r); c.esc = { k, val, name: q.name, text: q.text(val) }; });
 const Q = (id, name, r, cost, mod, val, text) => ({ id, type: 'equipement', name, r, cost, mod, val, text });
-const MODS = { hp: 'Coque', speed: 'Vitesse', range: 'Portée', power: 'Dégâts', lock: 'Verrouillage', energy: 'Énergie' };
+const MODS = { hp: 'Coque', speed: 'Vitesse', range: 'Portée', power: 'Dégâts', lock: 'Verrouillage', energy: 'Points tactiques' };
 const EQUIPS = [
   Q('plaque','Plaque soudée',0,15,'hp',.08,'Une porte de soute, en gros.'),
   Q('graisse','Graisse de course',0,15,'speed',.08,'Sent très mauvais.'),
@@ -145,7 +148,7 @@ const EQUIPS = [
 const S = (id, name, r, need, effect, val, dur, desc, text) => ({ id, type: 'appui', name, r, need, effect, val, dur, desc, text });
 const SUPPORTS = [
   S('depanneuse','Dépanneuse',0,2,'heal',.28,0,'Répare une part de la coque de l’équipe','Arrive toujours en retard, repart toujours en avance.'),
-  S('batterie','Chariot de batteries',0,2,'energy',30,0,'Donne de l’énergie à toute l’équipe','Ne pas renverser.'),
+  S('batterie','Chariot de batteries',0,2,'energy',2,0,'Donne des points tactiques à toute l’équipe','Ne pas renverser.'),
   S('vapeur','Rideau de vapeur',1,2,'smoke',1,6,'Vide la visée adverse et la bloque','Une chaudière, une fuite, une idée.'),
   S('filet','Filet de halage',1,3,'slow',.45,7,'Ralentit les machines adverses','Conçu pour les conteneurs. Marche aussi sur le reste.'),
   S('blindage','Rempart mobile',1,3,'shield',.35,7,'Réduit les dégâts subis','Quatre plaques et beaucoup de courage.'),

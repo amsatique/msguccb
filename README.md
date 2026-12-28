@@ -9,10 +9,10 @@ les dessins et les sons sont originaux.
 - Une unité = une machine + un pilote + un équipement facultatif. Trois unités, 1 000 points au plus.
 - Glisser la carte déplace l'unité ; elle tire seule quand un ennemi est dans sa zone.
 - Quatre postures en cercle : Assaut (précision) bat Éclair (esquive), qui bat Fracas (dégâts, critiques, lenteur), qui bat Garde (protection), qui bat Assaut. Chacune a son arme et sa portée ; certaines machines n'en ont que trois.
-- **Percée** : garder la cible en zone remplit la visée ; visée pleine, attaque gratuite et immédiate, perdue au bout de 7 s.
-- **Rupture** : la grosse attaque, payée en énergie dès que la cible est accrochée, plus précise visée pleine, à confirmer après lecture des chiffres.
-- **Escorte** (800 points, facultative) : par unité, un Renfort (machine appelée 9 s, à partir de la cadence 2) et un Soutien (pilote qui appuie une Rupture ou pare celle d'en face).
-- Les dégâts font monter la cadence : énergie pour l'équipe, appuis débloqués, second talent des pilotes.
+- **Percée** : une machine qui perd un quart de sa coque s'ouvre 9 s ; visée pleine sur elle, attaque gratuite et immédiate, qui l'affaiblit et fait monter la cadence.
+- **Rupture** : la grosse attaque, payée en points tactiques (2 au départ, 2 par niveau de cadence, 10 au plus). Le combat se fige : l'attaquant puis le défenseur engagent leurs Soutiens (`duel.js`).
+- **Escorte** (1 800 points, facultative) : par unité, jusqu'à trois Renforts (machines appelées 9 s, à partir de la cadence 2) et trois Soutiens (pilotes engagés sur l'écran de Rupture, 1 point chacun).
+- Les dégâts font monter la cadence : points tactiques pour l'équipe, appuis débloqués, second talent des pilotes.
 - Une machine détruite retire son coût à la jauge de son camp (1 500), puis revient. Trois minutes au plus.
 - Trois pilotages par unité : manuel, visée auto, tout auto.
 
@@ -66,6 +66,7 @@ Manœuvres (`ops` dans `data.js`) : chaque machine a sa Rupture, puis un réglag
 | `tuto.js` | Tutoriel jouable, douze étapes |
 | `season.js` | Ligue, saisons, contrats, planche à gratter |
 | `banc.js` | Test de fluidité lancé depuis l'accueil |
+| `duel.js` | Écran de Rupture, attaque et défense |
 | `battle.js` | Terrain, tactile, tableau de bord |
 | `view3d.js` | Vue 3D : machines, terrain, effets, caméra (three.js, dans `vendor/`, licence MIT) |
 | `app.js` | Écrans |
