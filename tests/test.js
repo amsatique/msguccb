@@ -46,6 +46,16 @@ assert.equal(new Set(D.MACHINES.flatMap(m => m.ops.filter(o => !o.boost).map(o =
   assert.equal(E.autoLevel(0), 1); assert.equal(E.autoLevel(9999), 10); assert(E.autoSkill(10) < 1); assert.equal(G.sanitize({ v: 1, games: 30 }).auto, 30);
   for (const t of [0, 1, 2]) { const s = E.create({ decks: [dk, dk], seed: 5 }); s.tactic = t; s.units.forEach(q => (q.ctrl = 2)); while (s.over === null) { E.step(s); s.fx.length = 0; } }
 }
+// Compétences d'escorte : muettes avant la cadence 3, puis chacune a son effet
+{
+  const deck = G.fresh().deck, mk = (m, p) => { const s = E.create({ decks: [deck, deck], aids: [[[m, p]], []] }), [u, , , e] = s.units; Object.assign(u, { x: 300, y: 60, hp: 400, en: 20, lock: 0 }); Object.assign(e, { x: 420, y: 60, lock: .9, en: 0 }); return [s, u, e]; };
+  for (const c of [...D.MACHINES, ...D.PILOTS]) assert(c.esc && c.esc.name.length < 15 && !/undefined|NaN/.test(c.esc.text), c.id);
+  for (const [id, ok] of [['vieillereine', (s, u) => u.hp > 405], ['braisier', (s, u) => u.en > 30 && s.units[1].en > 30], ['pilon', (s, u, e) => e.brk?.[0] === 'speed'], ['noctuelle', (s, u, e) => e.brk?.[0] === 'lock' && e.lock < .3]]) for (const lv of [2, 3]) {
+    const [s, u, e] = mk(id, 'maud'); s.lvl[0] = lv; for (const q of s.units) q.w = { ...q.w, dmg: 0 }; s.aids[0].w = { ...s.aids[0].w, dmg: 0 }; assert(E.callAid(s, u)); for (let i = 0; i < 15; i++) E.step(s); assert.equal(!!ok(s, u, e), lv === 3, id + ' cadence ' + lv);
+  }
+  const duo = (p, f) => { const [s, u, e] = mk('pelle', p); s.lvl[0] = 3; Object.assign(u, { lock: .3, lockOn: e, en: 100 }); const a = E.estimate(s, u, e).acc, b = E.estimate(s, u, e, true).acc, xp = s.xp[0]; assert(E.rupture(s, u, true)); assert(f(s, u, b - a, xp), 'soutien ' + p); };
+  duo('maud', (s, u) => u.hp > 400); duo('hermance', (s, u) => u.en > 100 - u.m.energy + 10); duo('nadja', (s, u) => u.lock > .4); duo('ruben', (s, u, d, xp) => s.xp[0] > xp); duo('sorel', (s, u, d) => d > .1);
+}
 // Escouades : renfort, soutien, parade, percée, talents
 {
   const deck = G.fresh().deck, s = E.create({ decks: [deck, deck], aids: [[['pelle', 'maud']], []] }), [u, , , e] = s.units;

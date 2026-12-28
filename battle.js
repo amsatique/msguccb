@@ -60,7 +60,7 @@ const Battle = (() => {
       set(e.go, 'cls', aim === u ? 'go confirm' : 'go'); set(e.go, 'text', cur ? 'Confirmer' : u.m.ops[Math.max(0, f)].name);
       const q = cur && !cur.boost && Engine.estimate(s, u, u.lockOn, false, op), duo = q && Engine.strReady(u), sa = cur ? !!duo : Engine.canStrike(u), par = Engine.canParry(s, u), tr = par || Engine.canAid(s, u);
       if (e.sa.disabled === sa) e.sa.disabled = !sa; set(e.sa, 'cls', aim === u ? 'sa duo' : 'sa'); set(e.sa, 'text', duo ? `Avec ${u.str.c.name.split(' ')[0]} : ${Engine.estimate(s, u, u.lockOn, true, op).dmg}` : 'Percée');
-      if (e.tr.disabled === tr) e.tr.disabled = !tr; set(e.tr, 'cls', par ? 'tr par' : 'tr'); set(e.tr, 'text', par ? 'Parer !' : !u.tro ? 'Sans renfort' : !u.tro.dead ? `Renfort · ${Math.ceil(u.tro.left)} s` : u.troCd > 0 ? `Renfort ${Math.ceil(u.troCd)} s` : s.lvl[0] < 2 ? 'Cadence 2' : 'Renfort');
+      if (e.tr.disabled === tr) e.tr.disabled = !tr; set(e.tr, 'cls', par ? 'tr par' : 'tr'); set(e.tr, 'text', par ? 'Parer !' : !u.tro ? 'Sans renfort' : !u.tro.dead ? `${u.tro.esc ? u.tro.esc.name : 'Renfort'} ${Math.ceil(u.tro.left)}\u00a0s` : u.troCd > 0 ? `Renfort ${Math.ceil(u.troCd)} s` : s.lvl[0] < 2 ? 'Cadence 2' : 'Renfort');
       set(e.em, 'text', u.dead ? `Retour dans ${Math.ceil(u.dead)} s` : cur && cur.boost ? `${cur.name} : ${cur.desc} pendant ${Engine.BOOST_TIME} s` : q ? `${op ? cur.name + ' : ' : ''}${q.dmg} dégâts · ${Math.round(q.acc * 100)} %${q.allies ? ` · ${q.allies} en appui` : ''}` : Engine.threat(s, u) ? 'Rupture adverse ! Parez ou mettez-vous à couvert' : u.wind ? 'Rupture en cours' : u.lock >= 1 ? `Percée prête, encore ${Math.ceil(Engine.HOLD - u.hold)} s` : strike ? 'Rupture prête, plus précise visée pleine' : u.lock < .3 ? 'Gardez une cible dans la zone' : 'Visée en cours');
     });
   }
@@ -97,9 +97,10 @@ const Battle = (() => {
       else if (f.k === 'wind') { Sound.wind(); perf.rup = f.op.name; perf.until = performance.now() + 4000; note = { t: 1.4, text: f.op.name + (f.str ? ` · avec ${f.str.name}` : ''), team: f.u.team }; }
       else if (f.k === 'rupture') { Sound.rupture(); shake = 9; parts.push({ k: 'beam', x: f.u.x, y: f.u.y, ex: f.e.x, ey: f.e.y, team: f.u.team, t: .5, d: .5 }, { k: 'num', x: f.e.x, y: f.e.y - 44, text: f.dmg || 'Manqué', big: 2, t: 1.2, d: 1.2 }); }
       else if (f.k === 'percee') { Sound.wind(); shake = 5; parts.push({ k: 'beam', x: f.u.x, y: f.u.y, ex: f.e.x, ey: f.e.y, team: f.u.team, t: .28, d: .28 }, { k: 'num', x: f.e.x, y: f.e.y - 40, text: f.dmg || 'Manqué', big: 1, t: 1, d: 1 }); }
-      else if (f.k === 'aid') { Sound.card(f.u.m.r); note = { t: 1.4, text: `Renfort : ${f.u.m.name}`, team: f.u.team }; }
+      else if (f.k === 'aid') { Sound.card(f.u.m.r); note = { t: 1.4, text: `Renfort : ${f.u.m.name}` + (f.u.esc ? ` · ${f.u.esc.name}` : ''), team: f.u.team }; }
       else if (f.k === 'parry') { Sound.card(2); parts.push({ k: 'num', x: f.u.x, y: f.u.y - 50, text: `${f.c.name.split(' ')[0]} pare`, big: 1, t: 1.2, d: 1.2 }); }
       else if (f.k === 'boost') { Sound.card(1); parts.push({ k: 'num', x: f.u.x, y: f.u.y - 50, text: f.op.name, big: 1, t: 1.2, d: 1.2 }); }
+      else if (f.k === 'esc') parts.push({ k: 'num', x: f.u.x, y: f.u.y - 78, text: f.text, big: 1, t: 1.4, d: 1.4 });
       else if (f.k === 'evade') parts.push({ k: 'num', x: f.e.x, y: f.e.y - 40, text: 'Esquivé', big: 2, t: 1.2, d: 1.2 });
       else if (f.k === 'boom') { Sound.boom(); shake = 12; parts.push({ k: 'ring', x: f.x, y: f.y, t: .7, d: .7 }); note = { t: 1.6, text: `${f.e.m.name} détruite · −${f.e.cost}`, team: f.u.team }; }
       else if (f.k === 'support') { Sound.card(f.c.r + 1); note = { t: 1.8, text: f.c.name, team: f.team }; }

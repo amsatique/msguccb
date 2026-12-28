@@ -1,7 +1,7 @@
 'use strict';
 // Données du jeu : tout l'univers (noms, machines, équipages) est original.
 // Affichée sur l'accueil ; même numéro que CACHE dans sw.js (un test le vérifie).
-const VERSION = { n: 19, date: '28/12/2026' };
+const VERSION = { n: 20, date: '28/12/2026' };
 // Machines qui ont un modèle 3D dans modeles/ ; à défaut, view3d.js les construit par code
 const MODELES = ['bricole', 'palan', 'chalumeau', 'pelle', 'cabestan', 'musaraigne', 'crecelle', 'longuevue', 'etambot', 'noctuelle', 'pilon', 'grandecrecelle', 'vieillereine', 'braisier'];
 const RARITIES = [
@@ -98,6 +98,30 @@ const TALENTS = {
   celeste: ['lock', .28, 3], ivo: ['lowhp', .28, 2], hermance: ['burst', .18, 3],
   brume: ['armor', .14, 2], zephyrin: ['burst', .24, 3],
 };
+// Compétences d'escorte, actives à partir de la cadence ESC_NEED. La valeur croît avec la rareté.
+// Renfort (machine) : à l'arrivée, ou tant qu'il est présent ; Soutien (pilote) : quand il appuie une Rupture ou pare.
+const ESC_NEED = 3, p100 = v => Math.round(v * 100) + '\u00a0%';
+const RENFORTS = {
+  soin: { name: 'Réparation', val: .10, text: v => `répare ${p100(v)} de la coque de sa machine pendant sa présence` },
+  energie: { name: 'Ravitaillement', val: 9, text: v => `donne ${Math.round(v)} d’énergie à toute l’équipe en arrivant` },
+  abri: { name: 'Couverture', val: .16, text: v => `réduit de ${p100(v)} les dégâts subis par sa machine tant qu’il est là` },
+  reperage: { name: 'Repérage', val: .30, text: v => `accélère de ${p100(v)} la visée de sa machine tant qu’il est là` },
+  grappin: { name: 'Grappin', val: 6, text: v => `entrave l’adversaire le plus proche pendant ${Math.round(v)}\u00a0s en arrivant` },
+  brouillage: { name: 'Brouillage', val: 5, text: v => `vide la visée de l’adversaire le plus proche et le sonne ${Math.round(v)}\u00a0s en arrivant` },
+};
+const SOUTIENS = {
+  soin: { name: 'Main sûre', val: .07, text: v => `répare ${p100(v)} de la coque de sa machine` },
+  energie: { name: 'Réserve', val: 13, text: v => `rend ${Math.round(v)} d’énergie à sa machine` },
+  cadence: { name: 'Meneur', val: 170, text: v => `fait monter la cadence de l’équipe (${Math.round(v)} points)` },
+  precision: { name: 'Œil juste', val: .09, text: v => `+${p100(v)} de précision en attaque, −${p100(v)} à l’adversaire en parade` },
+  visee: { name: 'Second regard', val: .45, text: v => `rend ${p100(v)} de visée à sa machine` },
+};
+const ESC = {
+  bricole: 'soin', palan: 'grappin', chalumeau: 'energie', pelle: 'brouillage', cabestan: 'abri', musaraigne: 'brouillage', crecelle: 'reperage', longuevue: 'reperage', etambot: 'abri', noctuelle: 'brouillage', pilon: 'grappin',
+  grandecrecelle: 'energie', vieillereine: 'soin', braisier: 'energie', bricole_as: 'soin', palan_as: 'reperage', chalumeau_as: 'energie', cabestan_as: 'abri', longuevue_as: 'reperage', musaraigne_as: 'brouillage', noctuelle_as: 'grappin', crecelle_as: 'soin',
+  odile: 'soin', tiburce: 'visee', yelda: 'energie', anselme: 'cadence', ismene: 'energie', sorel: 'precision', maud: 'soin', ruben: 'cadence', nadja: 'visee', celeste: 'precision', ivo: 'visee', hermance: 'energie', brume: 'cadence', zephyrin: 'precision',
+};
+for (const [l, t] of [[MACHINES, RENFORTS], [PILOTS, SOUTIENS]]) l.forEach(c => { const k = ESC[c.id], q = t[k], val = q.val * (1 + .2 * c.r); c.esc = { k, val, name: q.name, text: q.text(val) }; });
 const Q = (id, name, r, cost, mod, val, text) => ({ id, type: 'equipement', name, r, cost, mod, val, text });
 const MODS = { hp: 'Coque', speed: 'Vitesse', range: 'Portée', power: 'Dégâts', lock: 'Verrouillage', energy: 'Énergie' };
 const EQUIPS = [
@@ -131,4 +155,4 @@ const MAPS = [
   { name: 'Anneau brisé', theme: 'anneau', terrain: 'vide', obs: [[600,320,84],[330,320,30],[870,320,30]] },
 ];
 const COST_LIMIT = 1000, AID_LIMIT = 800, PULL_COST = 100, PULL10_COST = 900, MAX_LEVEL = 5;
-if (typeof module !== 'undefined') module.exports = { VERSION, MODELES, BOOSTS, TALENTS, AID_LIMIT, RARITIES, WEAPONS, TERRAINS, MACHINES, PILOTS, EQUIPS, SUPPORTS, SKILLS, MODS, CARDS, BY_ID, MAPS, COST_LIMIT, PULL_COST, PULL10_COST, MAX_LEVEL };
+if (typeof module !== 'undefined') module.exports = { VERSION, MODELES, ESC_NEED, BOOSTS, TALENTS, AID_LIMIT, RARITIES, WEAPONS, TERRAINS, MACHINES, PILOTS, EQUIPS, SUPPORTS, SKILLS, MODS, CARDS, BY_ID, MAPS, COST_LIMIT, PULL_COST, PULL10_COST, MAX_LEVEL };

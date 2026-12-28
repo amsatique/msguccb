@@ -1,7 +1,7 @@
 'use strict';
 // Moteur de combat : pas fixe, graine fixe, aucune dépendance à l'affichage.
 (function (root) {
-  const D = typeof module !== 'undefined' ? require('./data.js') : { WEAPONS, BY_ID, MAPS, MACHINES, PILOTS, EQUIPS, COST_LIMIT, AID_LIMIT, TALENTS, BOOSTS };
+  const D = typeof module !== 'undefined' ? require('./data.js') : { WEAPONS, BY_ID, MAPS, MACHINES, PILOTS, EQUIPS, COST_LIMIT, AID_LIMIT, TALENTS, BOOSTS, ESC_NEED };
   const W = 1200, H = 640, DT = 1 / 30, TIME = 180, GAUGE = 1500, RESPAWN = 7, WIND = 1.4, HOLD = 7, AID_TIME = 9, AID_CD = 32, STR_CD = 28, R = 24;
   // Chacune bat la suivante, la dernière bat la première ; en face-à-face diagonal, aucune n'a l'avantage.
   // Assaut touche mieux, Éclair esquive, Fracas frappe fort et peut faire un coup critique mais ralentit, Garde encaisse.
@@ -43,7 +43,7 @@
       power: m.power * lv(m.id) * mod('power') * (p.fav === m.weapon ? 1.12 : 1) * (m.duo === p.id ? 1.08 : 1), range: w.range * mod('range'),
       aim: p.aim - (fit ? 0 : 0.06), dodge: p.dodge, armor: 1 - sk('armor'), lockRate: mod('lock') * (1 + sk('lock')) * (m.duo === p.id ? 1.1 : 1) / 4.2, duo: m.duo === p.id,
       enRate: mod('energy') * (1 + sk('energy')), burst: m.burst * lv(m.id) * (1 + sk('burst')), lowhp: sk('lowhp'),
-      ctrl: 1, stance: Math.max(0, m.modes.findIndex(v => v > 0)), stanceCd: 0, brk: null, brkT: 0, bst: null, bstT: 0, windOp: 0, cool: 0.5, lock: 0, lockOn: null, hold: 0, guard: 0, tro: null, troCd: 0, str: null, strCd: 0, tal: false, en: 20, wind: 0, windOn: null, dead: 0, target: null, think: 0, kills: 0 };
+      ctrl: 1, stance: Math.max(0, m.modes.findIndex(v => v > 0)), stanceCd: 0, brk: null, brkT: 0, bst: null, bstT: 0, windOp: 0, windAcc: 0, hide: 0, esc: null, cool: 0.5, lock: 0, lockOn: null, hold: 0, guard: 0, tro: null, troCd: 0, str: null, strCd: 0, tal: false, en: 20, wind: 0, windOn: null, dead: 0, target: null, think: 0, kills: 0 };
   }
   function place(u) {
     u.x = u.tx = u.team ? W - 90 : 90; u.y = u.ty = u.solo ? H / 2 : 150 + u.i * 170; u.a = u.ta = u.team ? Math.PI : 0;
@@ -64,6 +64,15 @@
     return s.obs.some(o => { const k = clamp(((o.x - a.x) * dx + (o.y - a.y) * dy) / l2, 0, 1); return Math.hypot(a.x + k * dx - o.x, a.y + k * dy - o.y) < o.r - 3; });
   }
   const reach = u => u.range * u.m.modes[u.stance], broken = (u, k) => (u.brkT > 0 && u.brk[0] === k ? u.brk[1] : 0);
+  // Compétences d'escorte : celle du Renfort présent, celle du Soutien qui intervient
+  const aidSkill = (u, k) => (u.tro && !u.tro.dead && u.tro.esc && u.tro.esc.k === k ? u.tro.esc.val : 0);
+  const strAcc = (s, u) => (u.str && s.lvl[u.team] >= D.ESC_NEED && u.str.c.esc.k === 'precision' ? u.str.c.esc.val : 0);
+  function strSkill(s, u) {
+    if (s.lvl[u.team] < D.ESC_NEED) return; const { k, val, name } = u.str.c.esc;
+    if (k === 'soin') u.hp = Math.min(u.maxhp, u.hp + (u.boss ? 0.35 : 1) * val * u.maxhp); else if (k === 'energie') u.en = Math.min(100, u.en + val);
+    else if (k === 'visee') u.lock = u.lockOn ? Math.min(1, u.lock + val) : 0; else if (k === 'cadence') gain(s, u.team, val);
+    s.fx.push({ k: 'esc', u, text: name });
+  }
   const boosted = (u, k) => (u.bstT > 0 && u.bst === k ? D.BOOSTS[k].val : 0), elude = e => e.dodge + (boosted(e, 'speed') ? 0.08 : 0);
   const sure = u => u.aim + (boosted(u, 'lock') ? 0.06 : 0) + (u.stance === 0 ? AIM : 0) - broken(u, 'aim');
   function inZone(s, u, e) {
@@ -82,9 +91,9 @@
   // La visée remplie rend la Rupture plus précise ; le Soutien offensif ajoute dégâts et précision
   function estimate(s, u, e = u.lockOn, off = false, i = 0) {
     if (!e) return null; const op = u.m.ops[u.windOn ? u.windOp : i];
-    const lock = u.wind || u.windOn ? u.windLock : u.lock, plus = off && u.str ? u.str.off : u.windOff || 0;
+    const lock = u.wind || u.windOn ? u.windLock : u.lock, plus = off && u.str ? u.str.off : u.windOff || 0, eye = off ? strAcc(s, u) : u.windOn ? u.windAcc : 0;
     const allies = s.units.filter(a => a.team === u.team && a !== u && !a.dead && inZone(s, a, e)).length;
-    return { dmg: Math.round(u.burst * op.x * dmgMult(u, e) / u.power * (1 + 0.2 * allies) * (1 + plus)), acc: clamp(0.70 + op.acc + 0.16 * lock + plus * 0.2 + sure(u) - elude(e) + 0.05 * allies, 0.4, 0.99), allies };
+    return { dmg: Math.round(u.burst * op.x * dmgMult(u, e) / u.power * (1 + 0.2 * allies) * (1 + plus)), acc: clamp(0.70 + op.acc + 0.16 * lock + plus * 0.2 + eye - (e.guard > 0 ? e.hide : 0) + sure(u) - elude(e) + 0.05 * allies, 0.3, 0.99), allies };
   }
   // Percée : visée pleine, sans énergie, immédiate. Rupture : payée en énergie, dès que la cible est accrochée.
   const canStrike = u => !u.dead && !u.wind && u.lock >= 1 && !!u.lockOn && !u.lockOn.dead;
@@ -107,20 +116,27 @@
   function rupture(s, u, off = false, i = 0) {
     if (!canOp(s, u, i)) return false; const op = u.m.ops[i]; u.en -= op.en;
     if (op.boost) { u.bst = op.boost; u.bstT = BOOST_TIME; s.fx.push({ k: 'boost', u, op }); return true; }
-    u.windOff = 0; if (off && strReady(u)) { u.windOff = u.str.off; u.strCd = STR_CD; }
+    u.windOff = u.windAcc = 0; const duo = off && strReady(u); if (duo) { u.windOff = u.str.off; u.windAcc = strAcc(s, u); u.strCd = STR_CD; }
     u.windOp = i; u.wind = WIND; u.windOn = u.lockOn; u.windLock = u.lock; u.lock = 0; u.hold = 0; if (!u.team) s.count.rupture++;
-    s.fx.push({ k: 'wind', u, e: u.windOn, op, str: u.windOff ? u.str.c : null }); return true;
+    s.fx.push({ k: 'wind', u, e: u.windOn, op, str: u.windOff ? u.str.c : null }); if (duo) strSkill(s, u); return true;
   }
   const canParry = (s, u) => strReady(u) && !!threat(s, u);
   function parry(s, u) {
     if (!canParry(s, u)) return false;
-    u.guard = 2.5; u.strCd = STR_CD; if (!u.team) s.count.parade++; s.fx.push({ k: 'parry', u, c: u.str.c }); return true;
+    u.guard = 2.5; u.hide = strAcc(s, u); u.strCd = STR_CD; if (!u.team) s.count.parade++; s.fx.push({ k: 'parry', u, c: u.str.c }); strSkill(s, u); return true;
   }
   const canAid = (s, u) => !!u.tro && !u.dead && u.troCd <= 0 && !!u.tro.dead && s.lvl[u.team] >= 2 && s.over === null;
   function callAid(s, u) {
     if (!canAid(s, u)) return false;
     const a = u.tro; Object.assign(a, { dead: 0, left: AID_TIME, cool: 0.6, x: clamp(u.x - Math.cos(u.a) * 60, R, W - R), y: clamp(u.y - Math.sin(u.a) * 60 + 30, R, H - R), a: u.a, ta: u.a, stance: a.m.modes[u.stance] ? u.stance : a.m.modes.findIndex(v => v > 0), target: null });
-    a.lx = a.tx = a.x; a.ly = a.ty = a.y; a.la = a.a; u.troCd = AID_CD; if (!u.team) s.count.renfort++; s.fx.push({ k: 'aid', u: a }, { k: 'spawn', u: a }); return true;
+    a.lx = a.tx = a.x; a.ly = a.ty = a.y; a.la = a.a; u.troCd = AID_CD; if (!u.team) s.count.renfort++; s.fx.push({ k: 'aid', u: a }, { k: 'spawn', u: a });
+    a.esc = s.lvl[u.team] >= D.ESC_NEED ? a.m.esc : null;
+    if (a.esc) {
+      const { k, val, name } = a.esc, e = nearest(s, u); s.fx.push({ k: 'esc', u, text: name });
+      if (k === 'energie') s.units.forEach(q => { if (q.team === u.team && !q.dead) q.en = Math.min(100, q.en + val); });
+      else if (e && (k === 'grappin' || k === 'brouillage')) { e.brk = BREAK[k === 'grappin' ? 'harpon' : 'mortier']; e.brkT = val; if (k === 'brouillage' && !e.wind) e.lock = 0; }
+    }
+    return true;
   }
   function setStance(u, st) { if (u.stance === st || !u.m.modes[st] || u.stanceCd > 0) return false; u.stance = st; u.stanceCd = 1.5; return true; }
   const on = (s, team, k) => (s.status[team][k] || 0) > 0;
@@ -161,6 +177,7 @@
   function hurt(s, u, e, dmg, src) {
     if (e.dead) return; if (s.tally.first < 0) s.tally.first = u.team; const full = e.hp > e.maxhp * 0.9;
     if (e.guard > 0) dmg *= 1 - e.str.def;
+    dmg *= 1 - aidSkill(e, 'abri');
     if (on(s, e.team, 'shield')) dmg *= 1 - s.status[e.team].shieldBy;
     e.hp -= dmg; u.en = Math.min(100, u.en + dmg * 0.045 * u.enRate); e.en = Math.min(100, e.en + dmg * 0.03 * e.enRate);
     gain(s, u.team, dmg);
@@ -246,14 +263,14 @@
       for (const o of s.obs) { const q = dist(u, o) || 1, m = o.r + R; if (q < m) { u.x = o.x + (u.x - o.x) / q * m; u.y = o.y + (u.y - o.y) / q * m; } }
       u.x = clamp(u.x, R, W - R); u.y = clamp(u.y, R, H - R);
       u.a = norm(u.a + clamp(norm(u.ta - u.a), -u.turn * DT, u.turn * DT));
-      u.en = Math.min(100, u.en + 1.6 * u.enRate * DT);
+      u.en = Math.min(100, u.en + 1.6 * u.enRate * DT); u.hp = Math.min(u.maxhp, u.hp + (u.boss ? 0.35 : 1) * aidSkill(u, 'soin') * u.maxhp / AID_TIME * DT);
     }
     for (const u of s.units) {
       if (u.dead) continue;
       const vis = foes(s, u).filter(e => inZone(s, u, e));
       u.target = vis.includes(u.lockOn) ? u.lockOn : vis.sort((a, b) => dist(u, a) - dist(u, b))[0] || null;
       if (u.target && u.target !== u.lockOn && (u.lock <= 0.05 || !u.lockOn || u.lockOn.dead)) { u.lockOn = u.target; u.lock = 0; }
-      if (u.target && u.target === u.lockOn && !u.wind && !on(s, u.team, 'smoke')) u.lock = Math.min(1, u.lock + u.lockRate * (1 - broken(u, 'lock')) * (1 + boosted(u, 'lock')) * (!u.team && u.ctrl ? 1 + 0.01 * (s.pilot - 1) : 1) * DT);
+      if (u.target && u.target === u.lockOn && !u.wind && !on(s, u.team, 'smoke')) u.lock = Math.min(1, u.lock + u.lockRate * (1 - broken(u, 'lock')) * (1 + boosted(u, 'lock')) * (1 + aidSkill(u, 'reperage')) * (!u.team && u.ctrl ? 1 + 0.01 * (s.pilot - 1) : 1) * DT);
       else if (!u.wind) { u.lock = Math.max(0, u.lock - 0.3 * DT); if (!u.lock) u.lockOn = null; }
       // Une Percée non déclenchée finit par se perdre
       if (u.lock >= 1) { u.hold += DT; if (u.hold > HOLD) { u.lock = 0.4; u.hold = 0; } } else u.hold = 0;
