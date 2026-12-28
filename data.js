@@ -1,9 +1,9 @@
 'use strict';
 // Données du jeu : tout l'univers (noms, machines, équipages) est original.
 // Affichée sur l'accueil ; même numéro que CACHE dans sw.js (un test le vérifie).
-const VERSION = { n: 40, date: '28/12/2026' };
+const VERSION = { n: 41, date: '28/12/2026' };
 // Machines qui ont un modèle 3D dans modeles/ ; à défaut, view3d.js les construit par code
-const MODELES = ['bricole', 'palan', 'chalumeau', 'pelle', 'cabestan', 'musaraigne', 'crecelle', 'longuevue', 'etambot', 'noctuelle', 'pilon', 'grandecrecelle', 'vieillereine', 'braisier', 'vigie', 'soute', 'gabier', 'semeuse', 'fanal', 'etrave', 'bourdon', 'mole', 'standard'];
+const MODELES = ['bricole', 'palan', 'chalumeau', 'pelle', 'cabestan', 'musaraigne', 'crecelle', 'longuevue', 'etambot', 'noctuelle', 'pilon', 'grandecrecelle', 'vieillereine', 'braisier', 'vigie', 'soute', 'gabier', 'semeuse', 'fanal', 'etrave', 'bourdon', 'mole', 'standard', 'rabot', 'scaphandre', 'cerfvolant', 'brise', 'faucheuse', 'horloge'];
 const RARITIES = [
   { id: 0, name: 'Série', rate: 0.62, salvage: 20 },
   { id: 1, name: 'Renforcée', rate: 0.26, salvage: 45 },
@@ -46,6 +46,12 @@ const MACHINES = [
   M('bourdon','Bourdon',2,315,1060,68,1.9,1.18,'mortier','vide','Glas',365,60,{legs:4,hull:'round',w:.54,h:.44,boom:.34,hue:130},'Quand il sonne, on compte les coups. Puis les absents.'),
   M('mole','Le Môle',3,385,1240,68,1.9,1.36,'mortier','sol','Fermeture du port',450,65,{legs:6,hull:'box',w:.60,h:.52,boom:.36,hue:350},'Une digue, un port et sa garnison. Le tout se déplace.'),
   M('standard','Le Standard',3,385,1130,84,2.2,1.38,'harpon','vide','Ne quittez pas',450,65,{legs:4,hull:'tall',w:.52,h:.56,boom:.40,hue:176},'Douze mille lignes passent par lui. Il les écoute toutes.'),
+  M('rabot','Rabot',0,200,720,82,2.2,1.00,'torche','vide','Coup de lame',245,50,{legs:4,hull:'box',w:.52,h:.30,boom:.24,hue:12},'Aplanit tout : les quais, les tôles, les avis contraires.'),
+  M('scaphandre','Scaphandre',1,260,980,66,1.9,1.12,'harpon','vide','Appel du fond',295,50,{legs:4,hull:'round',w:.50,h:.44,boom:.40,hue:206},'Descendu réparer une écluse. Remonté douze ans plus tard.'),
+  M('cerfvolant','Cerf-Volant',1,240,680,126,3.5,1.08,'mortier','sol','Lâcher de lest',280,45,{legs:2,hull:'wedge',w:.34,h:.34,boom:.30,hue:210},'Trop léger pour encaisser, trop rapide pour en avoir besoin.'),
+  M('brise','Brise-Glace',2,315,1080,74,2.1,1.20,'torche','sol','Débâcle',360,60,{legs:4,hull:'box',w:.54,h:.42,boom:.24,hue:2},'Ouvre le passage. Ce qui se trouvait dans le passage n’a pas d’avis.'),
+  M('faucheuse','Faucheuse',2,305,850,104,3.0,1.27,'rivet','vide','Moisson',355,55,{legs:2,hull:'tall',w:.38,h:.46,boom:.44,hue:110},'Machine agricole, dit la plaque. La plaque ne précise pas la récolte.'),
+  M('horloge','Grande Horloge',3,385,1170,80,2.3,1.38,'rivet','sol','Heure pile',450,65,{legs:4,hull:'tall',w:.54,h:.56,boom:.40,hue:224},'Elle avance d’une minute par siècle. Personne n’ose la remettre à l’heure.'),
 ];
 // Portée de chaque machine selon la posture [Assaut, Éclair, Fracas, Garde] ; 0 = posture absente
 const MODES = {
@@ -53,6 +59,7 @@ const MODES = {
   musaraigne: [1.05, 1.22, 0, .95], crecelle: [1.12, 1.1, 1, 0], longuevue: [1.12, .95, 1, 0], etambot: [1, 0, 1.1, 1],
   noctuelle: [1.05, 1.12, .95, .9], pilon: [1, .95, 1.05, 1], grandecrecelle: [1, 1, 1.08, .95], vieillereine: [1.08, 1, 1.08, 1], braisier: [1, 1.1, 1.1, 1],
   vigie: [1.05, 1.05, 0, 1], soute: [1, 0, 1.05, 1], gabier: [1, 1.2, .95, 0], semeuse: [1, 0, 1, 1.12], fanal: [1.12, 1, 1.02, .9], etrave: [1.05, 1.15, 1.08, .95], bourdon: [1, .95, 1.08, 1], mole: [1.02, .95, 1.1, 1.05], standard: [1.1, 1, 1.05, 1],
+  rabot: [1, 0, 1.08, 1.05], scaphandre: [1.08, 0, 1.02, 1.05], cerfvolant: [1, 1.12, 1.05, 0], brise: [1, .95, 1.12, 1.05], faucheuse: [1.08, 1.1, 1, .95], horloge: [1.05, 1, 1.08, 1.05],
 };
 // Arme de chaque posture : celle de la machine, sauf exceptions { posture: arme }
 const ARMS = {
@@ -60,6 +67,7 @@ const ARMS = {
   musaraigne: { 0: 'rivet' }, crecelle: { 2: 'mortier' }, longuevue: { 1: 'rivet' }, etambot: { 3: 'mortier' },
   noctuelle: { 1: 'torche', 3: 'rivet' }, pilon: { 1: 'rivet', 3: 'torche' }, grandecrecelle: { 2: 'mortier', 3: 'harpon' }, vieillereine: { 1: 'rivet', 2: 'torche' }, braisier: { 0: 'rivet', 3: 'mortier' },
   vigie: { 0: 'harpon' }, soute: { 3: 'rivet' }, gabier: { 0: 'harpon' }, semeuse: { 3: 'mortier' }, fanal: { 1: 'rivet', 3: 'torche' }, etrave: { 0: 'harpon', 3: 'rivet' }, bourdon: { 1: 'rivet', 3: 'torche' }, mole: { 0: 'harpon', 1: 'rivet' }, standard: { 1: 'rivet', 2: 'mortier' },
+  rabot: { 0: 'rivet' }, scaphandre: { 3: 'torche' }, cerfvolant: { 1: 'rivet' }, brise: { 0: 'mortier', 3: 'rivet' }, faucheuse: { 1: 'torche', 2: 'harpon' }, horloge: { 2: 'torche', 3: 'mortier' },
 };
 MACHINES.forEach(m => { m.modes = MODES[m.id]; m.arms = [0, 1, 2, 3].map(i => ARMS[m.id][i] || m.weapon); });
 // Machines d'as : un modèle existant, repeint et réglé pour un pilote. duo : +8 % de dégâts et visée plus rapide avec lui.
@@ -106,8 +114,8 @@ const BOOSTS = {
   power: { label: 'Fièvre', val: .28, desc: 'dégâts +28 %' }, speed: { label: 'Turbo', val: .40, desc: 'vitesse +40 %, esquive +8 %' },
   armor: { label: 'Égide', val: .28, desc: 'dégâts subis −28 %' }, lock: { label: 'Acuité', val: .60, desc: 'visée +60 %, précision +6 %' },
 };
-const BOOST = { bricole: 'armor', palan: 'lock', chalumeau: 'speed', pelle: 'power', cabestan: 'armor', noctuelle: 'speed', pilon: 'power', grandecrecelle: 'power', vieillereine: 'armor', braisier: 'power', bricole_as: 'speed', palan_as: 'lock', chalumeau_as: 'power', cabestan_as: 'armor', longuevue_as: 'lock', musaraigne_as: 'speed', noctuelle_as: 'lock', crecelle_as: 'power', pelle_as: 'armor', etambot_as: 'speed', pilon_as: 'lock', grandecrecelle_as: 'speed', vieillereine_as: 'power', braisier_as: 'lock', vigie: 'lock', soute: 'armor', semeuse: 'armor', fanal: 'lock', etrave: 'speed', bourdon: 'power', mole: 'armor', standard: 'lock', vigie_as: 'speed', soute_as: 'power', gabier_as: 'lock', etrave_as: 'power', fanal_as: 'speed', bourdon_as: 'armor' };
-const MAJOR = { musaraigne: 'Terrier sans fond', crecelle: 'Tambour vidé', longuevue: 'Point de fuite', etambot: 'Tuyère ouverte', noctuelle: 'Nuit tranchée', pilon: 'Pont effondré', grandecrecelle: 'Grand vacarme', vieillereine: 'Toutes amarres larguées', braisier: 'Gueule du four', bricole_as: 'Dernier virage', palan_as: 'Angle parfait', chalumeau_as: 'Nuit blanche', cabestan_as: 'Dernier mot', longuevue_as: 'Seconde munition', musaraigne_as: 'Porte dérobée', noctuelle_as: 'Plein soleil', crecelle_as: 'Ordre de la Commandante', pelle_as: 'Cloches à la volée', etambot_as: 'Colis piégé', pilon_as: 'Millième nœud', grandecrecelle_as: 'Roulement sans fin', vieillereine_as: 'Relève de l’équipe', braisier_as: 'Prototype numéro neuf', soute: 'Rupture de stock', gabier: 'Corde coupée', semeuse: 'Récolte', fanal: 'Nuit sans phare', etrave: 'Brise-ligne', bourdon: 'Douzième coup', mole: 'Marée noire', standard: 'Fin de communication', vigie_as: 'Silence radio', soute_as: 'Caisse ouverte', gabier_as: 'Troisième compartiment', etrave_as: 'Pavillon noir', fanal_as: 'Dernière lueur', bourdon_as: 'Clocher abattu' };
+const BOOST = { bricole: 'armor', palan: 'lock', chalumeau: 'speed', pelle: 'power', cabestan: 'armor', noctuelle: 'speed', pilon: 'power', grandecrecelle: 'power', vieillereine: 'armor', braisier: 'power', bricole_as: 'speed', palan_as: 'lock', chalumeau_as: 'power', cabestan_as: 'armor', longuevue_as: 'lock', musaraigne_as: 'speed', noctuelle_as: 'lock', crecelle_as: 'power', pelle_as: 'armor', etambot_as: 'speed', pilon_as: 'lock', grandecrecelle_as: 'speed', vieillereine_as: 'power', braisier_as: 'lock', vigie: 'lock', soute: 'armor', semeuse: 'armor', fanal: 'lock', etrave: 'speed', bourdon: 'power', mole: 'armor', standard: 'lock', rabot: 'armor', scaphandre: 'armor', cerfvolant: 'speed', brise: 'power', faucheuse: 'speed', horloge: 'power', vigie_as: 'speed', soute_as: 'power', gabier_as: 'lock', etrave_as: 'power', fanal_as: 'speed', bourdon_as: 'armor' };
+const MAJOR = { musaraigne: 'Terrier sans fond', crecelle: 'Tambour vidé', longuevue: 'Point de fuite', etambot: 'Tuyère ouverte', noctuelle: 'Nuit tranchée', pilon: 'Pont effondré', grandecrecelle: 'Grand vacarme', vieillereine: 'Toutes amarres larguées', braisier: 'Gueule du four', bricole_as: 'Dernier virage', palan_as: 'Angle parfait', chalumeau_as: 'Nuit blanche', cabestan_as: 'Dernier mot', longuevue_as: 'Seconde munition', musaraigne_as: 'Porte dérobée', noctuelle_as: 'Plein soleil', crecelle_as: 'Ordre de la Commandante', pelle_as: 'Cloches à la volée', etambot_as: 'Colis piégé', pilon_as: 'Millième nœud', grandecrecelle_as: 'Roulement sans fin', vieillereine_as: 'Relève de l’équipe', braisier_as: 'Prototype numéro neuf', soute: 'Rupture de stock', gabier: 'Corde coupée', semeuse: 'Récolte', fanal: 'Nuit sans phare', etrave: 'Brise-ligne', bourdon: 'Douzième coup', mole: 'Marée noire', standard: 'Fin de communication', scaphandre: 'Pression maximale', cerfvolant: 'Ciel dégagé', brise: 'Banquise ouverte', faucheuse: 'Champ rasé', horloge: 'Dernière minute', vigie_as: 'Silence radio', soute_as: 'Caisse ouverte', gabier_as: 'Troisième compartiment', etrave_as: 'Pavillon noir', fanal_as: 'Dernière lueur', bourdon_as: 'Clocher abattu' };
 MACHINES.forEach(m => {
   m.ops = [{ label: 'Frappe', name: m.rupture, tp: Math.round(m.energy / 20) + 1, need: 1, x: 1, acc: 0 }]; const b = BOOST[m.id];
   if (b) m.ops.push({ label: BOOSTS[b].label, name: BOOSTS[b].label, tp: 1, need: 2, boost: b, desc: BOOSTS[b].desc });
@@ -187,6 +195,7 @@ const ESC = {
   bricole: 'soin', palan: 'grappin', chalumeau: 'energie', pelle: 'brouillage', cabestan: 'abri', musaraigne: 'brouillage', crecelle: 'reperage', longuevue: 'reperage', etambot: 'abri', noctuelle: 'brouillage', pilon: 'grappin',
   grandecrecelle: 'energie', vieillereine: 'soin', braisier: 'energie', bricole_as: 'soin', palan_as: 'reperage', chalumeau_as: 'energie', cabestan_as: 'abri', longuevue_as: 'reperage', musaraigne_as: 'brouillage', noctuelle_as: 'grappin', crecelle_as: 'soin', pelle_as: 'brouillage', etambot_as: 'abri', pilon_as: 'grappin', grandecrecelle_as: 'reperage', vieillereine_as: 'soin', braisier_as: 'energie',
   vigie: 'reperage', soute: 'soin', gabier: 'grappin', semeuse: 'grappin', fanal: 'reperage', etrave: 'brouillage', bourdon: 'brouillage', mole: 'abri', standard: 'brouillage',
+  rabot: 'abri', scaphandre: 'soin', cerfvolant: 'reperage', brise: 'grappin', faucheuse: 'energie', horloge: 'energie',
   odile: 'soin', tiburce: 'visee', yelda: 'energie', anselme: 'cadence', ismene: 'energie', sorel: 'precision', maud: 'soin', ruben: 'cadence', nadja: 'visee', celeste: 'precision', ivo: 'visee', hermance: 'energie', brume: 'cadence', zephyrin: 'precision',
   gaspard: 'cadence', octave: 'soin', perle: 'energie', leopold: 'soin', isaure: 'cadence', solene: 'visee',
   vigie_as: 'reperage', soute_as: 'soin', gabier_as: 'grappin', etrave_as: 'brouillage', fanal_as: 'reperage', bourdon_as: 'abri',

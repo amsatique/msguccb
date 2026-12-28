@@ -213,5 +213,35 @@
 "leve",
 "hangar",
 "gigantic ivory and teal green robot with tall lattice radio masts and copper cable reels on its shoulders and a dark telephone switchboard panel on its chest, holding a long twin-barrel harpoon cannon"
+],
+"rabot": [
+ "poing",
+ "fosse",
+ "stocky orange red bulldozer-like robot with a plough-shaped armoured chest and two exhaust stacks on its back, holding a heavy plasma torch cannon with red-hot nozzles"
+],
+"scaphandre": [
+ "leve",
+ "port",
+ "rounded petrol blue and copper deep-sea diving robot with a spherical porthole helmet head and two ballast tanks on its back, holding a long twin-barrel harpoon cannon"
+],
+"cerfvolant": [
+ "leve2",
+ "soleil",
+ "very slim sky blue and white robot with red accents, two long thin back fins and pointed crest, holding a huge single-barrel artillery cannon"
+],
+"brise": [
+ "leve",
+ "neige",
+ "broad red and white icebreaker robot with ship prow shaped chest and shoulders and two ribbed heater stacks on its back, holding a heavy plasma torch cannon with red-hot nozzles"
+],
+"faucheuse": [
+ "poing",
+ "aube",
+ "lean dark green and yellow robot with two huge folded harvester blades rising above its shoulders and a round turbine in its chest, holding a huge multi-barrel rotary cannon"
+],
+"horloge": [
+ "leve2",
+ "hangar",
+ "majestic midnight blue and brass robot with a big brass gear halo behind its head and a large round armoured clock dial on its chest, holding a huge multi-barrel rotary cannon"
 ]
 }
