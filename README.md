@@ -61,6 +61,7 @@ Manœuvres (`ops` dans `data.js`) : chaque machine a sa Rupture, puis un réglag
 | `engine.js` | Combat à pas et graine fixes, IA |
 | `gacha.js` | Tirage, garanties, sauvegarde |
 | `campaign.js` | Missions et étoiles |
+| `grade.js` | Score noté, grades, promotions et rétrogradations |
 | `season.js` | Ligue, saisons, contrats, planche à gratter |
 | `banc.js` | Test de fluidité lancé depuis l'accueil |
 | `battle.js` | Terrain, tactile, tableau de bord |

@@ -73,6 +73,18 @@ const S = require('../season.js');
   const j = S.today(w, day); assert.equal(j.length, 3); assert.equal(S.progress(w, day, Object.fromEntries(j.map(a => [a.key, 99]))).length, 3); assert.equal(S.progress(w, day, { [j[0].key]: 9 }).length, 0);
   const t = G.sanitize(JSON.parse(JSON.stringify({ ...G.fresh(), aid: [['bricole', 'x'], ['__proto__'], 3], sheet: { open: [99, 1, 1] }, bons: 'x', season: null }))); assert.deepEqual(t.aid, [[null, null], [null, null], [null, null]]); assert.deepEqual(t.sheet.open, [1]); assert.deepEqual(t.bons, [0, 0]);
 }
+// Score et grades : promotion, protection des débuts, rétrogradation, Ligue exigée, sauvegardes d'avant
+const GR = require('../grade.js');
+{
+  const w = { over: 0 }, l = { over: 1 }, a = G.fresh(); let n = 0; while (a.rank === 1) { GR.apply(a, w, 'A', false); assert(++n < 5); } assert.equal(a.jetons, 10); assert.equal(a.top, 2);
+  Object.assign(a, { rank: 3, exp: 0 }); assert.equal(GR.apply(a, l, 'D').to, 3, 'protégé'); assert.equal(a.exp, 0);
+  Object.assign(a, { rank: 5, top: 5, exp: 5 }); assert.equal(GR.apply(a, l, 'D').to, 5); assert.equal(a.exp, 0); assert.match(GR.state(a), /redescendre/); const d = GR.apply(a, l, 'D'); assert.deepEqual([d.from, d.to], [5, 4]); assert(a.exp > 0);
+  const j = a.jetons; a.exp = GR.need(4) - 1; assert.equal(GR.apply(a, w, 'S').to, 5); assert.equal(a.jetons, j, 'pas de prime deux fois');
+  Object.assign(a, { rank: 6, exp: GR.need(6) - 1 }); assert(GR.apply(a, w, 'S', false).wait); assert.equal(a.rank, 6); assert.equal(GR.apply(a, w, 'D', true).to, 7);
+  Object.assign(a, { rank: 10, exp: GR.need(10) }); assert.equal(GR.apply(a, w, 'S', true).to, 10); assert.equal(a.exp, GR.need(10)); assert.equal(GR.apply(a, { over: -1 }, 'C').gain, 0);
+  const o = G.fresh(); o.rank = 7; delete o.exp; delete o.top; const m = G.sanitize(JSON.parse(JSON.stringify(o))); assert.deepEqual([m.rank, m.top, m.exp], [7, 7, 40]);
+  const s = play({ decks: [G.fresh().deck, E.enemyDeck(2, E.rng(3))], seed: 4 }), q = GR.score(s); assert(q.total > 0 && q.total === q.lines.reduce((t, x) => t + x[1], 0) && q.lines.every(x => Number.isInteger(x[1])) && s.tally.first >= 0);
+}
 const { MISSIONS, Campaign } = require('../campaign.js'); assert.equal(MISSIONS.length, 10);
 for (const m of MISSIONS) { assert(m.foe.every(s => s[0] && s[1])); [...m.foe.flat(), ...m.sup, m.who].forEach(id => assert(!id || D.BY_ID[id], id)); }
 { const c = Campaign.setup(2), s = E.create({ decks: [G.fresh().deck, c.foe], goal: 'hold', time: .1, gauge: c.gauge }); while (s.over === null) E.step(s); assert.equal(s.over, 0, 'tenir'); }

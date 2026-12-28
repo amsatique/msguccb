@@ -50,7 +50,7 @@
   }
   function create({ decks, levels = [{}, {}], map = 0, seed = 1, skill = [1, 1], time = TIME, gauge = [GAUGE, GAUGE], goal = 'gauge', boost = null, supports = [[], []], aids = [[], []], theme = null, pilot = 1 }) {
     const mp = D.MAPS[map];
-    const s = { t: 0, time, map: mp, obs: mp.obs.map(([x, y, r]) => ({ x, y, r })), rand: rng(seed), skill, goal, pilot, tactic: 1, max: [...gauge], gauge: [...gauge], losses: [0, 0], autoSup: [false, true], status: [{}, {}], sup: supports.map((l, t) => l.filter(Boolean).map(id => ({ c: D.BY_ID[id], lv: 1 + 0.03 * ((levels[t][id] || 1) - 1), used: false }))), xp: [0, 0], lvl: [1, 1], units: [], aids: [], count: { percee: 0, rupture: 0, renfort: 0, parade: 0 }, fx: [], over: null };
+    const s = { t: 0, time, map: mp, obs: mp.obs.map(([x, y, r]) => ({ x, y, r })), rand: rng(seed), skill, goal, pilot, tactic: 1, max: [...gauge], gauge: [...gauge], losses: [0, 0], autoSup: [false, true], status: [{}, {}], sup: supports.map((l, t) => l.filter(Boolean).map(id => ({ c: D.BY_ID[id], lv: 1 + 0.03 * ((levels[t][id] || 1) - 1), used: false }))), xp: [0, 0], lvl: [1, 1], units: [], aids: [], tally: { first: -1, op: 0, one: 0, percee: 0 }, count: { percee: 0, rupture: 0, renfort: 0, parade: 0 }, fx: [], over: null };
     decks.forEach((d, team) => d.forEach((slot, i) => { const u = makeUnit(slot, team, i, levels[team], mp.terrain); u.solo = d.length === 1; if (team === 1 && boost) { u.hp = u.maxhp = Math.round(u.maxhp * boost.hp); u.power *= boost.power; u.boss = true; } place(u); s.units.push(u);
       const [t, p] = aids[team][i] || [];
       if (t) { const a = u.tro = makeUnit([t, slot[1], null], team, i, levels[team], mp.terrain); Object.assign(a, { aid: true, i: 10 + i, owner: u, dead: 1, left: 0, power: a.power * 0.62 }); place(a); s.aids.push(a); }
@@ -102,7 +102,7 @@
     if (dist(u, e) > reach(u) * 1.15 || (!u.w.arc && blocked(s, u, e))) { s.fx.push({ k: 'evade', u, e }); return true; }
     const dmg = s.rand() < clamp(0.95 + sure(u) - elude(e), 0.5, 0.99) ? u.burst * 0.36 * dmgMult(u, e) / u.power : 0;
     if (dmg) { e.brk = BREAK[u.m.weapon]; e.brkT = BREAK_TIME; }
-    s.fx.push({ k: 'percee', u, e, dmg: Math.round(dmg) }); if (dmg) { hurt(s, u, e, dmg); gain(s, u.team, dmg * 0.6); } return true;
+    s.fx.push({ k: 'percee', u, e, dmg: Math.round(dmg) }); if (dmg) { if (!u.team) s.tally.percee++; hurt(s, u, e, dmg); gain(s, u.team, dmg * 0.6); } return true;
   }
   function rupture(s, u, off = false, i = 0) {
     if (!canOp(s, u, i)) return false; const op = u.m.ops[i]; u.en -= op.en;
@@ -158,14 +158,14 @@
     });
     s.fx.push({ k: 'level', team, lvl: s.lvl[team], got });
   }
-  function hurt(s, u, e, dmg) {
-    if (e.dead) return;
+  function hurt(s, u, e, dmg, src) {
+    if (e.dead) return; if (s.tally.first < 0) s.tally.first = u.team; const full = e.hp > e.maxhp * 0.9;
     if (e.guard > 0) dmg *= 1 - e.str.def;
     if (on(s, e.team, 'shield')) dmg *= 1 - s.status[e.team].shieldBy;
     e.hp -= dmg; u.en = Math.min(100, u.en + dmg * 0.045 * u.enRate); e.en = Math.min(100, e.en + dmg * 0.03 * e.enRate);
     gain(s, u.team, dmg);
     if (e.hp <= 0 && !e.dead) {
-      e.hp = 0; e.dead = RESPAWN; e.brkT = e.bstT = 0; e.lock = 0; e.wind = 0; e.lockOn = e.target = null; u.kills++; s.losses[e.team]++;
+      e.hp = 0; e.dead = RESPAWN; e.brkT = e.bstT = 0; e.lock = 0; e.wind = 0; e.lockOn = e.target = null; u.kills++; if (!u.team) { if (src === 'op') s.tally.op++; if (full) s.tally.one++; } s.losses[e.team]++;
       s.gauge[e.team] = Math.max(0, s.gauge[e.team] - e.cost); s.fx.push({ k: 'boom', x: e.x, y: e.y, e, u });
     }
   }
@@ -175,7 +175,7 @@
     const est = estimate(s, u, e); u.windOn = null; u.windOff = 0;
     if (dist(u, e) > reach(u) * 1.3 || (!u.w.arc && blocked(s, u, e))) { s.fx.push({ k: 'evade', u, e }); return; }
     let total = 0; for (let i = 0; i < 5; i++) if (s.rand() < est.acc) total += est.dmg / 5;
-    s.fx.push({ k: 'rupture', u, e, dmg: Math.round(total), off }); hurt(s, u, e, total);
+    s.fx.push({ k: 'rupture', u, e, dmg: Math.round(total), off }); if (total) hurt(s, u, e, total, 'op');
   }
   // Pilotage automatique : adversaire, et unités du joueur en mode Auto.
   function ai(s, u) {
