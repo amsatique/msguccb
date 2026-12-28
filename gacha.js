@@ -42,7 +42,7 @@
     // Parties d'avant les appuis : la Dépanneuse de départ est offerte.
     if (!Array.isArray(o.support)) f.owned.depanneuse ??= 1;
     else { const l = [0, 1].map(i => { const c = typeof o.support[i] === 'string' && Object.hasOwn(D.BY_ID, o.support[i]) ? D.BY_ID[o.support[i]] : null; return c && c.type === 'appui' && f.owned[c.id] ? c.id : null; }); if (l[1] === l[0]) l[1] = null; f.support = l; }
-    f.stars = Array.isArray(o.stars) ? o.stars.slice(0, 20).map(n => int(n, 0, 0, 7)) : [];
+    f.stars = Array.isArray(o.stars) ? o.stars.slice(0, 30).map(n => int(n, 0, 0, 7)) : [];
     const types = ['machine', 'pilote', 'equipement'];
     if (Array.isArray(o.deck) && o.deck.length === 3) f.deck = o.deck.map(s => types.map((t, i) => { const c = Array.isArray(s) && typeof s[i] === 'string' && Object.hasOwn(D.BY_ID, s[i]) ? D.BY_ID[s[i]] : null; return c && c.type === t && f.owned[c.id] ? c.id : null; }));
     const own = (id, t) => (typeof id === 'string' && Object.hasOwn(D.BY_ID, id) && D.BY_ID[id].type === t && f.owned[id] ? id : null), seen = new Set(f.deck.flat());

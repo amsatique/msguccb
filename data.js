@@ -1,9 +1,9 @@
 'use strict';
 // Données du jeu : tout l'univers (noms, machines, équipages) est original.
 // Affichée sur l'accueil ; même numéro que CACHE dans sw.js (un test le vérifie).
-const VERSION = { n: 27, date: '28/12/2026' };
+const VERSION = { n: 28, date: '28/12/2026' };
 // Machines qui ont un modèle 3D dans modeles/ ; à défaut, view3d.js les construit par code
-const MODELES = ['bricole', 'palan', 'chalumeau', 'pelle', 'cabestan', 'musaraigne', 'crecelle', 'longuevue', 'etambot', 'noctuelle', 'pilon', 'grandecrecelle', 'vieillereine', 'braisier'];
+const MODELES = ['bricole', 'palan', 'chalumeau', 'pelle', 'cabestan', 'musaraigne', 'crecelle', 'longuevue', 'etambot', 'noctuelle', 'pilon', 'grandecrecelle', 'vieillereine', 'braisier', 'vigie', 'soute', 'gabier', 'semeuse', 'fanal', 'etrave', 'bourdon', 'mole'];
 const RARITIES = [
   { id: 0, name: 'Série', rate: 0.62, salvage: 20 },
   { id: 1, name: 'Renforcée', rate: 0.26, salvage: 45 },
@@ -37,18 +37,28 @@ const MACHINES = [
   M('grandecrecelle','Double-Crécelle',2,310,880,98,2.8,1.28,'rivet','sol','Double rafale',350,55,{legs:4,hull:'tall',w:.42,h:.42,boom:.44,hue:60},'Deux tambours, un seul bouton d’arrêt. Cassé.'),
   M('vieillereine','Vieille-Reine',3,385,1190,82,2.4,1.40,'harpon','vide','Dernier amarrage',450,65,{legs:6,hull:'tall',w:.46,h:.50,boom:.58,hue:348},'La première Haleuse. Personne ne sait qui l’a construite.'),
   M('braisier','Grand Braisier',3,380,1090,98,2.9,1.36,'torche','sol','Coulée blanche',440,60,{legs:4,hull:'round',w:.50,h:.44,boom:.34,hue:18},'Un haut-fourneau qui a appris à courir.'),
+  M('vigie','Vigie',0,195,650,96,2.9,1.00,'rivet','vide','Feu de repérage',235,45,{legs:2,hull:'box',w:.36,h:.32,boom:.34,hue:40},'Fabriquée en mille exemplaires. Il en reste mille et une.'),
+  M('soute','Soute',1,255,900,70,2.0,1.10,'mortier','vide','Déchargement',290,50,{legs:4,hull:'box',w:.54,h:.42,boom:.24,hue:18},'Livrait du grain. Livre autre chose, dans les mêmes caisses.'),
+  M('gabier','Gabier',1,245,730,120,3.4,1.10,'torche','vide','Descente en rappel',280,45,{legs:2,hull:'tall',w:.30,h:.38,boom:.30,hue:268},'Grimpe aux câbles que les autres regardent d’en bas.'),
+  M('semeuse','Semeuse',1,250,830,82,2.3,1.12,'rivet','sol','Champ semé',285,50,{legs:4,hull:'round',w:.46,h:.34,boom:.30,hue:52},'Elle sème, elle recule, elle attend.'),
+  M('fanal','Fanal',2,305,840,90,2.7,1.31,'harpon','sol','Extinction des feux',360,55,{legs:2,hull:'tall',w:.32,h:.46,boom:.58,hue:214},'Il éclairait les quais. Il choisit maintenant qui reste dans le noir.'),
+  M('etrave','Étrave',2,310,930,108,3.0,1.22,'torche','vide','Coup de proue',355,55,{legs:2,hull:'wedge',w:.46,h:.34,boom:.24,hue:204},'Dessinée pour fendre la glace. Le reste est moins dur.'),
+  M('bourdon','Bourdon',2,315,1060,68,1.9,1.18,'mortier','vide','Glas',365,60,{legs:4,hull:'round',w:.54,h:.44,boom:.34,hue:130},'Quand il sonne, on compte les coups. Puis les absents.'),
+  M('mole','Le Môle',3,385,1240,68,1.9,1.36,'mortier','sol','Fermeture du port',450,65,{legs:6,hull:'box',w:.60,h:.52,boom:.36,hue:350},'Une digue, un port et sa garnison. Le tout se déplace.'),
 ];
 // Portée de chaque machine selon la posture [Assaut, Éclair, Fracas, Garde] ; 0 = posture absente
 const MODES = {
   bricole: [1, .92, 0, 1.05], palan: [1, 0, 1.08, .95], chalumeau: [1.05, 1.2, 1.05, 0], pelle: [.95, 0, 1.02, .9], cabestan: [.95, 0, 1, 1.1],
   musaraigne: [1.05, 1.22, 0, .95], crecelle: [1.12, 1.1, 1, 0], longuevue: [1.12, .95, 1, 0], etambot: [1, 0, 1.1, 1],
   noctuelle: [1.05, 1.12, .95, .9], pilon: [1, .95, 1.05, 1], grandecrecelle: [1, 1, 1.08, .95], vieillereine: [1.08, 1, 1.08, 1], braisier: [1, 1.1, 1.1, 1],
+  vigie: [1.05, 1.05, 0, 1], soute: [1, 0, 1.05, 1], gabier: [1, 1.2, .95, 0], semeuse: [1, 0, 1, 1.12], fanal: [1.12, 1, 1.02, .9], etrave: [1.05, 1.15, 1.08, .95], bourdon: [1, .95, 1.08, 1], mole: [1.02, .95, 1.1, 1.05],
 };
 // Arme de chaque posture : celle de la machine, sauf exceptions { posture: arme }
 const ARMS = {
   bricole: { 1: 'torche' }, palan: { 3: 'rivet' }, chalumeau: { 0: 'rivet' }, pelle: { 3: 'torche' }, cabestan: { 2: 'harpon' },
   musaraigne: { 0: 'rivet' }, crecelle: { 2: 'mortier' }, longuevue: { 1: 'rivet' }, etambot: { 3: 'mortier' },
   noctuelle: { 1: 'torche', 3: 'rivet' }, pilon: { 1: 'rivet', 3: 'torche' }, grandecrecelle: { 2: 'mortier', 3: 'harpon' }, vieillereine: { 1: 'rivet', 2: 'torche' }, braisier: { 0: 'rivet', 3: 'mortier' },
+  vigie: { 0: 'harpon' }, soute: { 3: 'rivet' }, gabier: { 0: 'harpon' }, semeuse: { 3: 'mortier' }, fanal: { 1: 'rivet', 3: 'torche' }, etrave: { 0: 'harpon', 3: 'rivet' }, bourdon: { 1: 'rivet', 3: 'torche' }, mole: { 0: 'harpon', 1: 'rivet' },
 };
 MACHINES.forEach(m => { m.modes = MODES[m.id]; m.arms = [0, 1, 2, 3].map(i => ARMS[m.id][i] || m.weapon); });
 // Machines d'as : un modèle existant, repeint et réglé pour un pilote. duo : +8 % de dégâts et visée plus rapide avec lui.
@@ -75,8 +85,8 @@ const BOOSTS = {
   power: { label: 'Fièvre', val: .28, desc: 'dégâts +28 %' }, speed: { label: 'Turbo', val: .40, desc: 'vitesse +40 %, esquive +8 %' },
   armor: { label: 'Égide', val: .28, desc: 'dégâts subis −28 %' }, lock: { label: 'Acuité', val: .60, desc: 'visée +60 %, précision +6 %' },
 };
-const BOOST = { bricole: 'armor', palan: 'lock', chalumeau: 'speed', pelle: 'power', cabestan: 'armor', noctuelle: 'speed', pilon: 'power', grandecrecelle: 'power', vieillereine: 'armor', braisier: 'power', bricole_as: 'speed', palan_as: 'lock', chalumeau_as: 'power', cabestan_as: 'armor', longuevue_as: 'lock', musaraigne_as: 'speed', noctuelle_as: 'lock', crecelle_as: 'power', pelle_as: 'armor', etambot_as: 'speed', pilon_as: 'lock', grandecrecelle_as: 'speed', vieillereine_as: 'power', braisier_as: 'lock' };
-const MAJOR = { musaraigne: 'Terrier sans fond', crecelle: 'Tambour vidé', longuevue: 'Point de fuite', etambot: 'Tuyère ouverte', noctuelle: 'Nuit tranchée', pilon: 'Pont effondré', grandecrecelle: 'Grand vacarme', vieillereine: 'Toutes amarres larguées', braisier: 'Gueule du four', bricole_as: 'Dernier virage', palan_as: 'Angle parfait', chalumeau_as: 'Nuit blanche', cabestan_as: 'Dernier mot', longuevue_as: 'Seconde munition', musaraigne_as: 'Porte dérobée', noctuelle_as: 'Plein soleil', crecelle_as: 'Ordre de la Commandante', pelle_as: 'Cloches à la volée', etambot_as: 'Colis piégé', pilon_as: 'Millième nœud', grandecrecelle_as: 'Roulement sans fin', vieillereine_as: 'Relève de l’équipe', braisier_as: 'Prototype numéro neuf' };
+const BOOST = { bricole: 'armor', palan: 'lock', chalumeau: 'speed', pelle: 'power', cabestan: 'armor', noctuelle: 'speed', pilon: 'power', grandecrecelle: 'power', vieillereine: 'armor', braisier: 'power', bricole_as: 'speed', palan_as: 'lock', chalumeau_as: 'power', cabestan_as: 'armor', longuevue_as: 'lock', musaraigne_as: 'speed', noctuelle_as: 'lock', crecelle_as: 'power', pelle_as: 'armor', etambot_as: 'speed', pilon_as: 'lock', grandecrecelle_as: 'speed', vieillereine_as: 'power', braisier_as: 'lock', vigie: 'lock', soute: 'armor', semeuse: 'armor', fanal: 'lock', etrave: 'speed', bourdon: 'power', mole: 'armor' };
+const MAJOR = { musaraigne: 'Terrier sans fond', crecelle: 'Tambour vidé', longuevue: 'Point de fuite', etambot: 'Tuyère ouverte', noctuelle: 'Nuit tranchée', pilon: 'Pont effondré', grandecrecelle: 'Grand vacarme', vieillereine: 'Toutes amarres larguées', braisier: 'Gueule du four', bricole_as: 'Dernier virage', palan_as: 'Angle parfait', chalumeau_as: 'Nuit blanche', cabestan_as: 'Dernier mot', longuevue_as: 'Seconde munition', musaraigne_as: 'Porte dérobée', noctuelle_as: 'Plein soleil', crecelle_as: 'Ordre de la Commandante', pelle_as: 'Cloches à la volée', etambot_as: 'Colis piégé', pilon_as: 'Millième nœud', grandecrecelle_as: 'Roulement sans fin', vieillereine_as: 'Relève de l’équipe', braisier_as: 'Prototype numéro neuf', soute: 'Rupture de stock', gabier: 'Corde coupée', semeuse: 'Récolte', fanal: 'Nuit sans phare', etrave: 'Brise-ligne', bourdon: 'Douzième coup', mole: 'Marée noire' };
 MACHINES.forEach(m => {
   m.ops = [{ label: 'Frappe', name: m.rupture, tp: Math.round(m.energy / 20) + 1, need: 1, x: 1, acc: 0 }]; const b = BOOST[m.id];
   if (b) m.ops.push({ label: BOOSTS[b].label, name: BOOSTS[b].label, tp: 1, need: 2, boost: b, desc: BOOSTS[b].desc });
@@ -104,6 +114,16 @@ const PILOTS = [
   P('brume','La Commandante Brume',3,100,.11,.09,'rivet','lock',.40,'Trente ans de cordée, aucun équipier perdu.'),
   P('zephyrin','Zéphyrin Aulne',3,100,.10,.12,'harpon','lowhp',.38,'Sourit seulement quand l’alarme sonne.'),
 ];
+// Ce que dit chaque pilote en lançant une Rupture : [frappe, majeure]
+const CRIS = {
+  odile: ['Dégagez le quai !', 'On ferme. Tout le monde dehors.'], tiburce: ['Le câble tient. Toi, non.', 'Mille nœuds, un seul coup !'],
+  yelda: ['Colis en approche !', 'Livraison sans signature !'], anselme: ['Que la terre te soit lourde.', 'Dernier sermon, mes enfants.'],
+  ismene: ['Et si j’appuie là ?', 'Limiteur débranché !'], sorel: ['Angle parfait.', 'Au millimètre. Adieu.'],
+  maud: ['Je n’ai pas fini !', 'La nuit est encore longue !'], ruben: ['Elle dit que c’est ton tour.', 'Vas-y ma grande, parle-leur !'],
+  nadja: ['Trop lent !', 'Dernier virage, plein gaz !'], celeste: ['Une seule suffit.', 'Ne bouge plus.'],
+  ivo: ['Tu ne m’as jamais vu.', 'Rien à déclarer !'], hermance: ['Le calcul est juste.', 'Hors tolérance. Tant mieux.'],
+  brume: ['Cordée, avec moi !', 'Personne ne tombe aujourd’hui. Sauf toi.'], zephyrin: ['Ah. Enfin l’alarme.', 'Regarde bien le jour se lever.'],
+};
 // Second talent de chaque pilote, actif quand la cadence de l'équipe atteint le niveau indiqué : [effet, valeur, cadence]
 const TALENTS = {
   odile: ['speed', .08, 3], tiburce: ['burst', .10, 3], yelda: ['lowhp', .12, 2], anselme: ['armor', .07, 3], ismene: ['lock', .15, 2],
@@ -135,6 +155,7 @@ const SOUTIENS = {
 const ESC = {
   bricole: 'soin', palan: 'grappin', chalumeau: 'energie', pelle: 'brouillage', cabestan: 'abri', musaraigne: 'brouillage', crecelle: 'reperage', longuevue: 'reperage', etambot: 'abri', noctuelle: 'brouillage', pilon: 'grappin',
   grandecrecelle: 'energie', vieillereine: 'soin', braisier: 'energie', bricole_as: 'soin', palan_as: 'reperage', chalumeau_as: 'energie', cabestan_as: 'abri', longuevue_as: 'reperage', musaraigne_as: 'brouillage', noctuelle_as: 'grappin', crecelle_as: 'soin', pelle_as: 'brouillage', etambot_as: 'abri', pilon_as: 'grappin', grandecrecelle_as: 'reperage', vieillereine_as: 'soin', braisier_as: 'energie',
+  vigie: 'reperage', soute: 'soin', gabier: 'grappin', semeuse: 'grappin', fanal: 'reperage', etrave: 'brouillage', bourdon: 'brouillage', mole: 'abri',
   odile: 'soin', tiburce: 'visee', yelda: 'energie', anselme: 'cadence', ismene: 'energie', sorel: 'precision', maud: 'soin', ruben: 'cadence', nadja: 'visee', celeste: 'precision', ivo: 'visee', hermance: 'energie', brume: 'cadence', zephyrin: 'precision',
 };
 for (const [l, t] of [[MACHINES, RENFORTS], [PILOTS, SOUTIENS]]) l.forEach(c => { const k = ESC[c.id], q = t[k], val = q.val * (1 + .2 * c.r); c.esc = { k, val, name: q.name, text: q.text(val) }; });
@@ -177,4 +198,4 @@ const MAPS = [
   { name: 'Anneau brisé', theme: 'anneau', terrain: 'vide', obs: [[600,320,84],[330,320,30],[870,320,30]] },
 ];
 const COST_LIMIT = 1000, AID_LIMIT = 1800, AID_SLOTS = 3, PULL_COST = 100, PULL10_COST = 900, MAX_LEVEL = 5;
-if (typeof module !== 'undefined') module.exports = { VERSION, MODELES, ESC_NEED, BOOSTS, TALENTS, AID_LIMIT, AID_SLOTS, RARITIES, WEAPONS, TERRAINS, MACHINES, PILOTS, EQUIPS, SUPPORTS, SKILLS, MODS, CARDS, BY_ID, MAPS, COST_LIMIT, PULL_COST, PULL10_COST, MAX_LEVEL };
+if (typeof module !== 'undefined') module.exports = { CRIS, VERSION, MODELES, ESC_NEED, BOOSTS, TALENTS, AID_LIMIT, AID_SLOTS, RARITIES, WEAPONS, TERRAINS, MACHINES, PILOTS, EQUIPS, SUPPORTS, SKILLS, MODS, CARDS, BY_ID, MAPS, COST_LIMIT, PULL_COST, PULL10_COST, MAX_LEVEL };
