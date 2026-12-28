@@ -69,3 +69,4 @@ dialog{margin:auto;width:min(1000px,94vw);max-height:92dvh;overflow:auto;backgro
 #duel:has(+#guide:not([hidden])){padding-bottom:92px}
 .duel footer{margin:0;padding:0;border:0}.duel footer button{border:1px solid var(--line);background:var(--raise);padding:12px 24px;font-size:1.15rem}.duel footer .main{background:var(--me);border-color:var(--me)}
 @media(max-width:900px){.duel .mid{justify-content:center}}
+.slots .drive{grid-column:1/-1;display:flex;flex-direction:row!important;flex-wrap:wrap;gap:6px 8px}.drive button{flex:1;line-height:1.2;padding:6px 10px}.drive small,.drive b{display:block}.drive small{color:var(--dim);font-size:.78rem}.drive p{flex:1 1 100%;margin:0;font-size:.88rem;color:var(--dim)}.drive p.err{color:#ffb199}.drive p.good{color:#7fe0a8}#units .pref:not(:disabled){background:var(--raise);color:var(--me)}

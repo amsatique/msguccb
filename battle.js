@@ -1,14 +1,14 @@
 'use strict';
 // Terrain, commandes tactiles et tableau de bord du combat.
 const Battle = (() => {
-  const $ = id => document.getElementById(id), COL = ['#f0b429', '#b8477f'], CTRL = ['Manuel', 'Visée auto', 'Tout auto'], GRAB = 58;
+  const $ = id => document.getElementById(id), COL = ['#f0b429', '#b8477f'], CTRL = ['Manuel', 'Visée auto', 'Tout auto', 'Semi-auto'], ORDER = [1, 3, 0, 2], GRAB = 58;
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   let s, cv, g, k = 1, ox = 0, oy = 0, sel = 0, touches = new Map(), parts = [], shake = 0, paused = false, guide = null, raf = 0, prev = 0, acc = 0, done, note = null, H = [], SUP = [], v3 = null, cine = 0, perf = null;
   const handle = u => ({ x: u.tx + Math.cos(u.ta) * GRAB / Math.min(1, k * 1.1), y: u.ty + Math.sin(u.ta) * GRAB / Math.min(1, k * 1.1) });
   const inView = (x, y, h = 0) => v3 ? v3.project(x, y, h) : { x: ox + x * k, y: oy + y * k };
   const mine = () => s.units.filter(u => u.team === 0);
   function start(opts, onEnd) {
-    s = Engine.create({ human: true, ...opts }); done = onEnd; parts = []; touches.clear(); sel = 0; Duel.close(); note = { t: 2.5, text: opts.title || s.map.name + ' · ' + TERRAINS[s.map.terrain] }; paused = false; shake = acc = cine = 0; perf = { n: 0, t: 0, frames: 0, time: 0, low: Infinity, worst: 0, during: '', rup: '', until: 0 }; prev = 0;
+    s = Engine.create({ human: true, ...opts }); mine().forEach((u, i) => { u.ctrl = opts.ctrl?.[i] ?? 1; u.pref = opts.pref?.[i] ?? -1; }); done = onEnd; parts = []; touches.clear(); sel = 0; Duel.close(); note = { t: 2.5, text: opts.title || s.map.name + ' · ' + TERRAINS[s.map.terrain] }; paused = false; shake = acc = cine = 0; perf = { n: 0, t: 0, frames: 0, time: 0, low: Infinity, worst: 0, during: '', rup: '', until: 0 }; prev = 0;
     $('battle').hidden = false; document.body.classList.add('fighting'); cv = $('field'); g = cv.getContext('2d'); build(); v3 = opts.view !== '2d' && window.View3D && View3D.start($('gl'), s, Engine) ? View3D : null; if (v3) v3.handle = handle; $('gl').hidden = !v3; $('fps').hidden = opts.fps === false; $('fps').textContent = '… FPS'; resize(); if (v3) v3.warm(); guide?.stop(); guide = opts.guide || null; guide?.start(s); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
   }
   function stop() { cancelAnimationFrame(raf); s = null; Duel.close(); guide?.stop(); guide = null; if (v3) v3.stop(); $('battle').hidden = true; document.body.classList.remove('fighting'); }
@@ -30,13 +30,15 @@ const Battle = (() => {
       const a = $('units').children[i], q = c => a.querySelector(c);
       q('.pic').onclick = () => { sel = i; Sound.tap(); };
       a.querySelectorAll('[data-st]').forEach(b => (b.onclick = () => { sel = i; if (Engine.setStance(u, +b.dataset.st)) Sound.tap(); }));
-      q('.ct').onclick = () => { u.ctrl = (u.ctrl + 1) % 3; u.tx = u.x; u.ty = u.y; Sound.tap(); };
+      q('.ct').onclick = () => { u.ctrl = ORDER[u.ctrl]; u.tx = u.x; u.ty = u.y; Sound.tap(); };
       q('.sa').onclick = () => { sel = i; Engine.strike(s, u); };
       q('.tr').onclick = () => { sel = i; if (u.tro && !u.tro.dead) { if (Engine.orderAid(s, u)) Sound.tap(); } else Engine.callAid(s, u); };
-      q('.go').onclick = () => { sel = i; if (Duel.attack(s, u)) { touches.clear(); Sound.tap(); } };
+      q('.go').onclick = () => { sel = i; if (u.ctrl > 1) { u.pref = nextPref(u.m, u.pref); Sound.tap(); } else if (Duel.attack(s, u)) { touches.clear(); Sound.tap(); } };
       return { a, hp: q('.hp'), lk: q('.lk'), en: q('.en'), ct: q('.ct'), wp: q('.pic small'), go: q('.go'), sa: q('.sa'), tr: q('.tr'), em: q('em'), st: a.querySelectorAll('[data-st]') };
     });
   }
+  // Pilotages 2 et 3 : l'IA lance les manœuvres, le joueur choisit seulement laquelle passe en premier
+  const prefName = (m, p) => m.ops[p]?.label || 'libre', nextPref = (m, p) => (p + 1 < m.ops.length ? p + 1 : -1);
   // Manœuvre proposée d'abord : la première utilisable
   const first = u => u.m.ops.findIndex((_, i) => Engine.canOp(s, u, i));
   const set = (el, p, v) => { if (el['_' + p] !== v) { el['_' + p] = v; if (p === 'w') el.style.transform = `scaleX(${v})`; else if (p === 'text') el.textContent = v; else if (p === 'dis') el.disabled = v; else el.className = v; } };
@@ -46,14 +48,14 @@ const Battle = (() => {
     if (s.goal === 'boss') set(us[1], 'w', (s.units[3].hp / s.units[3].maxhp).toFixed(3));
     SUP.forEach((b, i) => { const q = s.sup[0][i], can = Engine.canSupport(s, 0, i); if (b.disabled === can) b.disabled = !can; set(b.lastChild, 'text', q.used ? 'Utilisé' : s.lvl[0] < q.c.need ? `Cadence ${s.lvl[0]} sur ${q.c.need}` : can ? 'Appeler' : 'Pas encore utile'); });
     set(h.querySelector('time'), 'text', `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`);
-    const auto = mine().some(u => u.ctrl === 2); if ($('tac').hidden === auto) $('tac').hidden = !auto; set($('tac').lastChild, 'text', Engine.TACTICS[s.tactic]);
+    const auto = mine().some(u => u.ctrl > 1); if ($('tac').hidden === auto) $('tac').hidden = !auto; set($('tac').lastChild, 'text', Engine.TACTICS[s.tactic]);
     mine().forEach((u, i) => {
       const e = H[i], f = first(u), can = f >= 0, cible = u.lockOn && !u.lockOn.dead && u.lockOn.open > 0 ? u.lockOn : null;
       set(e.hp, 'w', (u.hp / u.maxhp).toFixed(3)); set(e.lk, 'w', u.lock.toFixed(2)); set(e.en, 'w', (u.tp / Engine.TP_MAX).toFixed(2)); set(e.ct, 'text', CTRL[u.ctrl]); set(e.wp, 'text', u.w.name);
       e.st.forEach((b, j) => { set(b, 'dis', !u.m.modes[j]); set(b, 'cls', (j === u.stance ? 'on' : '') + (u.target && u.m.modes[j] && Engine.affinity(j, u.target.stance) > 1 ? ' adv' : '')); });
-      set(e.a, 'cls', `r${u.m.r}${sel === i ? ' sel' : ''}${u.dead ? ' dead' : ''}`); if (e.go.disabled === can) e.go.disabled = !can;
+      set(e.a, 'cls', `r${u.m.r}${sel === i ? ' sel' : ''}${u.dead ? ' dead' : ''}`); if (e.go.disabled === (can || u.ctrl > 1)) e.go.disabled = !(can || u.ctrl > 1);
       const o = u.m.ops[Math.max(0, f)], sa = Engine.canStrike(u), here = u.tro && !u.tro.dead, tr = here || Engine.canAid(s, u), ready = u.tros.filter(a => a.cd <= 0).length;
-      set(e.go, 'text', o.name);
+      const ia = u.ctrl > 1; set(e.go, 'cls', ia ? 'go pref' : 'go'); set(e.go, 'text', ia ? `Priorité : ${prefName(u.m, u.pref)}` : o.name);
       if (e.sa.disabled === sa) e.sa.disabled = !sa;
       if (e.tr.disabled === tr) e.tr.disabled = !tr; set(e.tr, 'cls', here ? 'tr ici' : 'tr'); set(e.tr, 'text', !u.tro ? 'Sans renfort' : here ? `${u.tro.post ? 'Tient' : 'Suit'} · ${Math.ceil(u.tro.left)}\u00a0s` : !ready ? `Renfort ${Math.ceil(Math.min(...u.tros.map(a => a.cd)))}\u00a0s` : s.lvl[0] < 2 ? 'Cadence 2' : ready > 1 ? `Renfort ×\u00a0${ready}` : 'Renfort');
       const vise = u.open > 0 && s.units.some(q => q.team && !q.dead && q.lockOn === u && q.lock > .1), manque = Math.ceil(u.m.ops[0].tp - u.tp);
@@ -188,5 +190,5 @@ const Battle = (() => {
   }
   const f = $('field'); f.addEventListener('pointerdown', down); f.addEventListener('pointermove', move); f.addEventListener('pointerup', up); f.addEventListener('pointercancel', up);
   addEventListener('resize', resize); document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
-  return { start, stop, get state() { return s; } };
+  return { start, stop, CTRL, ORDER, prefName, nextPref, get state() { return s; } };
 })();

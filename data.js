@@ -1,7 +1,7 @@
 'use strict';
 // Données du jeu : tout l'univers (noms, machines, équipages) est original.
 // Affichée sur l'accueil ; même numéro que CACHE dans sw.js (un test le vérifie).
-const VERSION = { n: 23, date: '28/12/2026' };
+const VERSION = { n: 24, date: '28/12/2026' };
 // Machines qui ont un modèle 3D dans modeles/ ; à défaut, view3d.js les construit par code
 const MODELES = ['bricole', 'palan', 'chalumeau', 'pelle', 'cabestan', 'musaraigne', 'crecelle', 'longuevue', 'etambot', 'noctuelle', 'pilon', 'grandecrecelle', 'vieillereine', 'braisier'];
 const RARITIES = [
@@ -74,7 +74,7 @@ const MAJOR = { musaraigne: 'Terrier sans fond', crecelle: 'Tambour vidé', long
 MACHINES.forEach(m => {
   m.ops = [{ label: 'Frappe', name: m.rupture, tp: Math.round(m.energy / 20) + 1, need: 1, x: 1, acc: 0 }]; const b = BOOST[m.id];
   if (b) m.ops.push({ label: BOOSTS[b].label, name: BOOSTS[b].label, tp: 1, need: 2, boost: b, desc: BOOSTS[b].desc });
-  if (MAJOR[m.id]) m.ops.push({ label: 'Majeure', name: MAJOR[m.id], tp: Math.round(m.energy / 20) + 3, need: m.r === 2 ? 4 : 3, x: 1.55, acc: -.06 });
+  if (MAJOR[m.id]) m.ops.push({ label: 'Majeure', name: MAJOR[m.id], tp: Math.round(m.energy / 20) + 3, need: m.r === 2 ? 4 : 3, x: 1.65, acc: -.06 });
 });
 const P = (id, name, r, cost, aim, dodge, fav, skill, val, text) => ({ id, type: 'pilote', name, r, cost, aim, dodge, fav, skill, val, text });
 // skill : lock (verrouillage), energy (points tactiques), armor (blindage), speed (vitesse), burst (Rupture), lowhp (rage)

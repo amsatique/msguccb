@@ -14,7 +14,8 @@ les dessins et les sons sont originaux.
 - **Escorte** (1 800 points, facultative) : par unité, jusqu'à trois Renforts (machines appelées 9 s, à partir de la cadence 2) et trois Soutiens (pilotes engagés sur l'écran de Rupture, 1 point chacun).
 - Les dégâts font monter la cadence : points tactiques pour l'équipe, appuis débloqués, second talent des pilotes.
 - Une machine détruite retire son coût à la jauge de son camp (1 500), puis revient. Trois minutes au plus.
-- Trois pilotages par unité : manuel, visée auto, tout auto.
+- Quatre pilotages par unité, réglés au hangar : manuel, visée auto, semi-auto (le joueur déplace et perce, l'IA gère le reste), tout auto. En semi et tout auto, une manœuvre peut être prioritaire.
+- Une Rupture majeure perd 20 % si le pilote ne préfère pas l'arme de la machine.
 
 ## Cartes
 

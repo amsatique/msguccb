@@ -42,7 +42,7 @@ assert.equal(new Set(D.MACHINES.flatMap(m => m.ops.filter(o => !o.boost).map(o =
 {
   const dk = [['pilon', 'odile', null], ...G.fresh().deck.slice(1)], s = E.create({ decks: [dk, dk] }), [u, , , e] = s.units; u.tp = 10;
   assert.equal(E.rupture(s, u, 1), false, 'cadence'); s.lvl[0] = 4; assert(E.rupture(s, u, 1)); assert(u.bstT > 0 && u.tp === 9 && !s.duel); assert.equal(E.canOp(s, u, 1), false, 'pas deux fois');
-  u.tp = 10; assert.equal(E.canOp(s, u, 2), false, 'sans cible'); u.lock = 1; u.lockOn = e; const a = E.estimate(s, u, e, 0), b = E.estimate(s, u, e, 2); assert(b.dmg > a.dmg * 1.5 && b.acc < a.acc); assert(E.rupture(s, u, 2)); assert.equal(s.duel.i, 2); assert.equal(u.tp, 10 - u.m.ops[2].tp);
+  u.tp = 10; assert.equal(E.canOp(s, u, 2), false, 'sans cible'); u.lock = 1; u.lockOn = e; const a = E.estimate(s, u, e, 0), b = E.estimate(s, u, e, 2); assert(b.dmg > a.dmg * 1.25 && b.acc < a.acc); assert(E.rupture(s, u, 2)); assert.equal(s.duel.i, 2); assert.equal(u.tp, 10 - u.m.ops[2].tp);
   assert.equal(E.autoLevel(0), 1); assert.equal(E.autoLevel(9999), 10); assert(E.autoSkill(10) < 1); assert.equal(G.sanitize({ v: 1, games: 30 }).auto, 30);
   for (const t of [0, 1, 2]) { const s = E.create({ decks: [dk, dk], seed: 5 }); s.tactic = t; s.units.forEach(q => (q.ctrl = 2)); while (s.over === null) { E.step(s); s.fx.length = 0; } }
 }
@@ -87,6 +87,14 @@ for (const m of D.MACHINES) assert(m.arms.length === 4 && m.arms.every(w => D.WE
   [s, u, e] = mk(true); u.tp = 0; assert(E.rupture(s, e)); assert.equal(s.duel.wait, false, 'rien à choisir'); [s, u, e] = mk(true); u.ctrl = 2; E.rupture(s, e); assert.equal(s.duel.wait, false); [s, u, e] = mk(false); E.rupture(s, e); assert.equal(s.duel.wait, false);
   [s, u, e] = mk(true); u.tp = 1; E.rupture(s, e); E.defend(s, u.strs); assert.equal(u.tp, 0, 'seulement ce qui est payable'); assert.equal(s.duel.def.length, 1);
 }
+// Semi-auto : l'IA change de posture et lance les manœuvres, sans déplacer ni percer ; la priorité est respectée
+{
+  const dk = [['pilon', 'odile', null], ...G.fresh().deck.slice(1)], run = (pref, ctrl = 3) => { const s = E.create({ decks: [dk, dk], drill: true, seed: 3 }), [u, , , e] = s.units, seen = new Set(), st = new Set(); Object.assign(u, { x: 300, y: 100, tx: 300, ty: 100, ctrl, pref, power: 0 }); Object.assign(e, { x: 480, y: 100, tx: 480, ty: 100, maxhp: 1e7, hp: 1e7 }); s.lvl[0] = 4; for (let i = 0; i < 30 * 60; i++) { u.tp = 10; e.open = i > 1500 ? 5 : 0; E.step(s); st.add(u.stance); for (const f of s.fx) if ((f.k === 'wind' || f.k === 'boost') && f.u === u) seen.add(f.op.label); s.fx.length = 0; } return { seen: [...seen], st, u, s }; };
+  const f = run(0); assert.deepEqual(f.seen, ['Frappe']); assert.deepEqual([...f.st], [3], "Garde bat l’Assaut d’en face"); assert(Math.hypot(f.u.x - 300, f.u.y - 100) < 1, 'le joueur déplace'); assert.equal(f.s.count.percee, 0, 'le joueur perce'); assert.deepEqual(run(2).seen, ['Majeure']); assert(run(1).seen.includes(D.BY_ID.pilon.ops[1].label)); assert.deepEqual(run(0, 1).seen, []);
+}
+// Majeure : pleine puissance avec l'arme favorite du pilote ou son duo
+{ const dmg = (m, p) => { const s = E.create({ decks: [[[m, p, null]], [['cabestan', 'odile', null]]] }), [u, e] = s.units; u.burst = 100; u.power = 1; return E.estimate(s, u, e, 2).dmg / E.estimate(s, u, e, 0).dmg; }; assert(Math.abs(dmg('pilon', 'anselme') / dmg('pilon', 'odile') - 1 / E.MISFIT) < .02); assert(E.suited(D.BY_ID.cabestan_as, D.BY_ID.ruben)); }
+assert.deepEqual(G.sanitize({ v: 1, ctrl: [3, 9, 'x'], pref: [2, -5] }).ctrl, [3, 3, 1]); assert.deepEqual(G.sanitize({ v: 1, pref: [2, -5] }).pref, [2, -1, -1]);
 for (const p of D.PILOTS) assert(D.TALENTS[p.id] && D.SKILLS[D.TALENTS[p.id][0]] && D.TALENTS[p.id][0] !== p.skill, 'talent ' + p.id);
 for (const m of D.MACHINES) if (m.model) assert(D.MODELES.includes(m.model) && D.BY_ID[m.duo].type === 'pilote', m.id);
 assert(E.aidError(G.fresh().deck, [['bricole', null]]) && E.aidError(G.fresh().deck, [[['braisier', 'vieillereine', 'noctuelle_as'], []], [['crecelle_as', 'musaraigne_as'], []], []]) && !E.aidError(G.fresh().deck, [['pelle', 'maud']]));

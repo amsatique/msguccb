@@ -16,7 +16,7 @@ const Tuto = (() => {
     { text: 'Appelez votre Renfort. Il se bat quelques secondes et apporte sa compétence.', look: '.tr', set: (s, u) => { u.tros.forEach(a => { a.cd = 0; }); }, ok: s => s.count.renfort > 0 },
     { text: 'Touchez-le de nouveau : au lieu de vous suivre, il tient la position et porte plus loin.', look: '.tr', keep: (s, u) => { if (u.tro.dead) { u.tro.cd = 0; Engine.callAid(s, u); } u.tro.left = Math.max(u.tro.left, 4); }, ok: (s, u) => u.tro.post },
     { text: 'L’adversaire lance une Rupture. Engagez votre Soutien, puis touchez Défendre : les dégâts baissent de moitié.', look: ['#duel [data-q]:not(.on)', '#duel .main'], set: (s, u) => { u.tro.left = 0; u.ctrl = 1; }, keep: (s, u, e) => { ready(s, u); if (s.duel) return; u.hp = u.maxhp; e.tp = Engine.TP_MAX; e.lock = 1; e.lockOn = u; Engine.rupture(s, e, 0); }, ok: s => s.count.parade > 0 },
-    { text: 'Ce bouton change le pilotage. Passez en Tout auto : la machine se bat seule, et une tactique s’affiche en haut.', look: '.ct', ok: (s, u) => u.ctrl === 2 },
+    { text: 'Ce bouton change le pilotage. Touchez-le jusqu’à Tout auto : la machine se bat seule, et une tactique s’affiche en haut.', look: '.ct', ok: (s, u) => u.ctrl === 2 },
     { text: 'La cible est presque détruite. Chaque machine perdue coûte son prix à la jauge de son camp : achevez-la.', set: (s, u, e) => { e.hp = e.maxhp * .12; s.gauge[1] = Math.min(s.gauge[1], e.cost); }, last: true, ok: () => false },
   ];
   function guide() {
