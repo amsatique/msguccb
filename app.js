@@ -238,12 +238,22 @@
   // Échelon : grade, barre d'expérience, promotion ou rétrogradation à portée
   function rung() { const n = Grade.need(save.rank), t = Grade.state(save); return `<div class="rung"><strong>${Grade.name(save.rank)}</strong><span>grade ${save.rank} sur 10</span><i role="img" aria-label="${save.exp} sur ${n}"><u style="width:${Math.min(100, save.exp / n * 100)}%"></u></i>${t ? `<em>${t}</em>` : ''}</div>`; }
   // Score noté. mode : 'sortie' ou 'ligue' comptent pour le grade et le record, pas la campagne
+  // Bilan : ce que chaque machine a fait, et ce que son pilote, sa capacité et ses Renforts y ont ajouté
+  function apport(l) {
+    const v = k => Math.round(l[k] || 0), dix = k => Math.round((l[k] || 0) * 10) / 10, pl = (n, t) => `${num(n)} ${t}${Math.abs(n) >= 2 ? 's' : ''}`, out = [];
+    if (v('d')) out.push(`${v('d') > 0 ? '+' : '−'}${num(Math.abs(v('d')))} dégâts`); if (v('ev')) out.push(`${num(v('ev'))} dégâts évités`); if (v('pv') > 0) out.push(`${num(v('pv'))} de coque rendue`);
+    if (dix('tp')) out.push(pl(dix('tp'), 'point') + (dix('tp') < 2 ? ' gagné' : ' gagnés')); if (dix('ot')) out.push(pl(dix('ot'), 'point') + (dix('ot') < 2 ? ' retiré' : ' retirés')); if (v('s')) out.push(`actif ${v('s')} s`); if (l.n) out.push(`${num(l.n)} fois`);
+    return out.join(', ');
+  }
+  function rapport(s) {
+    const us = s.units.filter(u => !u.team), pts = u => (u.deal || 0) + u.kills * 300, roi = [...us].sort((a, b) => pts(b) - pts(a))[0], a = s.appui[0], max = Math.max(1, ...us.map(u => Math.max(u.deal || 0, u.bil.pris)));
+    const barre = (t, n, c) => `<div class="${c}"><span>${t}</span><i><b style="width:${(n / max * 100).toFixed(1)}%"></b></i><strong>${num(Math.round(n))}</strong></div>`, ligne = (t, l, vide) => `<li><span>${t}</span><span>${apport(l) || vide}</span></li>`;
+    return `<section class="bilan"><h3>Bilan des machines</h3>${us.map(u => `<article${u === roi && pts(u) ? ' class="roi"' : ''}><span class="vue">${Art.card(u.m)}</span><header><strong>${u.m.name}, ${u.p.name}</strong>${u === roi && pts(u) && us.length > 1 ? '<em>Meilleure machine</em>' : ''}<small>${u.kills ? `${u.kills} destruction${u.kills > 1 ? 's' : ''}` : 'Aucune destruction'}, ${u.bil.morts ? `détruite ${u.bil.morts > 1 ? u.bil.morts : 'une'} fois` : 'jamais détruite'}</small></header><div class="jauges">${barre('Infligés', u.deal || 0, 'inf')}${barre('Encaissés', u.bil.pris, 'enc')}</div><ul>${ligne(u.p.don.name, u.bil.don, 'Sans effet mesuré')}${u.m.cap ? ligne(u.m.cap.name, u.bil.cap, 'Non utilisée') : ''}${u.bil.aid.d ? ligne('Renforts', u.bil.aid, '') : ''}</ul></article>`).join('')}${a.d ? `<p>Appuis : ${num(Math.round(a.d))} dégâts${a.k ? `, ${a.k} destruction${a.k > 1 ? 's' : ''}` : ''}.</p>` : ''}</section>`;
+  }
   function tally(s, mode, k) {
     const q = Grade.score(s), rec = !!mode && q.total > save.best, g = mode ? Grade.apply(save, s, q.note, mode === 'ligue', k) : null, scrap = Grade.SCRAP[q.note]; if (rec) save.best = q.total; save.scrap += scrap;
     const say = !g ? '' : g.to > g.from ? `<p class="say up">Promotion : vous voilà ${Grade.name(g.to)}.${g.reward ? ` +${g.reward} jetons` : ''}</p>` : g.to < g.from ? `<p class="say down">Rétrogradation : vous redevenez ${Grade.name(g.to)}.</p>` : g.wait ? '<p class="say">Barre pleine. Gagnez un combat de Ligue pour être promu.</p>' : '';
-    // Meilleure machine : dégâts infligés, plus un bonus par machine détruite
-    const roi = s.units.filter(u => !u.team).sort((a, b) => (b.deal || 0) + b.kills * 300 - (a.deal || 0) - a.kills * 300)[0], mvp = roi && roi.deal ? `<div class="mvp"><span class="vue">${Art.card(roi.m)}</span><div><small>Meilleure machine</small><strong>${roi.m.name}, ${roi.p.name}</strong><small>${num(Math.round(roi.deal))} dégâts${roi.kills ? `, ${roi.kills} machine${roi.kills > 1 ? 's' : ''} détruite${roi.kills > 1 ? 's' : ''}` : ''}</small></div></div>` : '';
-    return { scrap, html: `${mvp}<section class="tally"><b class="n${q.note}" aria-label="Note ${q.note}">${q.note}</b><div><strong>${num(q.total)}</strong>${rec ? '<em>Nouveau record</em>' : mode ? `<small>Record ${num(save.best)}</small>` : ''}</div><ul>${q.lines.map(([t, n]) => `<li><span>${t}</span><span>${num(n)}</span></li>`).join('')}</ul></section>${say}${g ? rung().replace('</strong>', `</strong><b>${g.gain > 0 ? '+' : g.gain < 0 ? '−' : ''}${g.gain ? Math.abs(g.gain) + ' exp.' : ''}</b>`) : ''}` };
+    return { scrap, html: `<section class="tally"><b class="n${q.note}" aria-label="Note ${q.note}">${q.note}</b><div><strong>${num(q.total)}</strong>${rec ? '<em>Nouveau record</em>' : mode ? `<small>Record ${num(save.best)}</small>` : ''}</div><ul>${q.lines.map(([t, n]) => `<li><span>${t}</span><span>${num(n)}</span></li>`).join('')}</ul></section>${say}${g ? rung().replace('</strong>', `</strong><b>${g.gain > 0 ? '+' : g.gain < 0 ? '−' : ''}${g.gain ? Math.abs(g.gain) + ' exp.' : ''}</b>`) : ''}${rapport(s)}` };
   }
   // Commun à tous les combats : cases à gratter et contrats
   function payout(s, win) {

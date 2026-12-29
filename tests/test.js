@@ -274,4 +274,12 @@ for (const c of ['fixe', 'mobile', 'riposte']) {
   for (let i = 0; i < 3600; i++) { E.step(s); y.add(Math.round(e.y / 100)); s.fx.length = 0; }
   assert.equal(s.over, null); assert.deepEqual(s.gauge, s.max); assert(s.losses[1] > 1 && u.deal > 1000); if (c !== 'riposte') assert(!e.deal && !e.don); assert.equal(y.size > 2, c !== 'fixe', c);
 }
+// Bilan de fin de combat : les totaux concordent, et chaque part revient à la bonne carte
+{
+  const face = [['cabestan', 'ismene', null]], duo = (a, b = face) => { const s = E.create({ decks: [a, b], drill: true, seed: 3 }), u = s.units[0], e = s.units.find(q => q.team); s.obs = []; Object.assign(u, { x: 300, y: 300, tx: 300, ty: 300, a: 0, ta: 0 }); Object.assign(e, { x: 380, y: 300, tx: 380, ty: 300, hp: 1e6, maxhp: 1e6, a: Math.PI, ta: Math.PI }); return { s, u, e, va: n => { for (let i = 0; i < n * 60; i++) { E.step(s); s.fx.length = 0; } } }; };
+  { const { u, e, va } = duo([['braisier', 'philippine', null]]); u.cool = 0; va(8); const v = u.donV; assert(u.deal > 0 && Math.abs(u.bil.don.d - u.deal * v / (1 + v)) < 1, 'part du don'); assert(Math.abs(e.bil.pris - u.deal) < 1e-6, 'infligés = encaissés'); }
+  { const { s, u, e } = duo([['psyche', 'odile', null]]); e.don = null; u.tp = 10; assert(E.useCap(s, u)); assert.equal(u.bil.cap.n, 1); }
+  { const { s, u, e, va } = duo([['braisier', 'thibault', null]]); u.don = null; s.lvl[0] = 5; s.sup[0] = [{ c: D.SUPPORTS.find(c => c.effect === 'strike'), lv: 1, used: false }]; u.cool = 1e9; assert(E.support(s, 0, 0)); assert(s.appui[0].d > 0 && !u.deal && e.bil.pris === s.appui[0].d, 'appui compté à part'); }
+  for (let k = 0; k < 6; k++) { const r = E.rng(k), s = E.create({ decks: [E.enemyDeck(9, r), E.enemyDeck(9, r)], seed: k }); s.units.forEach(u => (u.ctrl = 2)); while (s.over === null) { E.step(s); s.fx.length = 0; } for (const t of [0, 1]) { const f = (l, g) => l.reduce((n, u) => n + g(u), 0), a = s.units.filter(u => u.team === t), b = s.units.filter(u => u.team !== t); assert(Math.abs(f(a, u => u.deal || 0) + s.appui[t].d - f(b, u => u.bil.pris)) < .01); assert.equal(f(b, u => u.bil.morts), s.losses[1 - t]); for (const u of a) for (const l of [u.bil.don, u.bil.cap, u.bil.aid]) assert(Object.values(l).every(Number.isFinite)); } }
+}
 console.log('Tests OK');
