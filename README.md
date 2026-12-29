@@ -21,7 +21,7 @@ les dessins et les sons sont originaux.
 
 ## Cartes
 
-113 cartes (53 machines dont 20 versions d'as, 32 pilotes, 16 équipements, 12 appuis), quatre raretés : Série 62 %, Renforcée 26 %, Prototype 9 %, Relique 3 %. Prototype ou mieux garanti en
+143 cartes (63 machines dont 20 versions d’as, 52 pilotes, 16 équipements, 12 appuis), quatre raretés : Série 62 %, Renforcée 26 %, Prototype 9 %, Relique 3 %. Prototype ou mieux garanti en
 10 caisses, Relique en 50. Chaque combat, perdu ou gagné, donne aussi une carte de n'importe quelle rareté (`Gacha.sortie`), distribuée face cachée. La ferraille se gagne en jouant, aucun achat n'existe. Un doublon améliore la carte (niveau 5 max).
 
 Trois caisses aux mêmes chances : vedettes de saison, toutes cartes, machines seules. Jetons et bons s'échangent au comptoir contre

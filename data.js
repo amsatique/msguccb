@@ -1,7 +1,7 @@
 'use strict';
 // Données du jeu : tout l'univers (noms, machines, équipages) est original.
 // Affichée sur l'accueil ; même numéro que CACHE dans sw.js (un test le vérifie).
-const VERSION = { n: 50, date: '29/12/2026' };
+const VERSION = { n: 51, date: '29/12/2026' };
 // Machines qui ont un modèle 3D dans modeles/ ; à défaut, view3d.js les construit par code
 const MODELES = ['bricole', 'palan', 'chalumeau', 'pelle', 'cabestan', 'musaraigne', 'crecelle', 'longuevue', 'etambot', 'noctuelle', 'pilon', 'grandecrecelle', 'vieillereine', 'braisier', 'vigie', 'soute', 'gabier', 'semeuse', 'fanal', 'etrave', 'bourdon', 'mole', 'standard', 'rabot', 'scaphandre', 'cerfvolant', 'brise', 'faucheuse', 'horloge', 'echassier', 'bouee', 'alambic', 'comete', 'paravent', 'taupe', 'passerelle', 'aimant', 'psyche', 'ruche', 'ventouse', 'diapason', 'soufflet', 'metronome'];
 const RARITIES = [
@@ -208,6 +208,26 @@ const PILOTS = [
   P('wanda','Wanda Krol',2,70,.08,.05,'rivet','Observatrice d’artillerie. Montre du doigt, très poliment.'),
   P('lazare','Lazare Quill',3,90,.08,.07,'mortier','Déclaré mort six fois. Conteste les six.'),
   P('sidonie','Sidonie Lao',3,95,.12,.10,'harpon','Vous l’avez déjà croisée. Vous ne le savez pas.'),
+  P('marius','Marius Pile-Face',0,30,0.02,0.03,'rivet','Joue sa solde à chaque tir. Personne ne sait s’il gagne.'),
+  P('firmin','Firmin Baste',0,30,0.02,0.02,'mortier','Terrassier. Dort adossé, mange adossé, combat adossé.'),
+  P('gustave','Gustave Hallier',0,30,0.02,0.04,'torche','Part toujours le premier. Arrive rarement entier.'),
+  P('agathe','Agathe Roumens',1,50,0.05,0.02,'mortier','Péagère du grand canal. Même la marée a payé.'),
+  P('zelie','Zélie Ouattara',1,45,0.03,0.06,'harpon','Cartographe. Il lui manque toujours un coin de la carte.'),
+  P('philippine','Philippine d’Arsac',1,50,0.05,0.05,'harpon','A demandé une équipe. Puis a demandé qu’elle parte.'),
+  P('gontran','Gontran Fief',1,50,0.03,0.03,'mortier','Trésorier de la Ligue. Considère un point dépensé comme un point perdu.'),
+  P('cyprien','Cyprien Nahas',1,50,0.04,0.05,'rivet','Quatre identités, quatre passeports, un seul sourire.'),
+  P('mahaut','Mahaut Vire',1,50,0.05,0.04,'torche','Chasseuse de primes. Vous connaît déjà.'),
+  P('wilfrid','Wilfrid Casse',1,45,0.05,0.05,'rivet','A deux gâchettes et refuse de choisir.'),
+  P('blandine','Blandine Sok',1,50,0.05,0.04,'harpon','Règle les tirs croisés comme d’autres règlent des horloges.'),
+  P('emile','Émile Castagnet',2,80,0.03,0.02,'mortier','Relie les machines entre elles. Les gens, il n’y arrive pas.'),
+  P('jocaste','Jocaste Ferrand',2,75,0.07,0.06,'torche','A gardé les noms de tous ceux qui ne sont pas rentrés.'),
+  P('anatole','Anatole Brisset',2,75,0.09,0.03,'harpon','Trouve que l’ennemi manque de recul.'),
+  P('noemie','Noémie Silène',2,75,0.06,0.08,'rivet','Mime. Fait de vous une imitation un peu trop bonne.'),
+  P('ombeline','Ombeline Krest',2,85,0.02,0.03,'rivet','Censure de la Ligue. A coupé la fin de cette phrase.'),
+  P('thibault','Thibault Roc',2,65,0.05,0.02,'torche','On lui a déjà tout lancé dessus. Il a tout gardé.'),
+  P('ysee','Ysée Lunaire',2,75,0.07,0.07,'mortier','Règle ses montres sur une lune que personne ne voit.'),
+  P('constantin','Le Maréchal Constantin',3,90,0.14,0.08,'mortier','Dernier maréchal du Nœud. Quand il parle, les murs répètent.'),
+  P('aliette','Aliette Vaillant',3,100,0.09,0.08,'harpon','Seule revenue du premier Nœud. Y retourne.'),
 ];
 // Dons : une règle de combat propre à chaque pilote. v : sa force ; à la cadence DON_CADENCE, elle est multipliée par DON_FORT
 const DON_FORT = 1.4, DON_CADENCE = 3, DONS = {
@@ -243,10 +263,31 @@ const DON_FORT = 1.4, DON_CADENCE = 3, DONS = {
   wanda: { k: 'pointeur', v: .22, name: 'Cible désignée', text: 'La machine qu’elle vise subit davantage de dégâts de tous ses alliés, qui la visent aussi plus vite.', aide: 'Visez, vos alliés frappent' },
   lazare: { k: 'revenant', v: 210, name: 'Revenant', text: 'Détruit, il explose : les adversaires proches sont blessés et leur blindage s’ouvre. Il revient deux fois plus vite.', aide: 'Mourez bien entouré' },
   sidonie: { k: 'embuscade', v: .18, name: 'Embuscade', text: 'Après 2,5 s hors de toute zone de tir adverse, sa prochaine cible est visée presque aussitôt et ses dégâts montent pendant 5 s.', aide: 'Sortez des zones de tir' },
+  marius: { k: 'pari', v: 0.85, name: 'Pile ou face', text: 'Chacun de ses tirs qui touche frappe presque deux fois plus fort, ou fait moins de la moitié.', aide: 'Tirez souvent, la chance suivra' },
+  firmin: { k: 'adosse', v: .2, name: 'Dos au mur', text: 'Collé à un obstacle, il subit beaucoup moins de dégâts.', aide: 'Restez contre un obstacle' },
+  gustave: { k: 'depart', v: 0.32, name: 'Départ canon', text: 'Pendant les 25 s qui suivent chaque arrivée sur le terrain : plus rapide, et dégâts augmentés. Ensuite, plus rien.', aide: 'Frappez dès l’arrivée' },
+  agathe: { k: 'peage', v: .8, name: 'Péage', text: 'Chaque fois qu’un adversaire lance une Rupture ou une capacité, elle gagne des points tactiques.', aide: 'Laissez l’adversaire dépenser' },
+  zelie: { k: 'arpent', v: 0.5, name: 'Terrain inconnu', text: 'Entrer dans un secteur du terrain qu’elle n’a pas vu depuis longtemps lui donne des points tactiques.', aide: 'Changez sans cesse de secteur' },
+  philippine: { k: 'solitaire', v: .36, name: 'Seule en lice', text: 'Aucun allié à proximité : dégâts augmentés.', aide: 'Éloignez-la des autres' },
+  gontran: { k: 'coussin', v: 0.05, name: 'Bas de laine', text: 'Chaque point tactique gardé en réserve réduit les dégâts qu’il subit.', aide: 'Gardez vos points' },
+  cyprien: { k: 'cameleon', v: 0.12, name: 'Caméléon', text: 'Prend tout seul la posture qui domine celle de sa cible, et frappe plus fort quand il a cet avantage.', aide: 'Choisissez la cible, il s’adapte' },
+  mahaut: { k: 'contrat', v: 2, name: 'Contrat', text: 'Un adversaire est mis à prix. Quand il est détruit, toute l’équipe gagne des points tactiques, et un autre nom sort.', aide: 'Abattez la cible mise à prix' },
+  wilfrid: { k: 'deux', v: .85, name: 'Deux fronts', text: 'Chaque tir part aussi vers un second adversaire dans sa zone, à puissance réduite.', aide: 'Placez deux cibles dans la zone' },
+  blandine: { k: 'croise', v: 0.32, name: 'Feux croisés', text: 'Dégâts augmentés quand un allié vise la même cible depuis un autre côté.', aide: 'Prenez la cible en tenaille' },
+  emile: { k: 'vases', v: .012, name: 'Vases communicants', text: 'Partage sa coque avec l’allié proche le moins bien loti, ou reçoit de lui : ce qui est donné arrive augmenté de moitié.', aide: 'Restez près d’un allié' },
+  jocaste: { k: 'venge', v: .7, name: 'Vengeance', text: 'Quand un allié tombe : pendant 12 s, elle va plus vite et frappe bien plus fort.', aide: 'Frappez quand un allié tombe' },
+  anatole: { k: 'horizon', v: 0.42, name: 'Ligne d’horizon', text: 'Plus sa cible est loin, plus il frappe fort. De près, il perd 15 %.', aide: 'Gardez vos distances' },
+  noemie: { k: 'mime', v: 1, name: 'Imitation', text: 'Copie le don du pilote qu’elle vise, et le garde jusqu’à la cible suivante.', aide: 'Visez le pilote à imiter' },
+  ombeline: { k: 'baillon', v: .03, name: 'Bâillon', text: 'La machine qu’elle vise ne gagne plus de points tactiques, en perd peu à peu, et ne peut utiliser ni capacité ni Soutien.', aide: 'Gardez-la dans votre visée' },
+  thibault: { k: 'contre', v: .6, name: 'Rendu pour rendu', text: 'S’il survit à une Rupture qui l’a touché, sa prochaine Rupture est gratuite et renforcée.', aide: 'Encaissez, puis rendez' },
+  ysee: { k: 'maree', v: .15, name: 'Marée', text: 'Marée haute pendant 8 s : dégâts augmentés. Marée basse pendant 8 s : dégâts subis réduits. Et ainsi de suite.', aide: 'Attaquez à marée haute' },
+  constantin: { k: 'echo', v: .9, name: 'Écho', text: 'Chacune de ses Ruptures qui touche frappe une seconde fois, trois secondes plus tard, où que soit la cible.', aide: 'Une Rupture en vaut deux' },
+  aliette: { k: 'dernier', v: 1.1, name: 'Dernier carré', text: 'Plus ses alliés sont à terre, plus elle frappe fort et résiste. À son maximum quand elle est la dernière debout.', aide: 'Tenez quand les autres tombent' },
 };
 PILOTS.forEach(p => { p.don = DONS[p.id]; });
 // Force d'un don, en clair
-const donText = d => ({ unisson: v => `−${p100(v)} de dégâts subis`, cable: v => `${v} de traction par seconde`, livraison: v => `${p100(v)} de coque rendue`, eclats: v => `${p100(v)} des dégâts autour de la cible`, sabotage: v => `−${p100(v)} de visée par tir`, brouille: v => `visée adverse −${p100(v)}`, ricochet: v => `+${p100(v)} de dégâts à travers un obstacle`, acharne: v => `+${p100(v)} par tir`, repos: v => `${dec(v * 100)}\u00a0% de coque par seconde`, elan: v => `jusqu’à +${p100(v)} de dégâts`, brancard: v => `relevé avec ${p100(v)} de coque`, vol: v => `${dec(v)} points volés`, balle: v => `dégâts ×\u00a0${dec(v)}`, fumee: v => `${dec(v)}\u00a0s d’invisibilité`, dette: v => `${p100(v)} de coque par point manquant`, chantier: v => `−${p100(v)} de dégâts dans l’abri`, abordage: v => `+${p100(v)} de dégâts de près`, sauve: v => `survit avec ${p100(v)} de coque`, alarme: v => `jusqu’à +${p100(v)} de cadence de tir`, finit: v => `sous ${p100(v)} de coque`,
+const donText = d => ({ pari: v => `+${p100(v)} ou −60\u00a0%`, adosse: v => `−${p100(Math.min(.6, v))} de dégâts subis`, depart: v => `+${p100(v)} de dégâts, +20\u00a0% de vitesse`, peage: v => `${dec(v)} point${v < 2 ? '' : 's'} à chaque fois`, arpent: v => `${dec(v)} point par secteur`, solitaire: v => `+${p100(v)} de dégâts`, coussin: v => `−${dec(v * 100)}\u00a0% de dégâts par point`, cameleon: v => `+${p100(v)} de dégâts avec l’avantage`, contrat: v => `${dec(v)} points par prime`, deux: v => `${p100(v)} des dégâts sur la seconde cible`, croise: v => `+${p100(v)} de dégâts`, vases: v => `${dec(v * 100)}\u00a0% de coque par seconde`, venge: v => `+${p100(v)} de dégâts, +25\u00a0% de vitesse`, horizon: v => `jusqu’à +${p100(v)} de dégâts`, mime: () => 'à la force du don copié', baillon: v => `−${dec(v * 10)} point en 10 s`, contre: v => `+${p100(v)} sur cette Rupture`, maree: v => `+${p100(v)} de dégâts, puis −${p100(Math.min(.6, v))} subis`, echo: v => `${p100(v)} des dégâts, une seconde fois`, dernier: v => `jusqu’à +${p100(v)} de dégâts et −40\u00a0% subis`,
+  unisson: v => `−${p100(v)} de dégâts subis`, cable: v => `${v} de traction par seconde`, livraison: v => `${p100(v)} de coque rendue`, eclats: v => `${p100(v)} des dégâts autour de la cible`, sabotage: v => `−${p100(v)} de visée par tir`, brouille: v => `visée adverse −${p100(v)}`, ricochet: v => `+${p100(v)} de dégâts à travers un obstacle`, acharne: v => `+${p100(v)} par tir`, repos: v => `${dec(v * 100)}\u00a0% de coque par seconde`, elan: v => `jusqu’à +${p100(v)} de dégâts`, brancard: v => `relevé avec ${p100(v)} de coque`, vol: v => `${dec(v)} points volés`, balle: v => `dégâts ×\u00a0${dec(v)}`, fumee: v => `${dec(v)}\u00a0s d’invisibilité`, dette: v => `${p100(v)} de coque par point manquant`, chantier: v => `−${p100(v)} de dégâts dans l’abri`, abordage: v => `+${p100(v)} de dégâts de près`, sauve: v => `survit avec ${p100(v)} de coque`, alarme: v => `jusqu’à +${p100(v)} de cadence de tir`, finit: v => `sous ${p100(v)} de coque`,
   epaule: v => `${v} dégâts`, mines: v => `${v} dégâts par mine`, epaves: v => `${p100(v)} de coque par épave`, rempart: v => `${p100(v)} des dégâts détournés`, tapis: v => `+${p100(v)} par point en trop`, volte: v => `${v} dégâts de plus`, meute: v => `+${p100(v)} de présence et de recharge`, dos: v => `+${p100(v)} de dégâts`, affut: v => `+${p100(v)} de dégâts et de visée`, pointeur: v => `+${p100(v)} de dégâts alliés`, revenant: v => `${v} dégâts autour de lui`, embuscade: v => `+${p100(v)} de dégâts` }[d.k](d.v));
 // Ce que dit chaque pilote en lançant une Rupture : [frappe, majeure]
 const CRIS = {
@@ -263,6 +304,26 @@ const CRIS = {
   judith: ['Derrière moi, j’ai dit.', 'Il fallait passer par moi.'], basile: ['Je relance.', 'Tapis !'], mirabelle: ['Et… en place !', 'Dernier mouvement.'], achille: ['Au pied !', 'La meute a faim.'],
   oriane: ['Derrière toi.', 'Ne te retourne pas.'], casimir: ['Onze jours.', 'Expirez. Voilà.'], wanda: ['C’est celui-là !', 'Tous sur ma marque !'], lazare: ['On se reverra.', 'Suis-moi en bas.'], sidonie: ['Bonsoir.', 'Vous regardiez ailleurs.'],
   isaure: ['Tenez le cap !', 'À l’abordage !'], solene: ['Terminé.', 'Tu ne l’entendras pas venir.'],
+  marius: ['Pile !','Double ou rien !'],
+  firmin: ['Venez me chercher.','Le mur tient. Moi aussi.'],
+  gustave: ['Plein gaz !','Le premier servi !'],
+  agathe: ['Vous avez l’appoint ?','La barrière est baissée.'],
+  zelie: ['Ici, c’est noté.','Fin de la carte pour toi !'],
+  philippine: ['Laissez-la-moi.','Je n’ai besoin de personne.'],
+  gontran: ['C’est une dépense, hélas.','Vous allez me ruiner !'],
+  cyprien: ['Tu préfères laquelle ?','Je sais ce que tu vas faire.'],
+  mahaut: ['Tu vaux cher, tu sais ?','Contrat rempli.'],
+  wilfrid: ['Un pour toi, un pour lui !','Tout le monde est servi !'],
+  blandine: ['Tenaille fermée.','Tu regardes du mauvais côté.'],
+  emile: ['Un pour tous.','Branchez tout sur moi.'],
+  jocaste: ['Celui-là, c’est pour eux.','Je me souviens de tout.'],
+  anatole: ['Trop près de l’horizon.','Tu ne sauras pas d’où.'],
+  noemie: ['(Elle vous imite.)','À toi. À moi.'],
+  ombeline: ['Silence.','Vous n’avez plus la parole.'],
+  thibault: ['À mon tour.','Reprenez votre bien.'],
+  ysee: ['La mer monte.','Tout finit par redescendre.'],
+  constantin: ['Écoutez bien. Je ne répète pas. Si.','Que la montagne réponde !'],
+  aliette: ['Je suis toujours là.','Une seule suffit pour tenir.'],
 };
 // Compétences d'escorte, actives à partir de la cadence ESC_NEED. La valeur croît avec la rareté.
 // Renfort (machine) : à l'arrivée, ou tant qu'il est présent ; Soutien (pilote) : quand il appuie une Rupture ou pare.
@@ -295,6 +356,7 @@ const ESC = {
   gaspard: 'cadence', octave: 'soin', perle: 'energie', leopold: 'soin', isaure: 'cadence', solene: 'visee',
   fulbert: 'soin', colombe: 'energie', barnabe: 'energie', judith: 'soin', basile: 'energie', mirabelle: 'visee', achille: 'cadence', oriane: 'precision', casimir: 'precision', wanda: 'visee', lazare: 'cadence', sidonie: 'visee',
   vigie_as: 'reperage', soute_as: 'soin', gabier_as: 'grappin', etrave_as: 'brouillage', fanal_as: 'reperage', bourdon_as: 'abri',
+  marius: 'energie', firmin: 'soin', gustave: 'cadence', agathe: 'energie', zelie: 'visee', philippine: 'precision', gontran: 'energie', cyprien: 'cadence', mahaut: 'cadence', wilfrid: 'visee', blandine: 'visee', emile: 'soin', jocaste: 'cadence', anatole: 'precision', noemie: 'visee', ombeline: 'precision', thibault: 'soin', ysee: 'soin', constantin: 'cadence', aliette: 'precision',
 };
 for (const [l, t] of [[MACHINES, RENFORTS], [PILOTS, SOUTIENS]]) l.forEach(c => { const k = ESC[c.id], q = t[k], val = q.val * (1 + .2 * c.r); c.esc = { k, val, name: q.name, text: q.text(val) }; });
 const Q = (id, name, r, cost, mod, val, text) => ({ id, type: 'equipement', name, r, cost, mod, val, text });
