@@ -15,7 +15,7 @@ function equipe(c, r) {
 }
 if (!isMainThread) for (const i of workerData) {
   const c = L[i]; let w = 0; for (let k = 0; k < N; k++) {
-    const r = E.rng(k * 7919 + 31), cote = k & 1, a = equipe(c, r), b = equipe(null, r), decks = cote ? [b, a] : [a, b], s = E.create({ decks, aids: decks.map(d => E.enemyAids(9, r, d)), map: (k >> 1) % D.MAPS.length, seed: k });
+    const r = E.rng(k * 7919 + 31), cote = k & 1, a = equipe(c, r), b = equipe(null, r), decks = cote ? [b, a] : [a, b], s = E.create({ decks, aids: decks.map(d => E.enemyAids(9, r, d)), map: (k >> 1) % D.MAPS.length, lieu: true, seed: k });
     s.units.forEach(u => (u.ctrl = 2)); while (s.over === null) { E.step(s); s.fx.length = 0; } if (s.over === cote) w++;
   }
   parentPort.postMessage([c.id, c.r, w / N]);

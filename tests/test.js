@@ -52,6 +52,17 @@ for (const c of D.SUPPORTS) {
   { const [s, , b] = banc('dock', (s, u) => { u[1].hp = 1000; u[0].y = u[0].ty = 30; u[0].hp = 1000; }); passe(s, 5); assert(b.hp > 2500 && s.units[0].hp === 1000, 'dans la zone seulement'); }
   { const [s, a, b] = banc('remorqueur', (s, u) => { u[1].dead = 9; u[0].x = u[0].tx = 600; u[2].hp = 5000; }); passe(s, .2); assert(!b.dead && Math.hypot(a.x - b.x, a.y - b.y) < 90, 'à côté de la plus solide'); }
 }
+// Règles des lieux : chacune se déclenche, touche les deux équipes, et reste coupée à l'entraînement
+{
+  const lieu = (map, f) => { const s = E.create({ decks: [G.fresh().deck, G.fresh().deck], map, lieu: true, skill: [0, 0] }); s.units.forEach((u, i) => { u.ctrl = 0; u.hp = u.maxhp = 1e5; u.don = null; u.cool = 1e9; u.speed = 0; Object.assign(u, { x: u.team ? 1000 : 200, y: 120 + 200 * u.i }); u.tx = u.x; u.ty = u.y; }); f?.(s, s.units); return s; }, passe = (s, t) => { for (let i = 0; i < t * 30; i++) { E.step(s); s.units.forEach(u => (u.cool = 1e9)); } };
+  for (const m of D.MAPS) assert(D.LIEUX[m.theme]?.text.length < 130, m.theme); assert.equal(E.create({ decks: [G.fresh().deck, G.fresh().deck], drill: true, lieu: true }).lieu, null);
+  { const s = lieu(0), n = s.obs.length; passe(s, 16); assert.equal(s.obs.length, n + 1, 'conteneur posé'); assert(s.sol.some(q => q.k === 'caisson')); passe(s, 100); assert(s.obs.length <= n + 3, 'conteneurs repris'); }
+  { const s = lieu(1), u = s.units[0]; const avant = u.nuit; passe(s, 16); assert(!avant && u.nuit > 0 && s.units[3].nuit > 0, 'coupure pour tous'); passe(s, 7); assert.equal(u.nuit, 0, 'courant revenu'); }
+  { const s = lieu(2); passe(s, 60); assert(s.units.some(u => u.hp < u.maxhp), 'presse'); }
+  { const s = lieu(3), q = s.sol.find(q => q.k === 'debris'), x = q.x; assert(s.obs.includes(q.o)); passe(s, 3); assert(q.x > x + 60 && q.o.x === q.x, 'dérive'); }
+  { const s = lieu(4, (s, u) => { u[0].speed = 200; }), [a, b] = s.units; for (let i = 0; i < 300; i++) { a.tx = i % 60 < 30 ? 500 : 200; passe(s, 1 / 30); } assert(a.hp === a.maxhp && b.hp < b.maxhp && s.units[3].hp < 1e5, 'glace sous les immobiles'); }
+  { const s = lieu(5, (s, u) => { u[0].x = u[0].tx = 290; u[0].y = u[0].ty = 470; }), a = s.units[0], q = s.sol.find(q => q.x === 290); passe(s, .3); assert(a.cache > 0 && !s.units[1].cache, 'cachée'); a.tirT = 1; passe(s, .2); assert(q.pousse > 11 && !a.cache, 'fauchée'); passe(s, 13); assert(a.cache > 0, 'repoussée'); }
+}
 // Quatre postures en cercle, diagonales neutres, postures absentes refusées
 for (let i = 0; i < 4; i++) { assert(E.affinity(i, (i + 1) % 4) > 1 && E.affinity((i + 1) % 4, i) < 1); assert.equal(E.affinity(i, (i + 2) % 4), 1); assert.equal(E.affinity(i, i), 1); }
 for (const m of D.MACHINES) assert(m.modes.length === 4 && m.modes.filter(Boolean).length >= 3 && (m.r < 2 || m.modes.every(Boolean)), m.id);

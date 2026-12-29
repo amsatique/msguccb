@@ -336,7 +336,7 @@
   // Choix du terrain avant une sortie : au sol ou dans le vide
   function field() {
     const fit = t => save.deck.filter(d => BY_ID[d[0]].terrain === t).length, opt = (k, name, text) => `<button data-f="${k}" ${save.sol === k ? 'aria-current="true"' : ''}><strong>${name}</strong><small>${text}</small></button>`;
-    open(`<div class="head"><h2>Où partir ?</h2><button data-close>Fermer</button></div><p>Une machine hors de son terrain est plus lente et moins précise.</p><div class="lieu">${MAPS.map(m => opt(m.theme, m.name, `${TERRAINS[m.terrain]} : ${fit(m.terrain)} de vos machines sur 3 adaptée${fit(m.terrain) > 1 ? 's' : ''}`)).join('')}${opt('', 'Au hasard', 'Un terrain tiré au sort')}</div>`);
+    open(`<div class="head"><h2>Où partir ?</h2><button data-close>Fermer</button></div><p>Une machine hors de son terrain est plus lente et moins précise.</p><div class="lieu">${MAPS.map(m => opt(m.theme, m.name, `${TERRAINS[m.terrain]} : ${fit(m.terrain)} de vos machines sur 3 adaptée${fit(m.terrain) > 1 ? 's' : ''}. ${LIEUX[m.theme].text}`)).join('')}${opt('', 'Au hasard', 'Un terrain tiré au sort')}</div>`);
     dlg.querySelector('.lieu').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; save.sol = b.dataset.f; store(); dlg.close(); sortie(); };
   }
   function sortie() {

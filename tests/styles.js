@@ -4,7 +4,7 @@
 const { Worker, isMainThread, workerData, parentPort } = require('worker_threads'), D = require('../data.js'), E = require('../engine.js'), N = +process.argv[2] || 400, G = +process.argv[3] || 9, L = [...Object.keys(D.STYLES), null];
 if (!isMainThread) for (const st of workerData) {
   let w = 0, t = 0; for (let k = 0; k < N; k++) {
-    const r = E.rng(k * 7919 + 53), decks = [E.enemyDeck(G, r), E.enemyDeck(G, r, st)], s = E.create({ decks, aids: decks.map(d => E.enemyAids(G, r, d)), map: k % D.MAPS.length, seed: k, style: st });
+    const r = E.rng(k * 7919 + 53), decks = [E.enemyDeck(G, r), E.enemyDeck(G, r, st)], s = E.create({ decks, aids: decks.map(d => E.enemyAids(G, r, d)), map: k % D.MAPS.length, lieu: true, seed: k, style: st });
     s.units.forEach(u => (u.ctrl = 2)); while (s.over === null) { E.step(s); s.fx.length = 0; } w += s.over === 1 ? 1 : s.over < 0 ? .5 : 0; t += s.t;
   }
   parentPort.postMessage([st || 'aucune', w / N, t / N]);

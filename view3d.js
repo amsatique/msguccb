@@ -1,5 +1,6 @@
 // Vue 3D : machines, terrain et effets (modèles originaux).
 import * as T from './vendor/three.module.js';
+import { Lieu3D } from './lieux3d.js';
 import { Effets } from './effets.js';
 import { lieu, terrain, hangar, chargeLieux, LIEUX, CAISSE, chargeCaisse } from './lieux.js';
 const TEAM = ['#f0b429', '#c2478a'];
@@ -135,7 +136,7 @@ function etoiles(g, R) {
   const p = []; for (let i = 0; i < 700; i++) { const a = R() * 6.283, h = -.75 + R() * 1.5, d = Math.sqrt(1 - h * h); p.push(600 + Math.cos(a) * d * 5200, h * 5200, 320 + Math.sin(a) * d * 5200); } const b = new T.BufferGeometry(); b.setAttribute('position', new T.Float32BufferAttribute(p, 3)); g.add(new T.Points(b, own(new T.PointsMaterial({ color: '#fff', size: 2.4, sizeAttenuation: false, fog: false }))));
 }
 function astre(g, q) {
-  if (q.planet) { const m = new T.Mesh(new T.SphereGeometry(900, 40, 24), own(new T.MeshBasicMaterial({ color: q.planet[0], fog: false }))); m.position.set(1500, 500, -4200); g.add(m); if (q.planet[1]) { const o = new T.Mesh(new T.RingGeometry(1150, 1700, 72), own(new T.MeshBasicMaterial({ color: '#efdcb8', side: T.DoubleSide, transparent: true, opacity: .75, fog: false }))); o.position.copy(m.position); o.rotation.set(1.25, .35, 0); g.add(o); } }
+  if (q.planet) { const m = new T.Mesh(new T.SphereGeometry(900, 40, 24), own(new T.MeshBasicMaterial({ color: q.planet[0], fog: false }))); m.position.set(1500, 500, -4200); g.add(m); if (q.planet[1]) { const o = new T.Mesh(new T.RingGeometry(1150, 1700, 72), own(new T.MeshBasicMaterial({ color: '#efdcb8', side: T.DoubleSide, forceSinglePass: true, transparent: true, opacity: .75, fog: false }))); o.position.copy(m.position); o.rotation.set(1.25, .35, 0); g.add(o); } }
 }
 const flat = (c, o) => own(new T.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, side: T.DoubleSide, forceSinglePass: true }));
 
@@ -170,7 +171,7 @@ const View3D = {
     this.stop(); if (!this.charges().length) return false;
     try { this.r ??= new T.WebGLRenderer({ canvas: cv, antialias: true, stencil: true, powerPreference: 'high-performance' }); } catch { this.ok = false; return false; }
     this.E = E; this.s = s; this.cv = cv; this.shade(true); this.t = this.nuit = 0; this.fete = null; this.ciel = null; this.film = false; this.cine = this.gros = null; this.load = []; if (this.best === undefined) { try { const q = JSON.parse(localStorage.getItem('rupture-3d')); if (q && q.n === VERSION.n) { this.best = clamp(+q.best || 0, 0, 1.5); } } catch { /* réglage absent */ } } this.pr = this.best || Math.min(1.5, devicePixelRatio || 1); if (this.banc) this.pr = this.banc;
-    const kind = s.map.theme, q = THEME[kind], sc = this.sc = new T.Scene(); sc.background = new T.Color(q.sky); sc.fog = new T.Fog(q.sky, 1700, 3600); this.sun = lights(sc, q); sc.add(ground(kind), decor(s, kind, q));
+    const kind = s.map.theme, q = THEME[kind], sc = this.sc = new T.Scene(); sc.background = new T.Color(q.sky); sc.fog = new T.Fog(q.sky, 1700, 3600); this.sun = lights(sc, q); sc.add(ground(kind), decor({ ...s, obs: s.obs.filter(o => !o.vx) }, kind, q));
     this.cam = new T.PerspectiveCamera(30, 1, 20, 9000); this.home = V(); this.look = V(600, 0, 320); this.fx = []; this.u = new Map();
     this.pose_but(s); this.poses = new Map();
     for (const u of [...s.units, ...s.aids]) {
@@ -182,7 +183,7 @@ const View3D = {
     }
     this.bits = new T.InstancedMesh(new T.OctahedronGeometry(.5, 1), own(new T.MeshBasicMaterial()), 160); this.bits.frustumCulled = false; this.bit = [...Array(160)].map(() => ({ t: 0, p: V(), v: V(), s: 1, d: 1 })); this.bi = 0; for (let i = 0; i < 160; i++) this.bits.setColorAt(i, new T.Color('#fff')); sc.add(this.bits);
     const g = new T.BufferGeometry(), att = (n, k) => { const a = new T.BufferAttribute(new Float32Array(NB * k), k); a.setUsage(T.DynamicDrawUsage); g.setAttribute(n, a); return a; }; this.nuage = new T.Points(g, bouffee()); this.nuage.frustumCulled = false; this.nuage.renderOrder = 5; this.na = [att('position', 3), att('teinte', 4), att('taille', 1)];
-    this.puf = [...Array(NB)].map(() => ({ t: 0, d: 1, p: V(), v: V(), c: new T.Color(), a: 0, r: 1, r2: 1 })); this.pi = 0; this.suite = []; this.sol = POUSSIERE[kind] || '#a7a5a0'; sc.add(this.nuage); Effets.start(this, s); if (!s.essai && !s.drill) s.units.forEach(u => Effets.largue(this.u.get(u), .15 + .16 * u.i));
+    this.puf = [...Array(NB)].map(() => ({ t: 0, d: 1, p: V(), v: V(), c: new T.Color(), a: 0, r: 1, r2: 1 })); this.pi = 0; this.suite = []; this.sol = POUSSIERE[kind] || '#a7a5a0'; sc.add(this.nuage); Effets.start(this, s); Lieu3D.start(this, s); if (!s.essai && !s.drill) s.units.forEach(u => Effets.largue(this.u.get(u), .15 + .16 * u.i));
     return true;
   },
   shade(on) { ghost.visible = ghostOs.visible = on; },
@@ -228,7 +229,7 @@ const View3D = {
   // Impact d'un tir : éclat, étincelles et bouffée, selon l'arme
   touche(b, w) { this.ball(b, w === 'mortier' ? 26 : 13, '#ffb45a', .16, 2); this.spark(b.x, b.y, b.z, w === 'rivet' ? 4 : 8, 210, '#ffd27a', 3); if (w === 'mortier') this.explose(b, .42); else this.puff(b.x, b.y, b.z, 2, '#5a5654', { r: 7, r2: 24, a: .42, d: .6, sp: 20, haut: 26 }); },
   event(f) {
-    if (!this.sc) return; const hit = e => V(e.x, 34, e.y); Effets.event(f);
+    if (!this.sc) return; const hit = e => V(e.x, 34, e.y); Effets.event(f); Lieu3D.event(this, f);
     if (f.k === 'shot') {
       const v = this.u.get(f.u), a = this.muzzle(f.u), b = hit({ x: f.ex + (f.hit ? 0 : 34), y: f.ey + (f.hit ? 0 : 26) }), w = f.w, fin = () => { if (!f.hit) return; this.touche(b, w); const e = this.u.get(f.e); if (e && (w === 'mortier' || w === 'harpon')) e.choc = Math.max(e.choc, .4); }; v.recoil = 1;
       if (w === 'rivet') for (let i = 0; i < 3; i++) this.tard(i * .055, () => { const p = b.clone().add(V((Math.random() - .5) * 14, (Math.random() - .5) * 12, (Math.random() - .5) * 14)); this.ball(a, 9, '#ffc46a', .06, 2); this.bolt(a, p, 1.5, '#ffb24d', .13); if (i === 2) fin(); });
@@ -347,7 +348,7 @@ const View3D = {
     if (b.pool) b.pool.forEach((q, i) => { const l = o.l.find(l => l.id % 2 === i); q.visible = !!l; if (!l) return; if (q.userData.id !== l.id) { q.userData.id = l.id; q.userData.t = 0; } const u = q.userData; u.t += dt; const k = Math.min(1, u.t / .7); if (k === 1 && !u.sol) { u.sol = 1; this.puff(l.x, 5, l.y, 8, this.sol, { r: 12, r2: 40, a: .45, d: .9, sp: 60, haut: 8 }); } else if (k < 1) u.sol = 0; q.position.set(l.x, 0, l.y); u.m.position.y = (1 - k) * (1 - k) * 420; u.h.scale.setScalar(1 + .12 * Math.sin(this.t * 4)); });
   },
   render(sel, dt, shake, live) {
-    const s = this.s, c = this.cam; this.t += dt; this.bouge_but(s, dt); this.bouge_sol(s, dt); Effets.frame(dt, live && !this.film);
+    const s = this.s, c = this.cam; this.t += dt; this.bouge_but(s, dt); this.bouge_sol(s, dt); Effets.frame(dt, live && !this.film); Lieu3D.frame(this, s, dt);
     // Fanal noir : la lumière tombe avant le tir, puis revient d'un coup
     if (this.nuit) { this.nuit = Math.max(0, this.nuit - dt); const k = this.nuit > .24 ? .1 : 1 - .9 * this.nuit / .24; this.sun.intensity = 2.5 * k; this.sc.children[0].intensity = 1.5 * k; const q = this.ciel ??= this.sc.background.clone(); this.sc.background.copy(q).multiplyScalar(k); this.sc.fog.color.copy(this.sc.background); if (!this.nuit) this.ciel = null; }
     // Sous 54 images/s de moyenne sur 45 images : définition réduite.
@@ -428,13 +429,13 @@ const View3D = {
     // Ombre de contact et halos : un même dégradé rond
     const o = document.createElement('canvas'); o.width = o.height = 128; const x2 = o.getContext('2d'), gr = x2.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, '#fff'); gr.addColorStop(.4, 'rgba(255,255,255,.4)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x2.fillStyle = gr; x2.fillRect(0, 0, 128, 128);
     const rond = (c, a, add) => own(new T.MeshBasicMaterial({ map: new T.CanvasTexture(o), color: c, transparent: true, opacity: a, depthWrite: false, blending: add ? T.AdditiveBlending : T.NormalBlending, fog: false })), ombre = new T.Mesh(new T.PlaneGeometry(230, 230), rond('#000', 0)); ombre.rotation.x = -Math.PI / 2; ombre.position.y = 1.2; sc.add(ombre); const halo = new T.Mesh(new T.PlaneGeometry(560, 560), rond(tone, 0, true)); halo.position.set(0, 70, -70); sc.add(halo);
-    const rayons = new T.Group(), n = [0, 0, 7, 11][rare]; for (let i = 0; i < n; i++) { const s = new T.Shape(); s.moveTo(0, 0); s.lineTo(520, -20); s.lineTo(520, 20); const m = new T.Mesh(new T.ShapeGeometry(s), own(new T.MeshBasicMaterial({ color: tone, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, fog: false }))); m.rotation.z = i * Math.PI * 2 / n; rayons.add(m); } rayons.position.set(0, 66, -74); sc.add(rayons);
+    const rayons = new T.Group(), n = [0, 0, 7, 11][rare]; for (let i = 0; i < n; i++) { const s = new T.Shape(); s.moveTo(0, 0); s.lineTo(520, -20); s.lineTo(520, 20); const m = new T.Mesh(new T.ShapeGeometry(s), own(new T.MeshBasicMaterial({ color: tone, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide, forceSinglePass: true, fog: false }))); m.rotation.z = i * Math.PI * 2 / n; rayons.add(m); } rayons.position.set(0, 66, -74); sc.add(rayons);
     // Vapeur, poussière et étincelles
     const ng = new T.BufferGeometry(), att = (k, l) => { const a = new T.BufferAttribute(new Float32Array(NB * l), l); a.setUsage(T.DynamicDrawUsage); ng.setAttribute(k, a); return a; }, [np, nc, nt] = [att('position', 3), att('teinte', 4), att('taille', 1)], nuage = new T.Points(ng, bouffee()); nuage.frustumCulled = false; nuage.renderOrder = 5; sc.add(nuage);
     const puf = [...Array(NB)].map(() => ({ t: 0, d: 1, p: V(), v: V(), c: new T.Color(), a: 0, r: 1, r2: 1 })); let pi = 0; const hz = k => (Math.random() - .5) * k, jet = (x, y, z, vx, vy, vz, c, r1, r2, a, d, fou = 20) => { const b = puf[pi = (pi + 1) % NB]; b.p.set(x, y, z); b.v.set(vx + hz(fou), vy + hz(fou), vz + hz(fou)); b.c.set(c); b.t = b.d = d * (.7 + Math.random() * .6); b.a = a; b.r = r1; b.r2 = r2; };
     const poussiere = (x, z, k, l = 1) => { for (let i = 0; i < k; i++) { const a = Math.random() * 6.283; jet(x + hz(w * l), 4, z + hz(w * l), Math.cos(a) * 95, 14, Math.sin(a) * 95, '#a79f92', 12, 46, .42, 1.2); } };
     let k = 1, hv = 100; if (v) { v.phase = 0; v.root.rotation.y = -Math.PI / 2; pose(v, 0, 0, 0, 0); const e = extent(v); k = Math.min(1, 106 / e.top, 46 / Math.max(1, Math.min(e.wide, 70))); v.root.scale.multiplyScalar(k); hv = e.top * k; sc.add(v.root); v.root.visible = false; }
-    const c = new T.PerspectiveCamera(32, 1, 5, 2600), W = cv.clientWidth, H = cv.clientHeight; r.setPixelRatio(Math.min(1.5, devicePixelRatio || 1)); r.setSize(W, H, false); c.aspect = W / H; c.updateProjectionMatrix(); const large = Math.max(1, .95 / c.aspect);
+    const c = new T.PerspectiveCamera(32, 1, 5, 2600), W = cv.clientWidth, H = cv.clientHeight; r.setPixelRatio(this.banc || Math.min(1.5, devicePixelRatio || 1)); r.setSize(W, H, false); c.aspect = W / H; c.updateProjectionMatrix(); const large = Math.max(1, .95 / c.aspect);
     // Déroulé : pose, montée des couleurs (un cran par rareté), verrous, ouverture, sortie
     const POSE = 1.25, CRAN = .42, OPEN = POSE + .45 + CRAN * (rare + 1) + .35, END = OPEN + (v ? 2.7 : 1.7), TONS = ['#c3cfc6', '#6fd0b6', '#ff8a5c', '#ffd84f']; let t = 0, last = 0, id = 0, cran = -1, secousse = 0, pasn = 0; const fait = {}, une = (n, f) => { if (!fait[n]) { fait[n] = 1; f(); } };
     const loop = now => {

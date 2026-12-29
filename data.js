@@ -1,7 +1,7 @@
 'use strict';
 // Données du jeu : tout l'univers (noms, machines, équipages) est original.
 // Affichée sur l'accueil ; même numéro que CACHE dans sw.js (un test le vérifie).
-const VERSION = { n: 58, date: '29/12/2026' };
+const VERSION = { n: 59, date: '29/12/2026' };
 // Machines qui ont un modèle 3D dans modeles/ ; à défaut, view3d.js les construit par code
 const MODELES = ['bricole', 'palan', 'chalumeau', 'pelle', 'cabestan', 'musaraigne', 'crecelle', 'longuevue', 'etambot', 'noctuelle', 'pilon', 'grandecrecelle', 'vieillereine', 'braisier', 'vigie', 'soute', 'gabier', 'semeuse', 'fanal', 'etrave', 'bourdon', 'mole', 'standard', 'rabot', 'scaphandre', 'cerfvolant', 'brise', 'faucheuse', 'horloge', 'echassier', 'bouee', 'alambic', 'comete', 'paravent', 'taupe', 'passerelle', 'aimant', 'psyche', 'ruche', 'ventouse', 'diapason', 'soufflet', 'metronome'];
 const RARITIES = [
@@ -416,5 +416,14 @@ const MAPS = [
   { name: 'Port de glace', theme: 'glace', terrain: 'sol', obs: [[600,215,44],[600,425,44],[360,130,32],[840,510,32],[300,430,30],[900,210,30]] },
   { name: 'Serre orbitale', theme: 'serre', terrain: 'vide', obs: [[470,320,40],[730,320,40],[600,110,36],[600,530,36],[330,200,26],[870,440,26]] },
 ];
+// Règle de chaque lieu : elle touche les deux équipes, et s'annonce toujours avant de frapper (« stepLieu » dans engine.js)
+const LIEUX = {
+  quai: { name: 'Grue au travail', text: 'La grue pose des conteneurs en plein combat. Un cercle rouge marque l’endroit avant l’arrivée.' },
+  noeud: { name: 'Coupures de courant', text: 'Toutes les 24 s, le courant saute pendant 6 s : toutes les portées raccourcissent d’un tiers.' },
+  fosse: { name: 'Presse', text: 'La presse s’abat sur un cercle marqué au sol. Sortez-en, ou attirez-y quelqu’un.' },
+  anneau: { name: 'Débris à la dérive', text: 'Deux débris traversent le terrain. Ils arrêtent les tirs : avancez à leur abri.' },
+  glace: { name: 'Glace fragile', text: 'La glace cède sous une machine restée 6 s au même endroit.' },
+  serre: { name: 'Hautes herbes', text: 'Une machine dans les plantes ne peut pas être visée. Si elle tire, les plantes sont fauchées et repoussent en 12 s.' },
+};
 const COST_LIMIT = 1000, AID_LIMIT = 1800, AID_SLOTS = 3, PULL_COST = 100, PULL10_COST = 900, MAX_LEVEL = 5;
-if (typeof module !== 'undefined') module.exports = { STYLES, CAPS, DONS, DON_FORT, DON_CADENCE, donText, SIGNE, CRIS, VERSION, MODELES, ESC_NEED, BOOSTS, AID_LIMIT, AID_SLOTS, RARITIES, WEAPONS, TERRAINS, MACHINES, PILOTS, EQUIPS, SUPPORTS, CARDS, BY_ID, MAPS, COST_LIMIT, PULL_COST, PULL10_COST, MAX_LEVEL };
+if (typeof module !== 'undefined') module.exports = { LIEUX, STYLES, CAPS, DONS, DON_FORT, DON_CADENCE, donText, SIGNE, CRIS, VERSION, MODELES, ESC_NEED, BOOSTS, AID_LIMIT, AID_SLOTS, RARITIES, WEAPONS, TERRAINS, MACHINES, PILOTS, EQUIPS, SUPPORTS, CARDS, BY_ID, MAPS, COST_LIMIT, PULL_COST, PULL10_COST, MAX_LEVEL };

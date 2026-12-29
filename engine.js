@@ -84,7 +84,7 @@
   }
   // Entraînement : la cible se tient au milieu du terrain, une autre ligne pour chacune
   function cible(s, u) { u.x = u.tx = W * .5; u.y = u.ty = u.solo ? 226 : 150 + u.i * 170; }
-  function create({ decks, levels = [{}, {}], map = 0, seed = 1, skill = [1, 1], time = TIME, gauge = [GAUGE, GAUGE], goal = 'gauge', boost = null, supports = [[], []], aids = [[], []], theme = null, pilot = 1, drill = false, human = false, obs = null, tp = null, dur = null, essai = null, style = null }) {
+  function create({ decks, levels = [{}, {}], map = 0, seed = 1, skill = [1, 1], time = TIME, gauge = [GAUGE, GAUGE], goal = 'gauge', boost = null, supports = [[], []], aids = [[], []], theme = null, pilot = 1, drill = false, human = false, obs = null, tp = null, dur = null, essai = null, style = null, lieu = false }) {
     const mp = D.MAPS[map];
     const s = { t: 0, time, map: mp, obs: (drill ? [] : obs || mp.obs).map(([x, y, r]) => ({ x, y, r })), rand: rng(seed), skill, goal, pilot, drill, human, essai, style: [null, style], duel: null, tactic: 1, max: [...gauge], gauge: [...gauge], losses: [0, 0], autoSup: [false, true], status: [{}, {}], sup: supports.map((l, t) => l.filter(Boolean).map(id => ({ c: D.BY_ID[id], lv: 1 + 0.03 * ((levels[t][id] || 1) - 1), used: false }))), xp: [0, 0], lvl: [1, 1], units: [], aids: [], sol: [], echos: [], appui: [{ d: 0, k: 0 }, { d: 0, k: 0 }], tally: { first: -1, op: 0, one: 0, percee: 0 }, count: { percee: 0, rupture: 0, renfort: 0, parade: 0 }, fx: [], over: null };
     decks.forEach((d, team) => d.forEach((slot, i) => { const u = makeUnit(slot, team, i, levels[team], mp.terrain); u.solo = d.length === 1; if (tp) u.tp += tp[team] - TP_START; if (team === 1 && boost) { u.hp = u.maxhp = Math.round(u.maxhp * boost.hp); u.power *= boost.power; u.boss = true; if (u.don !== 'balle') u.donV /= 2; u.taille = boost.taille || 1.45; } if (team === 1 && dur) { u.hp = u.maxhp = Math.round(u.maxhp * dur.hp); u.power *= dur.power; } place(u); s.units.push(u);
@@ -98,7 +98,7 @@
     decks.forEach((d, team) => accords(d).forEach(a => s.units.forEach(u => { if (u.team === team && !u.boss) a[4](u); })));
     // Entraînement libre : cadence choisie, cibles sans don tant qu'elles ne ripostent pas
     if (essai) { while (s.lvl[0] < essai.cadence) gain(s, 0, 500 * s.lvl[0]); for (const u of s.units) if (u.team && essai.cible !== 'riposte') { u.don = null; cible(s, u); } }
-    s.obj = drill || essai ? null : objectif(s); return s;
+    s.obj = drill || essai ? null : objectif(s); s.lieu = lieu && !drill && !essai ? mp.theme : null; poseLieu(s); return s;
   }
   // Projecteurs du port : pour cette équipe, plus d'obstacle ni de disparition (sauf sous terre)
   const invisible = (s, u, e) => e.cache > 0 && (enCap(e, 'terrier') || !(s.status[u.team]?.phares > 0));
@@ -402,13 +402,36 @@
     else if (k === 'rempart') u.donC = Math.max(0, u.donC - DT);
   }
   // Coup d'un Appui : compté à part dans le bilan
-  const tape = (s, q, e) => { s.fx.push({ k: 'strike', e, dmg: Math.round(q.v), sol: true }); hurt(s, q.u, e, q.v, undefined, APPUI); };
+  const tape = (s, q, e) => { s.fx.push({ k: 'strike', e, dmg: Math.round(q.v), sol: true }); hurt(s, q.team < 0 ? s.units.find(a => a.team !== e.team) : q.u, e, q.v, undefined, APPUI); };
+  // Règles des lieux (LIEUX dans data.js). team -1 : personne ne les commande, tout le monde les subit
+  const HERBES = [[600, 320], [290, 470], [910, 170]], POIDS = 6, AVIS = 4, decide = (s, o) => { s.nsol = (s.nsol || 0) + 1; s.sol.push({ id: s.nsol, u: s.units[0], team: -1, app: true, ...o }); };
+  function poseLieu(s) {
+    s.lieuT = 12; s.panne = 0;
+    if (s.lieu === 'anneau') for (const [x, y, vx] of [[260, 150, 30], [940, 490, -30]]) { const o = { x, y, r: 34, vx }; s.obs.push(o); decide(s, { k: 'debris', x, y, r: o.r, o, t: 1e9 }); }
+    else if (s.lieu === 'serre') for (const [x, y] of HERBES) decide(s, { k: 'buisson', x, y, r: 66, t: 1e9, pousse: 0 });
+  }
+  function stepLieu(s) {
+    const k = s.lieu, vivantes = s.units.filter(u => !u.dead); if (!k) return;
+    if (k === 'glace') for (const u of vivantes) {
+      const v = Math.hypot(u.x - (u.gx ?? u.x), u.y - (u.gy ?? u.y)) / DT, a = u.gel || 0; u.gx = u.x; u.gy = u.y; u.gel = v > 20 || enCap(u, 'vol') ? Math.max(0, a - 3 * DT) : a + DT; if (a < AVIS && u.gel >= AVIS) s.fx.push({ k: 'craque', u });
+      if (u.gel >= POIDS) { u.gel = 0; u.lock = 0; s.fx.push({ k: 'glace', u, x: u.x, y: u.y }); tape(s, { team: -1, v: u.boss ? 200 : 130 }, u); if (s.over !== null) return; }
+    } else if (k === 'anneau') for (const q of s.sol) { if (q.k !== 'debris') continue; const o = q.o; o.x += o.vx * DT; if (o.x > W + 90) o.x = -90; if (o.x < -90) o.x = W + 90; q.x = o.x; }
+    if (s.panne > 0) { s.panne -= DT; for (const u of vivantes) if (u.nuit <= 0.1) { u.nuit = 0.1; u.nuitV = 0.33; } }
+    if ((s.lieuT -= DT) > 0 || !vivantes.length) return;
+    if (k === 'noeud') { if (s.avis) { s.avis = false; s.panne = 6; s.lieuT = 21; s.fx.push({ k: 'lieu', text: 'Coupure de courant', panne: true }); } else { s.avis = true; s.lieuT = 3; s.fx.push({ k: 'lieu', text: 'Le courant faiblit…' }); } }
+    else if (k === 'fosse') { s.lieuT = 11; const u = vivantes[Math.floor(s.rand() * vivantes.length)]; decide(s, { k: 'obus', lieu: 'presse', x: clamp(u.x + (s.rand() - 0.5) * 120, 90, W - 90), y: clamp(u.y + (s.rand() - 0.5) * 120, 90, H - 90), r: 100, v: 230, t: 2.6, d: 2.6 }); s.fx.push({ k: 'lieu', text: 'La presse descend' }); }
+    else if (k === 'quai') {
+      s.lieuT = 15; const loinDe = (x, y) => s.obs.every(o => Math.hypot(o.x - x, o.y - y) > o.r + 95) && s.sol.every(q => q.k !== 'obus' || dist(q, { x, y }) > 120) && (!s.obj || s.goal !== 'zone' || Math.hypot(s.obj.x - x, s.obj.y - y) > 170) && (s.goal !== 'convoi' || Math.abs(s.obj.y - y) > 110);
+      for (let i = 0; i < 40; i++) { const x = 230 + s.rand() * (W - 460), y = 100 + s.rand() * (H - 200); if (loinDe(x, y)) { decide(s, { k: 'obus', lieu: 'grue', x, y, r: 60, v: 150, t: 3, d: 3 }); s.fx.push({ k: 'lieu', text: 'La grue descend un conteneur' }); break; } }
+    }
+  }
   // Mines et épaves posées au sol
   function stepSol(s) {
     if (!s.sol.length) return;
-    s.sol = s.sol.filter(q => {
-      if ((q.t -= DT) <= 0) { if (q.k === 'mur') s.obs = s.obs.filter(o => o !== q.o); if (q.k === 'obus') { s.fx.push({ k: 'chute', x: q.x, y: q.y, r: q.r }); for (const e of s.units) if (e.team !== q.team && !e.dead && dist(e, q) < q.r) { if (q.app) tape(s, q, e); else coup(s, q.u, e, q.v); } } return false; }
-      if (q.k === 'mur') return true;
+    const l = s.sol, n = l.length, reste = l.filter(q => {
+      if ((q.t -= DT) <= 0) { if (q.o) s.obs = s.obs.filter(o => o !== q.o); if (q.k === 'obus') { s.fx.push({ k: 'chute', x: q.x, y: q.y, r: q.r }); for (const e of s.units) if (e.team !== q.team && !e.dead && dist(e, q) < q.r) { if (q.app) tape(s, q, e); else coup(s, q.u, e, q.v); } if (q.lieu === 'grue') { const o = { x: q.x, y: q.y, r: 36 }; s.obs.push(o); decide(s, { k: 'caisson', x: q.x, y: q.y, r: 36, o, t: 32 }); } } return false; }
+      if (q.k === 'mur' || q.k === 'debris' || q.k === 'caisson') return true;
+      if (q.k === 'buisson') { q.pousse = Math.max(0, q.pousse - DT); if (!q.pousse) for (const a of s.units) if (!a.dead && dist(a, q) < q.r) { if (a.tirT > 0) { q.pousse = 12; s.fx.push({ k: 'fauche', x: q.x, y: q.y }); break; } a.cache = Math.max(a.cache, 0.1); } return true; }
       if (q.k === 'nuage') { for (const a of s.units) if (a.team === q.team && !a.dead && !(a.tirT > 0.8) && dist(a, q) < q.r) a.cache = Math.max(a.cache, 0.1); return true; }
       if (q.k === 'dock') { for (const a of s.units) if (a.team === q.team && !a.dead && dist(a, q) < q.r) a.hp = Math.min(a.maxhp, a.hp + (a.boss ? 0.35 : 1) * q.v * a.maxhp * DT); return true; }
       if (q.k === 'boulet') { q.y += 330 * DT; for (const e of s.units) if (e.team !== q.team && !e.dead && !q.pris.includes(e) && dist(e, q) < q.r) { q.pris.push(e); tape(s, q, e); e.lock = 0; if (!e.dead) e.sonne = Math.max(e.sonne, e.boss ? 0.6 : 2); } return true; }
@@ -421,7 +444,7 @@
       if (q.k === 'epave') { const u = s.units.find(u => u.don === 'epaves' && !u.dead && dist(u, q) < 52); if (!u) return true; rend(u, (u.boss ? 0.35 : 1) * u.donV * u.maxhp, u, 'don'); if (u.lockOn) u.lock = Math.min(1, u.lock + 0.33); s.fx.push({ k: 'epave', u, x: q.x, y: q.y }); return false; }
       if ((q.arme -= DT) > 0) return true; const e = s.units.find(e => e.team !== q.team && !e.dead && dist(e, q) < 44); if (!e) return true;
       e.brk = BREAK.harpon; e.brkT = Math.max(e.brkT, 3); s.fx.push({ k: 'mine', x: q.x, y: q.y }, { k: 'coup', e, dmg: Math.round(q.u.donV) }); q.t = 0; hurt(s, q.u, e, q.u.donV, 'don'); return false;
-    });
+    }); s.sol = reste.concat(l.slice(n)); // ce qui a été posé pendant le tri (épave, conteneur) est gardé
   }
   // Où l'IA se place pour tirer parti du don de son pilote
   function placeDon(s, u, e, sk) {
@@ -489,9 +512,11 @@
     // Obus ou boulet qui arrive : une seule chance de le voir venir, selon l'adresse
     const m = s.sol.find(q => q.team !== u.team && (q.k === 'obus' ? dist(q, u) < q.r + 12 : q.k === 'boulet' && q.y < u.y && Math.abs(q.x - u.x) < q.r + 12));
     if (m && u.vuM !== m.id) { u.vuM = m.id; if (s.rand() < sk * 0.75) { const a = m.k === 'boulet' ? (u.x < m.x ? Math.PI : 0) : dist(m, u) > 5 ? Math.atan2(u.y - m.y, u.x - m.x) : u.a + Math.PI / 2; u.tx = clamp(m.x + Math.cos(a) * (m.r + 40), 40, W - 40); u.ty = clamp((m.k === 'boulet' ? u.y : m.y) + Math.sin(a) * (m.r + 40), 40, H - 40); u.think = 1.2; } }
+    // Glace qui craque : se décaler avant qu'elle cède
+    if (u.gel > AVIS && u.vuG !== s.t - s.t % 3) { u.vuG = s.t - s.t % 3; if (s.rand() < 0.35 + sk * 0.6) { const a = Math.atan2(u.y - e.y, u.x - e.x) + (s.rand() < 0.5 ? 1.5 : -1.5); u.tx = clamp(u.x + Math.cos(a) * 95, 40, W - 40); u.ty = clamp(u.y + Math.sin(a) * 95, 40, H - 40); u.think = 1; } }
     if (u.think > 0) return;
     u.think = 0.35 + (1 - sk) * 1.1 + s.rand() * 0.3;
-    const abri = s.sol.find(q => q.team === u.team && (q.k === 'dock' && u.hp < u.maxhp * 0.75 || q.k === 'nuage' && u.hp < u.maxhp * 0.45) && dist(q, u) < 380); if (abri && s.rand() < 0.3 + sk * 0.6) { const a = u.i * 2.1; u.think = 0.9; u.tx = abri.x + Math.cos(a) * 45; u.ty = abri.y + Math.sin(a) * 45; return manage(s, u, e, sk, tac); }
+    const abri = s.sol.find(q => q.team === u.team && (q.k === 'dock' && u.hp < u.maxhp * 0.75 || q.k === 'nuage' && u.hp < u.maxhp * 0.45) && dist(q, u) < 380) || u.hp < u.maxhp * 0.5 && s.lieu === 'serre' && s.sol.find(q => q.k === 'buisson' && !q.pousse && dist(q, u) < 300); if (abri && s.rand() < 0.3 + sk * 0.6) { const a = u.i * 2.1; u.think = 0.9; u.tx = abri.x + Math.cos(a) * 45; u.ty = abri.y + Math.sin(a) * 45; return manage(s, u, e, sk, tac); }
     if ((danger && !danger.w.arc || u.open > 0 && u.eq === 'volet') && s.obs.length && s.rand() < sk * (u.eq === 'volet' ? 0.9 : 0.5)) {
       const o = [...s.obs].sort((a, b) => dist(u, a) - dist(u, b))[0], q = danger || e, a = Math.atan2(o.y - q.y, o.x - q.x);
       u.tx = o.x + Math.cos(a) * (o.r + R + 6); u.ty = o.y + Math.sin(a) * (o.r + R + 6); u.think = 0.9; return;
@@ -591,7 +616,7 @@
       stepEq(s, u, Math.hypot(u.x - x0, u.y - y0)); stepDon(s, u, Math.hypot(u.x - x0, u.y - y0)); if (s.over !== null) return;
       u.hp = Math.min(u.maxhp, u.hp + (u.boss ? 0.35 : 1) * aidSkill(u, 'soin') * u.maxhp / AID_TIME * DT);
     }
-    stepSol(s);
+    stepSol(s); if (s.over !== null) return; stepLieu(s); if (s.over !== null) return;
     s.echos = s.echos.filter(q => { if ((q.t -= DT) > 0) return !q.e.dead; if (!q.e.dead) { s.fx.push({ k: 'echo', u: q.u, e: q.e }, { k: 'coup', e: q.e, dmg: Math.round(q.v) }); hurt(s, q.u, q.e, q.v, 'don'); } return false; }); if (s.over !== null) return;
     // Auras : unisson, brouillage ; et cibles vues à travers un obstacle
     for (const u of s.units) { u.uni = u.brouille = 0; u.cache = Math.max(0, u.cache - DT); if (u.don === 'ricochet') u.mur = !!u.target && !u.w.arc && blocked(s, u, u.target); }
@@ -641,6 +666,6 @@
     for (let j = 0; j < k; j++) for (let i = 0; i < n; i++) { const share = left / todo--, p = one(D.PILOTS, Math.min(100, share)), m = one(D.MACHINES, Math.min(left, Math.max(share, 240) - 30)); if (m) out[i][0].push(m); if (p) out[i][1].push(p); }
     return out;
   }
-  const api = { blocked, haute, DEPART, stepCap, canCap, useCap, enCap, GARDE, BROUILLE, SAUVE, BORD, ABRI, pret, CHARGE, dosTourne, ACCORDS, accords, BUTS, W, H, DT, R, GAUGE, WIND, STANCES, rng, create, step, inZone, reach, estimate, rupture, defend, canStrike, strike, readyStr, STR_TP, TP_MAX, IMPACT, OPEN, canAid, callAid, orderAid, nextAid, reachAt, aidCost, aidError, enemyAids, canSupport, support, on, setStance, slotCost, deckCost, deckError, enemyDeck, affinity, blocked, BREAK, BOOST_TIME, canOp, suited, MISFIT, TACTICS, autoLevel, autoSkill };
+  const api = { blocked, AVIS, POIDS, haute, DEPART, stepCap, canCap, useCap, enCap, GARDE, BROUILLE, SAUVE, BORD, ABRI, pret, CHARGE, dosTourne, ACCORDS, accords, BUTS, W, H, DT, R, GAUGE, WIND, STANCES, rng, create, step, inZone, reach, estimate, rupture, defend, canStrike, strike, readyStr, STR_TP, TP_MAX, IMPACT, OPEN, canAid, callAid, orderAid, nextAid, reachAt, aidCost, aidError, enemyAids, canSupport, support, on, setStance, slotCost, deckCost, deckError, enemyDeck, affinity, blocked, BREAK, BOOST_TIME, canOp, suited, MISFIT, TACTICS, autoLevel, autoSkill };
   if (typeof module !== 'undefined') module.exports = api; else root.Engine = api;
 })(typeof window !== 'undefined' ? window : globalThis);

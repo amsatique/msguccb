@@ -5,7 +5,7 @@ const { Worker, isMainThread, workerData, parentPort } = require('worker_threads
 const L = D.SUPPORTS.filter(c => !process.argv[3] || process.argv[3].split(',').includes(c.id));
 if (!isMainThread) for (const i of workerData) {
   const c = L[i]; let w = 0, n = 0; for (let k = 0; k < N; k++) {
-    const r = E.rng(k * 7919 + 77), cote = k & 1, decks = [E.enemyDeck(9, r), E.enemyDeck(9, r)], s = E.create({ decks, aids: decks.map(d => E.enemyAids(9, r, d)), supports: [0, 1].map(t => (t === cote ? [c.id] : [])), map: (k >> 1) % D.MAPS.length, seed: k });
+    const r = E.rng(k * 7919 + 77), cote = k & 1, decks = [E.enemyDeck(9, r), E.enemyDeck(9, r)], s = E.create({ decks, aids: decks.map(d => E.enemyAids(9, r, d)), supports: [0, 1].map(t => (t === cote ? [c.id] : [])), map: (k >> 1) % D.MAPS.length, lieu: true, seed: k });
     s.autoSup = [true, true]; s.units.forEach(u => (u.ctrl = 2)); while (s.over === null) { E.step(s); s.fx.length = 0; } w += s.over === cote ? 1 : s.over < 0 ? .5 : 0; n += s.sup[cote][0].used;
   }
   parentPort.postMessage([{ id: c.id, r: c.r }, w / N, n / N]);
