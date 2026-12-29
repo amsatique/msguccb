@@ -34,19 +34,19 @@
   function makeUnit(slot, team, i, levels, terrain) {
     const [m, p, e] = slot.map(id => D.BY_ID[id]);
     const lv = id => 1 + 0.03 * ((levels[id] || 1) - 1);
-    const mod = k => (e && e.mod === k ? 1 + e.val * lv(e.id) : 1);
     const stance = Math.max(0, m.modes.findIndex(v => v > 0)), w = D.WEAPONS[m.arms[stance]], fit = m.terrain === terrain;
-    const hp = Math.round(m.hp * 1.9 * lv(m.id) * mod('hp'));
+    const hp = Math.round(m.hp * 1.9 * lv(m.id));
     return { team, i, m, p, e, w, fit, cost: slotCost(slot), maxhp: hp, hp,
-      speed: m.speed * mod('speed') * (fit ? 1 : 0.85), turn: m.turn,
-      power: m.power * lv(m.id) * mod('power') * (m.duo === p.id ? 1.08 : 1), rmod: mod('range'), theme: null,
-      aim: p.aim - (fit ? 0 : 0.06), dodge: p.dodge, armor: 1, lockRate: mod('lock') * (m.duo === p.id ? 1.1 : 1) / 4.2, duo: m.duo === p.id,
-      tpRate: mod('energy'), burst: m.burst * lv(m.id),
+      speed: m.speed * (fit ? 1 : 0.85), turn: m.turn,
+      power: m.power * lv(m.id) * (m.duo === p.id ? 1.08 : 1), rmod: 1, eq: e ? e.id : null, eqV: e ? e.v * lv(e.id) : 0, eqT: 0, eqC: 0, bouc: 0, sauf: false, theme: null,
+      aim: p.aim - (fit ? 0 : 0.06), dodge: p.dodge, armor: 1, lockRate: (m.duo === p.id ? 1.1 : 1) / 4.2, duo: m.duo === p.id,
+      tpRate: 1, burst: m.burst * lv(m.id),
       don: p.don.k, donV: p.don.v * lv(p.id), donT: 0, donC: 0, donE: null, visites: [], tu: false, marque: 0, uni: 0, brouille: 0, mur: false, cache: 0, capT: 0, capD: 0, pas: [], pasT: 0, dard: 0, scan: 0, nuit: 0, sonne: 0,
-      ctrl: 1, pref: -1, stance, stanceCd: 0, brk: null, brkT: 0, bst: null, bstT: 0, windOp: 0, esc: null, cool: 0.5, lock: 0, lockOn: null, open: 0, seuil: 1, tro: null, tros: [], strs: [], post: false, cd: 0, tal: false, tp: TP_START + mod('start') - 1, breach: mod('breach'), shut: mod('shut') - 1, call: mod('call'), wind: 0, windOn: null, dead: 0, target: null, think: 0, kills: 0, bil: { pris: 0, morts: 0, don: {}, cap: {}, aid: {} } };
+      ctrl: 1, pref: -1, stance, stanceCd: 0, brk: null, brkT: 0, bst: null, bstT: 0, windOp: 0, esc: null, cool: 0.5, lock: 0, lockOn: null, open: 0, seuil: 1, tro: null, tros: [], strs: [], post: false, cd: 0, tal: false, tp: TP_START, wind: 0, windOn: null, dead: 0, target: null, think: 0, kills: 0, bil: { pris: 0, morts: 0, don: {}, cap: {}, eq: {}, aid: {} } };
   }
   function place(u) {
     u.x = u.tx = u.team ? W - 90 : 90; u.y = u.ty = u.solo ? H / 2 : 150 + u.i * 170; u.a = u.ta = u.team ? Math.PI : 0;
+    u.eqT = u.eqC = 0; u.bouc = u.eq === 'double' ? u.eqV * u.maxhp * (u.boss ? 0.35 : 1) : 0; if (u.eq === 'plaque') u.eqC = 1; // équipement remis en état
   }
   // Bonus d'équipe : trois machines qui vont ensemble. Renvoie les bonus actifs, pour le combat et pour le hangar
   const ACCORDS = [
@@ -141,7 +141,7 @@
     else if (k === 'visee') u.lock = u.lockOn ? Math.min(1, u.lock + val) : 0; else if (k === 'cadence') gain(s, u.team, val);
     s.fx.push({ k: 'esc', u, text: name });
   }
-  const boosted = (u, k) => (u.bstT > 0 && u.bst === k ? D.BOOSTS[k].val : 0), elude = e => e.dodge + (boosted(e, 'speed') ? 0.08 : 0) + (enCap(e, 'vol') ? e.m.cap.v : 0);
+  const boosted = (u, k) => (u.bstT > 0 && u.bst === k ? D.BOOSTS[k].val : 0), elude = e => e.dodge + (boosted(e, 'speed') ? 0.08 : 0) + (enCap(e, 'vol') ? e.m.cap.v : 0) + (e.eq === 'turbine' && e.eqC > 0.6 ? e.eqV : 0);
   const sure = u => u.aim + (boosted(u, 'lock') ? 0.06 : 0) + (u.stance === 0 ? AIM : 0) - broken(u, 'aim');
   function inZone(s, u, e) {
     const d = dist(u, e); if (d > reach(u) + R * 0.5) return false; if (enCap(u, 'tournante')) return u.w.arc || u.don === 'ricochet' || !blocked(s, u, e);
@@ -177,17 +177,19 @@
   // Une machine s'ouvre à chaque quart de coque perdu : la visée adverse repart de bas, il lui reste quelques secondes pour se cacher
   function expose(s, e) {
     const pas = e.boss ? 0.125 : 0.25, n = Math.ceil(e.hp / e.maxhp / pas) * pas; if (n >= e.seuil) return;
-    e.seuil = n; e.open = OPEN * (1 - e.shut); if (e.don === 'fumee' && e.donT <= 0) { e.donT = 14; e.cache = e.donV; note(e, 'don', 'n'); s.fx.push({ k: 'don', u: e, fort: true }); for (const u of s.units) if (u.lockOn === e) { u.lock = 0; u.lockOn = u.target = null; } } for (const u of s.units) if (u.lockOn === e) u.lock = Math.min(u.lock, 0.35); s.fx.push({ k: 'open', u: e });
+    e.seuil = n; e.open = OPEN; if (e.eq === 'graisse') { e.eqT = 4; note(e, 'eq', 'n'); s.fx.push({ k: 'esc', u: e, text: 'Glisse' }); } if (e.don === 'fumee' && e.donT <= 0) { e.donT = 14; e.cache = e.donV; note(e, 'don', 'n'); s.fx.push({ k: 'don', u: e, fort: true }); for (const u of s.units) if (u.lockOn === e) { u.lock = 0; u.lockOn = u.target = null; } } for (const u of s.units) if (u.lockOn === e) u.lock = Math.min(u.lock, 0.35); s.fx.push({ k: 'open', u: e });
   }
   // Coup qui n'aurait pas pu partir sans « Ricochet »
   const mur = (s, u, e) => (u.don === 'ricochet' && !u.w.arc && blocked(s, u, e) ? Infinity : 1);
+  // « Gyroscope de quai » : ce qui reste de la visée après une attaque
+  const garde = u => { if (u.eq !== 'gyro') return 0; note(u, 'eq', 'n'); return Math.min(0.9, u.eqV); };
   function strike(s, u) {
     if (s.duel || !canStrike(u)) return false;
-    const e = u.lockOn; u.lock = 0; e.open = 0; if (!u.team) s.count.percee++;
+    const e = u.lockOn; u.lock = garde(u); e.open = 0; if (!u.team) s.count.percee++;
     if (e.cache > 0 || dist(u, e) > reach(u) * 1.15 || (!u.w.arc && u.don !== 'ricochet' && blocked(s, u, e))) { s.fx.push({ k: 'evade', u, e }); return true; }
-    const dmg = s.rand() < clamp(0.95 + sure(u) - elude(e), 0.5, 0.99) ? u.burst * 0.5 * u.breach * dmgMult(u, e) / might(u) : 0;
+    const dmg = s.rand() < clamp(0.95 + sure(u) - elude(e), 0.5, 0.99) ? u.burst * 0.5 * dmgMult(u, e) / might(u) : 0;
     if (dmg) { e.brk = BREAK[u.w.id]; e.brkT = BREAK_TIME; if (u.don === 'vol') { const v = Math.min(u.donV, e.tp); e.tp -= v; note(u, 'don', 'tp', addTp(u, v)); s.fx.push({ k: 'don', u, fort: true }); } }
-    s.fx.push({ k: 'percee', u, e, dmg: Math.round(dmg) }); if (dmg) { if (!u.team) s.tally.percee++; hurt(s, u, e, dmg, undefined, parts(u, e, mur(s, u, e))); gain(s, u.team, dmg * 1.5); } return true;
+    s.fx.push({ k: 'percee', u, e, dmg: Math.round(dmg) }); if (dmg) { if (!u.team) s.tally.percee++; hurt(s, u, e, dmg, undefined, parts(u, e, mur(s, u, e))); gain(s, u.team, dmg * 1.5); if (u.eq === 'coin' && !e.dead) { e.open = Math.max(e.open, u.eqV); note(u, 'eq', 'n'); s.fx.push({ k: 'esc', u: e, text: 'Coincée' }); } } return true;
   }
   // Soutiens payables parmi ceux demandés, en gardant `left` points
   const pay = (u, list, left = 0) => { const ok = readyStr(u, left); return list.filter(q => ok.includes(q)).slice(0, Math.floor(u.tp - left)); };
@@ -196,7 +198,7 @@
   function rupture(s, u, i = 0, off = []) {
     if (!canOp(s, u, i)) return false; const op = u.m.ops[i];
     if (op.boost) { u.tp -= op.tp; u.bst = op.boost; u.bstT = BOOST_TIME; s.fx.push({ k: 'boost', u, op }); return true; }
-    const e = u.lockOn, contre = u.don === 'contre' && u.donC > 0, l = pay(u, off, contre ? 0 : op.tp); if (!contre) u.tp -= op.tp; else { u.donC = 0; note(u, 'don', 'tp', op.tp); s.fx.push({ k: 'don', u, fort: true }); } peage(s, u); const dette = u.tp < 0; if (dette) { u.hp = Math.max(1, u.hp + u.tp * u.donV * u.maxhp * (u.boss ? 0.35 : 1)); u.tp = 0; s.fx.push({ k: 'don', u, fort: true }); } s.duel = { u, e, i, op, off: l, def: [], lock: u.lock, wait: false, mise: 0, contre, dette }; u.lock = 0; engage(s, u, l);
+    const e = u.lockOn, contre = u.don === 'contre' && u.donC > 0, l = pay(u, off, contre ? 0 : op.tp); if (!contre) u.tp -= op.tp; else { u.donC = 0; note(u, 'don', 'tp', op.tp); s.fx.push({ k: 'don', u, fort: true }); } peage(s, u); const dette = u.tp < 0; if (dette) { u.hp = Math.max(1, u.hp + u.tp * u.donV * u.maxhp * (u.boss ? 0.35 : 1)); u.tp = 0; s.fx.push({ k: 'don', u, fort: true }); } s.duel = { u, e, i, op, off: l, def: [], lock: u.lock, wait: false, mise: 0, contre, dette }; u.lock = garde(u); if (u.eq === 'jonction') s.units.forEach(a => { if (a.team === u.team && a !== u && !a.dead) { note(u, 'eq', 'tp', addTp(a, u.eqV)); s.fx.push({ k: 'esc', u: a, text: 'Jonction' }); } }); engage(s, u, l);
     const m = u.don === 'tapis' ? Math.floor(u.tp) : 0; if (m) { s.duel.mise = m; u.tp -= m; s.fx.push({ k: 'esc', u, text: `Tapis : ${m} point${m > 1 ? 's' : ''}` }); }
     if (!u.team) s.count.rupture++;
     if (s.human && !e.team && e.ctrl !== 2 && readyStr(e).length) { s.duel.wait = true; return true; }
@@ -273,8 +275,9 @@
   const canAid = (s, u) => !!u.tro && !u.dead && !!u.tro.dead && !!nextAid(u) && s.lvl[u.team] >= (u.don === 'meute' ? 1 : 2) && s.over === null;
   function callAid(s, u) {
     if (!canAid(s, u)) return false;
-    const a = u.tro = nextAid(u); if (u.don === 'meute') note(u, 'don', 'n'); Object.assign(a, { dead: 0, cd: AID_CD / (u.don === 'meute' ? 1 + u.donV : 1), post: false, left: AID_TIME * u.call * (u.don === 'meute' ? 1 + u.donV : 1), cool: 0.6, x: clamp(u.x - Math.cos(u.a) * 60, R, W - R), y: clamp(u.y - Math.sin(u.a) * 60 + 30, R, H - R), a: u.a, ta: u.a, stance: a.m.modes[u.stance] ? u.stance : a.m.modes.findIndex(v => v > 0), target: null }); a.w = D.WEAPONS[a.m.arms[a.stance]];
+    const a = u.tro = nextAid(u); if (u.don === 'meute') note(u, 'don', 'n'); Object.assign(a, { dead: 0, cd: AID_CD / (u.don === 'meute' ? 1 + u.donV : 1), post: false, left: AID_TIME * (u.eq === 'cor' ? 1 + u.eqV : 1) * (u.don === 'meute' ? 1 + u.donV : 1), cool: 0.6, x: clamp(u.x - Math.cos(u.a) * 60, R, W - R), y: clamp(u.y - Math.sin(u.a) * 60 + 30, R, H - R), a: u.a, ta: u.a, stance: a.m.modes[u.stance] ? u.stance : a.m.modes.findIndex(v => v > 0), target: null }); a.w = D.WEAPONS[a.m.arms[a.stance]];
     a.lx = a.tx = a.x; a.ly = a.ty = a.y; a.la = a.a; if (!u.team) s.count.renfort++; s.fx.push({ k: 'aid', u: a }, { k: 'spawn', u: a });
+    if (u.eq === 'cor') { note(u, 'eq', 'n'); foes(s, u).forEach(q => { if (q.lockOn === u) { q.lock = 0; s.fx.push({ k: 'esc', u: q, text: 'Distraite' }); } }); }
     a.esc = s.lvl[u.team] >= D.ESC_NEED ? a.m.esc : null;
     if (a.esc) {
       const { k, val, name } = a.esc, e = nearest(s, u); s.fx.push({ k: 'esc', u, text: name });
@@ -299,7 +302,7 @@
     else if (c.effect === 'shield') { s.status[team].shield = c.dur; s.status[team].shieldBy = v; }
     else if (c.effect === 'strike') foe.forEach(e => { s.fx.push({ k: 'strike', e, dmg: Math.round(v) }); hurt(s, live[0], e, v, undefined, APPUI); });
     else if (c.effect === 'revive') us.forEach(u => { if (u.dead) u.dead = 0.01; });
-    else if (c.effect === 'open') foe.forEach(e => { e.open = Math.max(e.open, v * (1 - e.shut)); s.fx.push({ k: 'open', u: e }); });
+    else if (c.effect === 'open') foe.forEach(e => { e.open = Math.max(e.open, v); s.fx.push({ k: 'open', u: e }); });
     else if (c.effect === 'lock') live.forEach(u => { if (u.target) { u.lockOn = u.target; u.lock = 1; } });
     return true;
   }
@@ -320,6 +323,7 @@
     });
     s.fx.push({ k: 'level', team, lvl: s.lvl[team], got });
   }
+  const GROS = 80; // dégâts à partir desquels un coup arrache la « Plaque soudée »
   function hurt(s, u, e, dmg, src, part = DU[src] ? [[u, DU[src], 1]] : []) {
     if (e.dead) return; if (s.tally.first < 0) s.tally.first = u.team; const full = e.hp > e.maxhp * 0.9;
     dmg *= 1 - aidSkill(e, 'abri');
@@ -334,12 +338,16 @@
     if (e.uni) { const v = Math.min(0.5, e.uni); note(e.uniU, 'don', 'ev', dmg * v); dmg *= 1 - v; }
     { const q = s.sol.find(q => q.k === 'chantier' && q.team === e.team && dist(q, e) < ABRI); if (q) { const v = Math.min(0.6, q.v); note(q.u, 'don', 'ev', dmg * v); dmg *= 1 - v; } }
     if (e.don === 'repos') e.donC = 0;
+    if (e.eq === 'plaque' && e.eqC && dmg > GROS) { const v = Math.min(dmg, e.eqV); e.eqC = 0; dmg -= v; note(e, 'eq', 'ev', v); s.fx.push({ k: 'esc', u: e, text: 'Plaque arrachée' }); if (dmg <= 0) return; }
+    if (e.bouc > 0) { const v = Math.min(dmg, e.bouc); e.bouc -= v; dmg -= v; note(e, 'eq', 'ev', v); if (e.bouc <= 0) s.fx.push({ k: 'esc', u: e, text: 'Blindage tombé' }); if (dmg <= 0) return; }
     const brut = dmg;
     if (u.don === 'finit' && !e.boss && e.hp - dmg > 0 && e.hp - dmg < u.donV * e.maxhp) { dmg = e.hp; s.fx.push({ k: 'don', u, fort: true }); }
     if (e.hp - dmg <= 0 && !e.boss) { const g = s.units.find(a => a.don === 'sauve' && a !== e && a.team === e.team && !a.dead && a.donT <= 0 && dist(a, e) < SAUVE); if (g) { g.donT = 25; const reste = Math.min(1, g.donV) * e.maxhp; e.hp = Math.max(e.hp, reste); dmg = e.hp - reste; note(g, 'don', 'n'); s.fx.push({ k: 'don', u: g, fort: true }, { k: 'esc', u: e, text: 'Sauvée' }); } }
+    if (e.hp - dmg <= 0 && e.eq === 'reserve' && !e.sauf && !e.boss) { e.sauf = true; const reste = e.eqV * e.maxhp; e.hp = Math.max(e.hp, reste); dmg = e.hp - reste; note(e, 'eq', 'n'); note(e, 'eq', 'tp', addTp(e, 3)); s.fx.push({ k: 'esc', u: e, text: 'Cœur de réserve' }); }
     if (enCap(u, 'aspire') && src !== 'reflet') rend(u, (u.boss ? 0.35 : 1) * u.m.cap.v * Math.min(dmg, e.hp), u, 'cap');
     const pose = Math.min(dmg, e.hp), appui = part === APPUI; e.bil.pris += pose; if (appui) s.appui[u.team].d += pose; else u.deal = (u.deal || 0) + pose;
     for (const [q, k, f] of part) note(q, k, 'd', Math.min(brut, pose) * f); if (dmg > brut) note(u, 'don', 'd', pose - brut); e.hp -= dmg;
+    if (e.eq === 'condensateur' && e.hp > 0) note(e, 'eq', 'tp', addTp(e, e.eqV * pose / e.maxhp));
     gain(s, u.team, dmg);
     if (e.hp <= 0 && !e.dead) {
       e.hp = 0; e.dead = RESPAWN; e.brkT = e.bstT = 0; e.lock = e.open = e.wind = 0; e.lockOn = e.target = null; e.bil.morts++; if (appui) s.appui[u.team].k++; else u.kills++; if (!u.team) { if (src === 'op') s.tally.op++; if (full) s.tally.one++; } s.losses[e.team]++;
@@ -347,8 +355,15 @@
       if (!s.essai) s.gauge[e.team] = Math.max(0, s.gauge[e.team] - e.cost); else if (e.team) e.dead = 2; s.fx.push({ k: 'boom', x: e.x, y: e.y, e, u });
       if (s.units.some(a => a.don === 'epaves')) s.sol.push({ k: 'epave', id: s.nsol = (s.nsol || 0) + 1, x: e.x, y: e.y, t: 14 });
       if (u.don === 'finit') note(u, 'don', 'tp', addTp(u, 1)); if (s.units.some(a => a.don === 'brancard' && a !== e && a.team === e.team)) s.sol.push({ k: 'blesse', id: s.nsol = (s.nsol || 0) + 1, u: e, team: e.team, x: e.x, y: e.y, t: RESPAWN });
-      e.donC = 0; e.pas = []; e.cache = e.capD = e.scan = e.nuit = e.sonne = 0; if (e.don === 'revenant') { e.dead = RESPAWN / 2; note(e, 'don', 'n'); s.fx.push({ k: 'souffle', u: e, x: e.x, y: e.y, r: SOUFFLE }); for (const a of foes(s, e)) if (dist(a, e) < SOUFFLE) { s.fx.push({ k: 'coup', e: a, dmg: Math.round(e.donV) }); hurt(s, e, a, e.donV, 'souffle'); if (!a.dead) { a.open = Math.max(a.open, 5 * (1 - a.shut)); s.fx.push({ k: 'open', u: a }); } } }
+      e.donC = 0; e.pas = []; e.cache = e.capD = e.scan = e.nuit = e.sonne = 0; if (e.don === 'revenant') { e.dead = RESPAWN / 2; note(e, 'don', 'n'); s.fx.push({ k: 'souffle', u: e, x: e.x, y: e.y, r: SOUFFLE }); for (const a of foes(s, e)) if (dist(a, e) < SOUFFLE) { s.fx.push({ k: 'coup', e: a, dmg: Math.round(e.donV) }); hurt(s, e, a, e.donV, 'souffle'); if (!a.dead) { a.open = Math.max(a.open, 5); s.fx.push({ k: 'open', u: a }); } } }
     } else expose(s, e);
+  }
+  // Équipements : ce qui se passe à chaque pas. eqT : durée restante ; eqC : chaleur, secondes de course ou plaque en place
+  function stepEq(s, u, v) {
+    u.eqT = Math.max(0, u.eqT - DT);
+    if (u.eq === 'turbine') { u.eqC = v > 0.35 ? u.eqC + DT : 0; if (u.eqC > 0.6) note(u, 'eq', 's', DT); }
+    else if (u.eq === 'surpresseur' && !u.target) u.eqC = Math.max(0, u.eqC - DT / 3);
+    else if (u.eq === 'volet' && u.open > 0 && s.obs.some(o => dist(u, o) < o.r + R + u.eqV)) { u.open = 0; note(u, 'eq', 'n'); s.fx.push({ k: 'esc', u, text: 'Refermée' }); }
   }
   // Dons : ce qui se passe à chaque pas. v : distance parcourue pendant ce pas
   function stepDon(s, u, v) {
@@ -439,8 +454,8 @@
     u.ta = Math.atan2(e.y - u.y, e.x - u.x);
     if (u.think > 0) return;
     u.think = 0.35 + (1 - sk) * 1.1 + s.rand() * 0.3;
-    if (danger && s.obs.length && !danger.w.arc && s.rand() < sk * 0.5) {
-      const o = [...s.obs].sort((a, b) => dist(u, a) - dist(u, b))[0], a = Math.atan2(o.y - danger.y, o.x - danger.x);
+    if ((danger && !danger.w.arc || u.open > 0 && u.eq === 'volet') && s.obs.length && s.rand() < sk * (u.eq === 'volet' ? 0.9 : 0.5)) {
+      const o = [...s.obs].sort((a, b) => dist(u, a) - dist(u, b))[0], q = danger || e, a = Math.atan2(o.y - q.y, o.x - q.x);
       u.tx = o.x + Math.cos(a) * (o.r + R + 6); u.ty = o.y + Math.sin(a) * (o.r + R + 6); u.think = 0.9; return;
     }
     const want = reach(u) * (u.hp < u.maxhp * [0.15, 0.3, 0.6][tac] ? 0.95 : [0.6, 0.72, 0.86][tac]), back = Math.atan2(u.y - e.y, u.x - e.x) + (s.rand() - 0.5) * 1.1;
@@ -478,11 +493,15 @@
   // Un tir, pour une machine ou un renfort (from : qui en tire l'énergie)
   function shoot(s, u, e, from) {
     u.cool = u.w.cd * (0.92 + s.rand() * 0.16) * (u.don === 'balle' ? 2 : 1) / (enCap(u, 'forcage') ? u.m.cap.v : 1) / (u.don === 'alarme' ? 1 + u.donV * (1 - u.hp / u.maxhp) : 1);
+    const chaud = u.eq === 'surpresseur' ? 1 + u.eqV * u.eqC : 1; if (chaud > 1) u.cool /= chaud;
+    if (u.eq === 'surpresseur') { u.eqC += u.cool / 8; if (u.eqC >= 1) { u.eqC = 0; u.cool = 2.5; s.fx.push({ k: 'esc', u, text: 'Surchauffe' }); } }
     const volte = u.don === 'volte' && u.donC > 0; if (volte) { u.donC = 0; u.donT = 5; s.fx.push({ k: 'don', u, fort: true }); }
-    const aimed = volte || s.rand() < clamp(0.8 + sure(u) - elude(e), 0.3, 0.98), dodge = aimed && !volte && e.stance === 1 && s.rand() < DODGE, hit = aimed && !dodge, crit = hit && u.stance === 2 && s.rand() < CRIT; let pile = 1;
+    let redresse = false; const aimed = volte || s.rand() < clamp(0.8 + sure(u) - elude(e), 0.3, 0.98), dodge = aimed && !volte && e.stance === 1 && s.rand() < DODGE && !(redresse = u.eq === 'plomb' && s.rand() < u.eqV), hit = aimed && !dodge, crit = hit && u.stance === 2 && s.rand() < CRIT; let pile = 1;
     const dmg = hit ? (u.w.dmg + (volte ? u.donV : 0)) * dmgMult(u, e) * (0.9 + s.rand() * 0.2) * (crit ? 1.7 : 1) * (u.don === 'balle' ? u.donV : 1) * (pile = u.don === 'pari' ? (s.rand() < 0.5 ? 1 + u.donV : 0.4) : 1) : 0;
     s.fx.push({ k: 'shot', u, e, w: u.w.id, x: u.x, y: u.y, ex: e.x, ey: e.y, hit, dodge, crit, dmg: Math.round(dmg), aff: affinity(u.stance, e.stance) }); if (!hit) return;
     const plus = mur(s, u, e) * pile * (volte ? 1 + u.donV / u.w.dmg : 1) * (u.don === 'balle' ? u.donV / 2 : u.don === 'alarme' ? 1 + u.donV * (1 - u.hp / u.maxhp) : 1), part = parts(u, e, plus); if (enCap(u, 'forcage')) part.push([u, 'cap', 1 - 1 / u.m.cap.v]);
+    if (redresse) part.push([u, 'eq', 1]); else if (chaud > 1) part.push([u, 'eq', 1 - 1 / chaud]);
+    if (u.eq === 'ressort' && !e.boss) { const a = Math.atan2(e.y - u.y, e.x - u.x), v = u.eqV * u.w.cd / 0.62; e.x = clamp(e.x + Math.cos(a) * v, R, W - R); e.y = clamp(e.y + Math.sin(a) * v, R, H - R); note(u, 'eq', 'n'); }
     if (u.don === 'acharne') { u.donC = u.donE === e ? Math.min(8, u.donC + 1) : 1; u.donE = e; } else if (u.don === 'sabotage') { if (e.lock > 0) note(u, 'don', 'n'); e.lock = Math.max(0, e.lock - u.donV * (e.boss ? 0.4 : 1) * u.w.cd / 0.62); }
     hurt(s, from, e, dmg, undefined, part);
     if (u.don === 'deux') { const a = foes(s, u).find(a => a !== e && !a.cache && inZone(s, u, a)); if (a) { const v = dmg * Math.min(1, u.donV); s.fx.push({ k: 'shot', u, e: a, w: u.w.id, x: u.x, y: u.y, ex: a.x, ey: a.y, hit: true, dodge: false, crit: false, dmg: Math.round(v), aff: 1 }); hurt(s, from, a, v, undefined, [[u, 'don', 1]]); } }
@@ -518,7 +537,7 @@
       else if (u.ctrl === 1) { const e = nearest(s, u); if (e) u.ta = Math.atan2(e.y - u.y, e.x - u.x); if (u.target && canAid(s, u) && s.rand() < 0.02 * s.skill[u.team]) callAid(s, u); }
       const d = Math.hypot(u.tx - u.x, u.ty - u.y), x0 = u.x, y0 = u.y;
       if (d > 2 && !enCap(u, 'forcage')) {
-        const v = Math.min(d, u.speed * (vole ? 1.45 : 1) * (piege ? 1 - piege.v * (u.boss ? 0.5 : 1) : 1) * (u.stance === 2 ? SLOW : 1) * (1 - broken(u, 'speed')) * (u.don === 'depart' && u.donC < DEPART ? 1.2 : u.don === 'venge' && u.donT > 0 ? 1.25 : 1) * (1 + boosted(u, 'speed')) * (on(s, u.team, 'slow') ? 1 - s.status[u.team].slowBy : 1) * DT);
+        const v = Math.min(d, u.speed * (vole ? 1.45 : 1) * (u.bouc > 0 ? 0.85 : u.eq === 'graisse' && u.eqT > 0 ? 1 + u.eqV : 1) * (piege ? 1 - piege.v * (u.boss ? 0.5 : 1) : 1) * (u.stance === 2 ? SLOW : 1) * (1 - broken(u, 'speed')) * (u.don === 'depart' && u.donC < DEPART ? 1.2 : u.don === 'venge' && u.donT > 0 ? 1.25 : 1) * (1 + boosted(u, 'speed')) * (on(s, u.team, 'slow') ? 1 - s.status[u.team].slowBy : 1) * DT);
         let a = Math.atan2(u.ty - u.y, u.tx - u.x);
         if (!vole) for (const o of s.obs) { // contournement
           const od = dist(u, o), oa = norm(Math.atan2(o.y - u.y, o.x - u.x) - a);
@@ -530,7 +549,7 @@
       if (!vole) for (const o of s.obs) { if (dist(u, o) < 1) u.x -= 1; const q = dist(u, o) || 1, m = o.r + R; if (q < m) { u.x = o.x + (u.x - o.x) / q * m; u.y = o.y + (u.y - o.y) / q * m; } }
       u.x = clamp(u.x, R, W - R); u.y = clamp(u.y, R, H - R);
       u.a = norm(u.a + clamp(norm(u.ta - u.a), -u.turn * DT, u.turn * DT));
-      stepDon(s, u, Math.hypot(u.x - x0, u.y - y0)); if (s.over !== null) return;
+      stepEq(s, u, Math.hypot(u.x - x0, u.y - y0)); stepDon(s, u, Math.hypot(u.x - x0, u.y - y0)); if (s.over !== null) return;
       u.hp = Math.min(u.maxhp, u.hp + (u.boss ? 0.35 : 1) * aidSkill(u, 'soin') * u.maxhp / AID_TIME * DT);
     }
     stepSol(s);
@@ -546,8 +565,10 @@
       u.target = vis.includes(u.lockOn) ? u.lockOn : vis.sort((a, b) => dist(u, a) - dist(u, b))[0] || null;
       { const t = vis.find(e => enCap(e, 'provoque') && dist(u, e) < 330); if (t && t !== u.lockOn) { u.lockOn = u.target = t; u.lock = 0; } else if (t) u.target = t; }
       if (u.target && u.target !== u.lockOn && (u.lock <= 0.05 || !u.lockOn || u.lockOn.dead)) { u.lockOn = u.target; u.lock = 0; }
-      if (u.target && u.target === u.lockOn && u.sonne <= 0 && !on(s, u.team, 'smoke')) u.lock = Math.min(1, u.lock + u.lockRate * (1 - u.brouille) * (1 - broken(u, 'lock')) * (1 + boosted(u, 'lock')) * (1 + aidSkill(u, 'reperage')) * (1 + (u.don !== 'pointeur' && u.lockOn.marque) + (pret(u, 'affut') ? u.donV : 0)) * (!u.team && u.ctrl ? 1 + 0.01 * (s.pilot - 1) : 1) * DT);
-      else { u.lock = Math.max(0, u.lock - 0.3 * DT); if (!u.lock) u.lockOn = null; }
+      // « Œil d’Orvane » : la visée monte aussi sur une cible hors de portée ou derrière un obstacle
+      let loinV = false; if (u.eq === 'oeil' && !(u.target && u.target === u.lockOn)) { const voit = e => e && !e.dead && !e.cache && dist(u, e) < reach(u) * (1 + u.eqV); if (!u.lockOn && !u.target) { const e = nearest(s, u); if (voit(e)) { u.lockOn = e; u.lock = 0; } } if (loinV = voit(u.lockOn)) note(u, 'eq', 's', DT); }
+      if ((loinV || u.target && u.target === u.lockOn) && u.sonne <= 0 && !on(s, u.team, 'smoke')) u.lock = Math.min(1, u.lock + u.lockRate * (1 - u.brouille) * (1 - broken(u, 'lock')) * (1 + boosted(u, 'lock')) * (1 + aidSkill(u, 'reperage')) * (1 + (u.don !== 'pointeur' && u.lockOn.marque) + (pret(u, 'affut') ? u.donV : 0)) * (!u.team && u.ctrl ? 1 + 0.01 * (s.pilot - 1) : 1) * DT);
+      else { { const v = u.eq === 'lunette' && u.lock > 0 ? Math.min(0.95, u.eqV) : 0; if (v) note(u, 'eq', 's', DT); u.lock = Math.max(0, u.lock - 0.3 * (1 - v) * DT); } if (!u.lock) u.lockOn = null; }
       u.cool -= DT;
       if (s.duel) break; if (u.sonne > 0) continue;
       if (u.target && u.cool <= 0 && !enCap(u, 'terrier') && !(u.team && (s.drill || s.essai && s.essai.cible !== 'riposte'))) shoot(s, u, u.target, u);

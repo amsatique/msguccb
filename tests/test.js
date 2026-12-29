@@ -103,12 +103,10 @@ for (const m of D.MACHINES) assert(m.arms.length === 4 && m.arms.every(w => D.WE
 assert.deepEqual(G.sanitize({ v: 1, ctrl: [3, 9, 'x'], pref: [2, -5] }).ctrl, [3, 3, 1]); assert.deepEqual(G.sanitize({ v: 1, pref: [2, -5] }).pref, [2, -1, -1]);
 for (const p of D.PILOTS) assert.equal(D.MACHINES.filter(m => m.duo === p.id).length, D.PILOTS.indexOf(p) < 20 ? 1 : 0, 'une machine d’as pour ' + p.id);
 for (const m of D.MACHINES.filter(m => m.r > 1)) assert(m.ops.length === 3 && m.ops.every(o => o.name), m.id);
-// Équipements liés aux règles : points de départ, Percée, ouverture, présence du Renfort
+// Cor d'appel : le Renfort reste plus longtemps
 {
-  const mk = q => E.create({ decks: [[['bricole', 'odile', q]], [['palan', 'tiburce', null]]], aids: [[[['pelle'], []]], []] }), [a, b] = [mk(null).units[0], mk('jonction').units[0]]; assert.equal(b.tp, a.tp + 1); assert(E.create({ decks: [[['bricole', 'odile', 'jonction']], [['palan', 'tiburce', null]]], tp: [0, 4] }).units[0].tp === 1);
-  const hit = q => { const s = mk(q), [u, e] = s.units; Object.assign(u, { x: 300, y: 60, a: 0, lock: 1, lockOn: e }); Object.assign(e, { x: 420, y: 60, open: 5 }); s.rand = () => .1; const h = e.hp; E.strike(s, u); return h - e.hp; }; assert(Math.abs(hit('coin') / hit(null) - 1.45) < .01);
-  const left = q => { const s = mk(q); s.lvl[0] = 2; E.callAid(s, s.units[0]); return s.units[0].tro.left; }; assert(left('cor') > left(null) * (.99 + D.BY_ID.cor.val));
-  const open = q => { const s = E.create({ decks: [[['palan', 'tiburce', null]], [['bricole', 'odile', q]]], drill: true }), [u, e] = s.units; Object.assign(u, { x: 300, y: 60, tx: 300, ty: 60, cool: 0 }); Object.assign(e, { x: 420, y: 60, tx: 420, ty: 60, hp: e.maxhp * .751 }); s.rand = () => .1; for (let i = 0; i < 200 && !e.open; i++) E.step(s); return e.open; }; assert(Math.abs(open('volet') / open(null) - .6) < .02);
+  const mk = q => E.create({ decks: [[['bricole', 'odile', q]], [['palan', 'tiburce', null]]], aids: [[[['pelle'], []]], []] });
+  const left = q => { const s = mk(q); s.lvl[0] = 2; E.callAid(s, s.units[0]); return s.units[0].tro.left; }; assert(left('cor') > left(null) * (.99 + D.BY_ID.cor.v));
 }
 for (const p of D.PILOTS) assert(p.don && p.don.v > 0 && p.don.name && p.don.text && p.don.aide.length < 36 && !/undefined|NaN/.test(D.donText(p.don)), 'don ' + p.id);
 assert.equal(new Set(D.PILOTS.map(p => p.don.k)).size, D.PILOTS.length, 'un don différent par pilote');
@@ -281,5 +279,30 @@ for (const c of ['fixe', 'mobile', 'riposte']) {
   { const { s, u, e } = duo([['psyche', 'odile', null]]); e.don = null; u.tp = 10; assert(E.useCap(s, u)); assert.equal(u.bil.cap.n, 1); }
   { const { s, u, e, va } = duo([['braisier', 'thibault', null]]); u.don = null; s.lvl[0] = 5; s.sup[0] = [{ c: D.SUPPORTS.find(c => c.effect === 'strike'), lv: 1, used: false }]; u.cool = 1e9; assert(E.support(s, 0, 0)); assert(s.appui[0].d > 0 && !u.deal && e.bil.pris === s.appui[0].d, 'appui compté à part'); }
   for (let k = 0; k < 6; k++) { const r = E.rng(k), s = E.create({ decks: [E.enemyDeck(9, r), E.enemyDeck(9, r)], seed: k }); s.units.forEach(u => (u.ctrl = 2)); while (s.over === null) { E.step(s); s.fx.length = 0; } for (const t of [0, 1]) { const f = (l, g) => l.reduce((n, u) => n + g(u), 0), a = s.units.filter(u => u.team === t), b = s.units.filter(u => u.team !== t); assert(Math.abs(f(a, u => u.deal || 0) + s.appui[t].d - f(b, u => u.bil.pris)) < .01); assert.equal(f(b, u => u.bil.morts), s.losses[1 - t]); for (const u of a) for (const l of [u.bil.don, u.bil.cap, u.bil.aid]) assert(Object.values(l).every(Number.isFinite)); } }
+}
+// Équipements : chacun change une règle, et aucune règle n'existe en double
+{
+  assert.equal(new Set(D.EQUIPS.map(c => c.regle)).size, D.EQUIPS.length); for (const c of D.EQUIPS) assert(c.regle && c.aide && !/NaN|undefined/.test(c.force(c.v)), c.id);
+  const vus = new Set(), eq = (id, f, m = 'braisier') => { vus.add(id); const s = E.create({ decks: [[[m, 'odile', id], ['pilon', 'anselme', null]], [['cabestan', 'ismene', null], ['palan', 'maud', null]]], drill: true, seed: 5 }), [u, ami, e, e2] = s.units; s.obs = []; s.units.forEach(q => { q.don = null; q.ctrl = 0; }); const met = (q, x, y, a = 0) => Object.assign(q, { x, y, tx: x, ty: y, a, ta: a }); met(u, 300, 300); met(ami, 200, 560); met(e, 390, 300, Math.PI); met(e2, 1100, 560, Math.PI);
+    // Une Percée : coup unique et connu, pour frapper sans hasard de tir
+    const perce = (a, b) => { a.lock = 1; a.lockOn = b; b.open = 9; for (let i = 0; i < 40; i++) { const h = b.hp, n = b.bil.eq.n; a.lock = 1; a.lockOn = b; b.open = 9; if (E.strike(s, a) && (b.hp !== h || b.bil.eq.ev || b.bil.eq.n !== n)) return h - b.hp; } assert.fail('jamais touché'); };
+    f({ s, u, ami, e, e2, met, perce, va: n => { for (let i = 0; i < n * 30; i++) { E.step(s); s.fx.length = 0; } } }); };
+  eq('plaque', ({ u, e, perce }) => { const a = perce(e, u), b = perce(e, u); assert(u.bil.eq.ev > 80 && a < b && !u.eqC, 'plaque'); });
+  eq('double', ({ u, e, perce }) => { const b = u.bouc; assert(b > 50); const p = perce(e, u); assert(u.bouc < b && p < b && u.bil.eq.ev > 0, 'double'); });
+  eq('graisse', ({ u, e, perce, va, met }) => { u.hp = u.maxhp * .76; perce(e, u); assert(u.eqT > 0); met(u, 300, 100); u.tx = 900; u.brkT = 0; va(1); assert(u.x - 300 > u.speed * 1.3, 'glisse'); });
+  eq('lunette', ({ u, e, met, va }) => { u.lock = .8; u.lockOn = e; met(e, 1100, 100); va(1); assert(u.lock > .6, 'lunette'); });
+  eq('condensateur', ({ u, e, perce }) => { u.tp = 1; perce(e, u); assert(u.tp > 1 && u.bil.eq.tp > 0); });
+  eq('gyro', ({ u, e, perce }) => { perce(u, e); assert.equal(u.lock, u.eqV); });
+  eq('coin', ({ u, e, perce }) => { perce(u, e); assert(e.open >= u.eqV); });
+  eq('reserve', ({ u, e, perce }) => { u.hp = 5; perce(e, u); assert(!u.dead && u.sauf && u.hp > u.maxhp * .3); u.hp = 5; perce(e, u); assert(u.dead, 'une seule fois'); });
+  eq('jonction', ({ s, u, ami, e }) => { u.tp = 9; ami.tp = 2; u.lock = 1; u.lockOn = e; assert(E.rupture(s, u, 0)); assert(ami.tp > 2.9); });
+  eq('volet', ({ s, u, va }) => { u.open = 9; va(.1); assert(u.open > 8); s.obs = [{ x: 300, y: 380, r: 40 }]; va(.1); assert.equal(u.open, 0); });
+  eq('oeil', ({ s, u, e, met, va }) => { s.obs = [{ x: 380, y: 300, r: 30 }]; met(e, 460, 300, Math.PI); va(1.5); assert(!u.target && u.lockOn === e && u.lock > .2, 'œil'); });
+  eq('surpresseur', ({ u, e, va }) => { e.hp = e.maxhp = 1e6; va(6); assert(u.eqC > .3 && u.bil.eq.d > 0); });
+  eq('turbine', ({ u, met, va }) => { met(u, 300, 100); u.tx = 900; va(1); assert(u.eqC > .6); u.tx = u.x; va(.1); assert.equal(u.eqC, 0); });
+  eq('ressort', ({ e, va }) => { e.hp = e.maxhp = 1e6; e.tx = 900; e.speed = 0; const x = e.x; va(3); assert(e.x > x + 8); });
+  eq('plomb', ({ u, e, va }) => { e.hp = e.maxhp = 1e6; e.stance = 1; va(20); assert(u.bil.eq.d > 0, 'plomb'); });
+  { vus.add('cor'); const s = E.create({ decks: [[['braisier', 'odile', 'cor']], [['cabestan', 'ismene', null]]], aids: [[[['pelle'], []]], [[[], []]]], drill: true }), [u, e] = s.units; s.lvl[0] = 3; e.lock = .9; e.lockOn = u; assert(E.callAid(s, u)); assert.equal(e.lock, 0); }
+  assert.equal(vus.size, D.EQUIPS.length, 'chaque équipement a son test');
 }
 console.log('Tests OK');

@@ -1,7 +1,7 @@
 'use strict';
 // Données du jeu : tout l'univers (noms, machines, équipages) est original.
 // Affichée sur l'accueil ; même numéro que CACHE dans sw.js (un test le vérifie).
-const VERSION = { n: 52, date: '29/12/2026' };
+const VERSION = { n: 53, date: '29/12/2026' };
 // Machines qui ont un modèle 3D dans modeles/ ; à défaut, view3d.js les construit par code
 const MODELES = ['bricole', 'palan', 'chalumeau', 'pelle', 'cabestan', 'musaraigne', 'crecelle', 'longuevue', 'etambot', 'noctuelle', 'pilon', 'grandecrecelle', 'vieillereine', 'braisier', 'vigie', 'soute', 'gabier', 'semeuse', 'fanal', 'etrave', 'bourdon', 'mole', 'standard', 'rabot', 'scaphandre', 'cerfvolant', 'brise', 'faucheuse', 'horloge', 'echassier', 'bouee', 'alambic', 'comete', 'paravent', 'taupe', 'passerelle', 'aimant', 'psyche', 'ruche', 'ventouse', 'diapason', 'soufflet', 'metronome'];
 const RARITIES = [
@@ -359,27 +359,26 @@ const ESC = {
   marius: 'energie', firmin: 'soin', gustave: 'cadence', agathe: 'energie', zelie: 'visee', philippine: 'precision', gontran: 'energie', cyprien: 'cadence', mahaut: 'cadence', wilfrid: 'visee', blandine: 'visee', emile: 'soin', jocaste: 'cadence', anatole: 'precision', noemie: 'visee', ombeline: 'precision', thibault: 'soin', ysee: 'soin', constantin: 'cadence', aliette: 'precision',
 };
 for (const [l, t] of [[MACHINES, RENFORTS], [PILOTS, SOUTIENS]]) l.forEach(c => { const k = ESC[c.id], q = t[k], val = q.val * (1 + .2 * c.r); c.esc = { k, val, name: q.name, text: q.text(val) }; });
-const Q = (id, name, r, cost, mod, val, text) => ({ id, type: 'equipement', name, r, cost, mod, val, text });
-const MODS = { hp: 'Coque', speed: 'Vitesse', range: 'Portée', power: 'Dégâts', lock: 'Verrouillage', energy: 'Points tactiques', start: 'Départ', breach: 'Dégâts de Percée', shut: 'Durée d’ouverture', call: 'Présence des Renforts' };
-// Effet d'un équipement, en clair
-const modText = c => (c.mod === 'start' ? `+${c.val} point tactique` : `${c.mod === 'shut' ? '−' : '+'}${Math.round(c.val * 100)} %`);
+// Équipements : chacun change une règle, aucun ne donne un simple bonus. v : force au niveau 1, dite en clair par « force »
+const Q = (id, name, r, cost, v, regle, aide, force, text) => ({ id, type: 'equipement', name, r, cost, v, regle, aide, force, text });
+const p100e = v => `${Math.round(v * 100)}\u00a0%`, un = v => String(Math.round(v * 10) / 10).replace('.', ',');
 const EQUIPS = [
-  Q('plaque','Plaque soudée',0,15,'hp',.08,'Une porte de soute, en gros.'),
-  Q('graisse','Graisse de course',0,15,'speed',.07,'Sent très mauvais.'),
-  Q('lunette','Lunette d’arpenteur',0,15,'range',.06,'Graduée en unités oubliées.'),
-  Q('condensateur','Condensateur',1,28,'energy',.20,'Bourdonne quand il est content.'),
-  Q('double','Double blindage',1,30,'hp',.16,'Deux portes de soute.'),
-  Q('gyro','Gyroscope de quai',1,22,'lock',.25,'Garde le cap même quand vous le perdez.'),
-  Q('surpresseur','Surpresseur',2,45,'power',.17,'Interdit par trois règlements.'),
-  Q('oeil','Œil d’Orvane',3,45,'range',.17,'Regarde parfois ailleurs.'),
-  Q('cor','Cor d’appel',0,15,'call',.25,'Trois notes. Tout le quai connaît la troisième.'),
-  Q('jonction','Boîte de jonction',1,28,'start',1,'Déjà chargée. Ne demandez pas où.'),
-  Q('coin','Coin d’abattage',1,28,'breach',.45,'Il suffit d’une fissure.'),
-  Q('volet','Volet rapide',2,40,'shut',.40,'Se referme avant qu’on ait fini de regarder.'),
-  Q('plomb','Fil à plomb',0,15,'lock',.14,'Ne ment jamais, même en apesanteur.'),
-  Q('ressort','Ressort de culasse',0,15,'power',.05,'À ne pas démonter sans casque.'),
-  Q('turbine','Turbine de course',2,38,'speed',.18,'Gagnée aux cartes, un soir de tempête.'),
-  Q('reserve','Cœur de réserve',3,48,'energy',.40,'Bat encore. On ignore pour qui.'),
+  Q('plaque','Plaque soudée',0,15,220,'Le premier gros coup reçu après chaque arrivée sur le terrain tombe sur la plaque, pas sur la coque. Elle ne sert qu’une fois.','Le premier gros coup est pour elle', v => `Arrête ${Math.round(v)} dégâts`,'Une porte de soute, en gros.'),
+  Q('graisse','Graisse de course',0,15,.7,'Quand son blindage s’ouvre, la machine file à toute allure pendant 4 s.','Ouverte, fuyez : elle file', v => `+${p100e(v)} de vitesse`,'Sent très mauvais.'),
+  Q('lunette','Lunette d’arpenteur',0,15,.9,'Sa visée ne retombe presque plus quand la cible sort de la zone ou passe derrière un obstacle.','Cachez-vous sans perdre la visée', v => `Visée perdue ${p100e(Math.min(.95, v))} moins vite`,'Graduée en unités oubliées.'),
+  Q('condensateur','Condensateur',1,28,3.5,'Les dégâts subis se changent en points tactiques.','Encaissez pour gagner des points', v => `${un(v)} points par coque entière perdue`,'Bourdonne quand il est content.'),
+  Q('double','Double blindage',1,30,.2,'Une seconde coque par-dessus la première, à chaque arrivée. Tant qu’elle tient, la machine ne s’ouvre pas mais avance 15 % moins vite.','Lourde, puis libérée', v => `Seconde coque de ${p100e(v)}`,'Deux portes de soute.'),
+  Q('gyro','Gyroscope de quai',1,22,.5,'Après une Percée ou une Rupture, sa visée ne repart pas de zéro.','Enchaînez les attaques', v => `Visée gardée à ${p100e(Math.min(.9, v))}`,'Garde le cap même quand vous le perdez.'),
+  Q('surpresseur','Surpresseur',2,45,.85,'Plus la machine tire, plus elle tire vite. Après huit secondes de tir sans pause, elle surchauffe et se tait 2,5 s.','Tirez, puis laissez refroidir', v => `Jusqu’à +${p100e(v)} de cadence de tir`,'Interdit par trois règlements.'),
+  Q('oeil','Œil d’Orvane',3,45,.7,'Vise bien au-delà de sa portée et à travers les obstacles, sans pouvoir y tirer. Une Rupture, elle, peut partir de là.','Lancez une Rupture depuis un abri', v => `Visée à ${p100e(1 + v)} de la portée`,'Regarde parfois ailleurs.'),
+  Q('cor','Cor d’appel',0,15,.3,'Appeler un Renfort détourne l’attention : tous ceux qui visaient la machine perdent leur visée. Le Renfort reste aussi plus longtemps.','Un Renfort au bon moment', v => `Renfort présent ${p100e(v)} plus longtemps`,'Trois notes. Tout le quai connaît la troisième.'),
+  Q('jonction','Boîte de jonction',1,28,1.4,'Chacune de ses Ruptures donne des points tactiques à ses alliés.','Ses Ruptures chargent l’équipe', v => `${un(v)} point${v < 2 ? '' : 's'} par allié`,'Déjà chargée. Ne demandez pas où.'),
+  Q('coin','Coin d’abattage',1,28,4.5,'Sa Percée ne referme pas la cible : un allié peut la percer à son tour.','Percez, puis passez le relais', v => `Ouverte ${un(v)} s de plus`,'Il suffit d’une fissure.'),
+  Q('volet','Volet rapide',2,40,26,'Quand son blindage s’ouvre, toucher un obstacle le referme aussitôt.','Ouverte ? Touchez un obstacle', () => 'Fermeture immédiate','Se referme avant qu’on ait fini de regarder.'),
+  Q('plomb','Fil à plomb',0,15,.8,'Une cible en posture Éclair n’esquive presque plus ses tirs.','Visez les machines en Éclair', v => `${p100e(Math.min(1, v))} des esquives annulées`,'Ne ment jamais, même en apesanteur.'),
+  Q('ressort','Ressort de culasse',0,15,14,'Chaque tir réussi repousse un peu la cible.','Tenez l’adversaire à distance', v => `Recul de ${Math.round(v)} par tir`,'À ne pas démonter sans casque.'),
+  Q('turbine','Turbine de course',2,38,.15,'Tant que la machine reste en mouvement, les tirs adverses la manquent plus souvent. À l’arrêt, aucun effet.','Ne vous arrêtez pas', v => `+${p100e(v)} d’esquive en mouvement`,'Gagnée aux cartes, un soir de tempête.'),
+  Q('reserve','Cœur de réserve',3,48,.35,'Une fois par combat, le coup qui devait détruire la machine la laisse debout, avec trois points tactiques.','Une seconde chance, une seule', v => `Repart avec ${p100e(v)} de coque`,'Bat encore. On ignore pour qui.'),
 ];
 // Appuis : un seul appel par combat, disponible à partir d'une cadence d'équipe.
 const S = (id, name, r, need, effect, val, dur, desc, text) => ({ id, type: 'appui', name, r, need, effect, val, dur, desc, text });
@@ -408,4 +407,4 @@ const MAPS = [
   { name: 'Serre orbitale', theme: 'serre', terrain: 'vide', obs: [[470,320,40],[730,320,40],[600,110,36],[600,530,36],[330,200,26],[870,440,26]] },
 ];
 const COST_LIMIT = 1000, AID_LIMIT = 1800, AID_SLOTS = 3, PULL_COST = 100, PULL10_COST = 900, MAX_LEVEL = 5;
-if (typeof module !== 'undefined') module.exports = { CAPS, DONS, DON_FORT, DON_CADENCE, donText, SIGNE, CRIS, VERSION, MODELES, ESC_NEED, BOOSTS, AID_LIMIT, AID_SLOTS, RARITIES, WEAPONS, TERRAINS, MACHINES, PILOTS, EQUIPS, SUPPORTS, MODS, CARDS, BY_ID, MAPS, COST_LIMIT, PULL_COST, PULL10_COST, MAX_LEVEL };
+if (typeof module !== 'undefined') module.exports = { CAPS, DONS, DON_FORT, DON_CADENCE, donText, SIGNE, CRIS, VERSION, MODELES, ESC_NEED, BOOSTS, AID_LIMIT, AID_SLOTS, RARITIES, WEAPONS, TERRAINS, MACHINES, PILOTS, EQUIPS, SUPPORTS, CARDS, BY_ID, MAPS, COST_LIMIT, PULL_COST, PULL10_COST, MAX_LEVEL };
