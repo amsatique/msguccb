@@ -1,5 +1,6 @@
 // Vue 3D : machines, terrain et effets (modèles originaux).
 import * as T from './vendor/three.module.js';
+import { Effets } from './effets.js';
 import { lieu, terrain, hangar, chargeLieux, LIEUX, CAISSE, chargeCaisse } from './lieux.js';
 const TEAM = ['#f0b429', '#c2478a'];
 const ramp = new T.DataTexture(new Uint8Array([95, 175, 255]), 3, 1, T.RedFormat); ramp.needsUpdate = true;
@@ -59,7 +60,7 @@ function skinned(q, m, team, qui) {
   PARENT.forEach((p, i) => { const a = at(i), o = p < 0 ? [0, 0, 0] : at(p); bones[i].position.set(a[0] - o[0], a[1] - o[1], a[2] - o[2]); (p < 0 ? hold : bones[p]).add(bones[i]); });
   hold.updateMatrixWorld(true); const inv = hold.matrixWorld.clone().invert(), sk = new T.Skeleton(bones, bones.map(b => inv.clone().multiply(b.matrixWorld).invert()));
   sk.computeBoneTexture(); const os = sk.boneMatrices; os.elements = new T.Matrix4().elements; // tableau des 12 os, lu tel quel par le programme graphique
-  for (const [g, mat] of [[q.g, skin(q, tint, qui, m.teinte, m.livree)], [q.s, ghost]]) { const o = new T.SkinnedMesh(g, mat); o.bind(sk, new T.Matrix4()); o.bindMatrix = os; o.boundingSphere = new T.Sphere(V(), 1); o.frustumCulled = false; if (mat === ghost) o.renderOrder = -1; hold.add(o); }
+  for (const [g, mat] of [[q.g, skin(q, tint, qui, m.teinte, m.livree)], [q.s, ghostOs]]) { const o = new T.SkinnedMesh(g, mat); o.bind(sk, new T.Matrix4()); o.bindMatrix = os; o.boundingSphere = new T.Sphere(V(), 1); o.frustumCulled = false; if (mat === ghostOs) o.renderOrder = -1; hold.add(o); }
   let gm = new T.Group(), tip = 0; const on = q.canon ? 0 : 3, a = at(on);
   if (!q.canon) { const w = arm(m, tint); gm = w.g; tip = w.tip; gm.rotation.z = -Math.PI / 2; }
   gm.scale.setScalar(1.05 / size); gm.position.set(q.hand[0] - a[0], q.hand[1] - a[1], q.hand[2] - a[2]); bones[on].add(gm);
@@ -74,6 +75,7 @@ function pose(v, t, walk, recoil, wind) {
   for (const [i, ph, z] of [[6, 0, 1], [9, Math.PI, -1]]) { const q = Math.sin(v.phase + ph), c = Math.max(0, Math.cos(v.phase + ph)), h = .1 + q * .45 * run, k = -.16 - c * .65 * run; b[i].rotation.set(z * .04, 0, h + .03 + .1 * run); b[i + 1].rotation.z = k; b[i + 2].rotation.z = -(h + k) * .85; }
   b[2].rotation.set(.06, 0, .1 + wind * .25 + s * .06 * run); b[3].rotation.set(.08, 0, 1.38 - recoil * .25);
   if (v.choc) { const k = v.choc * v.choc; b[0].rotation.z += .42 * k; b[0].position.y -= L * .1 * k; for (const i of [6, 9]) { b[i].rotation.z -= .2 * k; b[i + 1].rotation.z -= .35 * k; } }
+  if (v.salut) { const k = Math.min(1, v.salut), e = k * k * (3 - 2 * k); b[3].rotation.z += 1.35 * e; b[2].rotation.z += .35 * e; b[1].rotation.z = .16 * e; } else b[1].rotation.z = 0;
   const mal = v.mal || 0; if (mal) { b[0].rotation.z -= .13 * mal; b[0].rotation.x = Math.sin(t * 2.3) * .03 * mal + Math.max(0, s) * .1 * run * mal; } b[4].scale.setScalar(v.manchot ? .01 : 1);
   if (v.chute !== undefined) { const k = clamp(v.chute / .4, 0, 1); b[0].position.y -= L * .16 * k; for (const i of [6, 9]) { b[i].rotation.z += .55 * k; b[i + 1].rotation.z -= 1.05 * k; b[i + 2].rotation.z += .5 * k; } }
   b[4].rotation.set(-.05, 0, -s * .4 * run); b[5].rotation.set(-.05, 0, .35 + .3 * run); b[1].rotation.y = Math.sin(t * .6 + v.hip) * .18;
@@ -93,12 +95,15 @@ const extent = v => { v.root.updateMatrixWorld(true); const b = new T.Box3().set
 // pour chaque point de l'écran, faisait passer l'iPad de 58 à 39 images/s. Le pochoir évite que deux ombres
 // superposées se foncent ; sous le sol ou hors du plancher (aire), rien n'est dessiné. Une forme simplifiée par machine.
 const SOL = { pente: { value: new T.Vector2() }, aire: { value: new T.Vector4() } };
-const ghost = new T.MeshBasicMaterial({ color: '#120d1c', transparent: true, opacity: .46, depthWrite: false, side: T.DoubleSide, fog: false, stencilWrite: true, stencilRef: 1, stencilFunc: T.NotEqualStencilFunc, stencilZPass: T.ReplaceStencilOp });
+// forceSinglePass : sinon three.js dessine deux fois, et reconfigure à chaque image, toute matière transparente à deux faces
+const ghost = new T.MeshBasicMaterial({ forceSinglePass: true, color: '#120d1c', transparent: true, opacity: .46, depthWrite: false, side: T.DoubleSide, fog: false, stencilWrite: true, stencilRef: 1, stencilFunc: T.NotEqualStencilFunc, stencilZPass: T.ReplaceStencilOp });
 ghost.onBeforeCompile = s => {
   Object.assign(s.uniforms, SOL); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform vec2 pente;\nvarying vec3 vSol;').replace('#include <project_vertex>', 'vec4 mvPosition = modelMatrix * vec4(transformed, 1.);\nvSol.z = mvPosition.y;\nmvPosition.xz -= pente * max(mvPosition.y, 0.);\nmvPosition.y = .8;\nvSol.xy = mvPosition.xz;\nmvPosition = viewMatrix * mvPosition;\ngl_Position = projectionMatrix * mvPosition;');
   s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 aire;\nvarying vec3 vSol;').replace('#include <map_fragment>', 'if (vSol.z < .5 || any(greaterThan(abs(vSol.xy - aire.xy), aire.zw))) discard;');
 };
-ghost.customProgramCacheKey = () => 'ombre'; ghost.visible = false; // seulement en combat : fiches et caisses n'ont pas de pochoir
+ghost.customProgramCacheKey = () => 'ombre';
+// Une matière par genre de maillage : partagée entre machines articulées et objets fixes, elle serait reconfigurée à chaque alternance
+const ghostOs = ghost.clone(); ghostOs.onBeforeCompile = ghost.onBeforeCompile; ghostOs.customProgramCacheKey = ghost.customProgramCacheKey; ghost.visible = ghostOs.visible = false; // seulement en combat : fiches et caisses n'ont pas de pochoir
 function caster(v) {
   v.root.updateMatrixWorld(true); const inv = v.root.matrixWorld.clone().invert(), out = [], q = V(), M = new T.Matrix4();
   v.root.traverse(o => { const s = o.userData.ombre; if (!s) return; const p = s.attributes.position; M.multiplyMatrices(inv, o.matrixWorld); for (const i of s.index.array) { q.fromBufferAttribute(p, i).applyMatrix4(M); out.push(q.x, q.y, q.z); } });
@@ -132,10 +137,10 @@ function etoiles(g, R) {
 function astre(g, q) {
   if (q.planet) { const m = new T.Mesh(new T.SphereGeometry(900, 40, 24), own(new T.MeshBasicMaterial({ color: q.planet[0], fog: false }))); m.position.set(1500, 500, -4200); g.add(m); if (q.planet[1]) { const o = new T.Mesh(new T.RingGeometry(1150, 1700, 72), own(new T.MeshBasicMaterial({ color: '#efdcb8', side: T.DoubleSide, transparent: true, opacity: .75, fog: false }))); o.position.copy(m.position); o.rotation.set(1.25, .35, 0); g.add(o); } }
 }
-const flat = (c, o) => own(new T.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, side: T.DoubleSide }));
+const flat = (c, o) => own(new T.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, side: T.DoubleSide, forceSinglePass: true }));
 
 // Fumée, poussière et flammes : des points ronds aux bords fondus, tous dessinés en une passe
-const NB = 220, bouffee = () => own(new T.ShaderMaterial({
+const NB = 300, bouffee = () => own(new T.ShaderMaterial({
   transparent: true, depthWrite: false, uniforms: { h: { value: 500 } },
   vertexShader: 'attribute vec4 teinte;attribute float taille;uniform float h;varying vec4 c;void main(){c=teinte;vec4 p=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*p;gl_PointSize=c.a>0.?min(256.,taille*h*projectionMatrix[1][1]/-p.z):0.;}',
   fragmentShader: 'varying vec4 c;void main(){vec2 d=gl_PointCoord*2.-1.;float r=dot(d,d);if(r>1.)discard;gl_FragColor=vec4(c.rgb*(1.08-.22*gl_PointCoord.y),c.a*(1.-r)*(1.4-.4*r));\n#include <colorspace_fragment>\n}',
@@ -164,7 +169,7 @@ const View3D = {
   start(cv, s, E) {
     this.stop(); if (!this.charges().length) return false;
     try { this.r ??= new T.WebGLRenderer({ canvas: cv, antialias: true, stencil: true, powerPreference: 'high-performance' }); } catch { this.ok = false; return false; }
-    this.E = E; this.s = s; this.cv = cv; this.shade(true); this.t = this.nuit = 0; this.ciel = null; this.film = false; this.cine = this.gros = null; this.load = []; if (this.best === undefined) { try { const q = JSON.parse(localStorage.getItem('rupture-3d')); if (q && q.n === VERSION.n) { this.best = clamp(+q.best || 0, 0, 1.5); } } catch { /* réglage absent */ } } this.pr = this.best || Math.min(1.5, devicePixelRatio || 1); if (this.banc) this.pr = this.banc;
+    this.E = E; this.s = s; this.cv = cv; this.shade(true); this.t = this.nuit = 0; this.fete = null; this.ciel = null; this.film = false; this.cine = this.gros = null; this.load = []; if (this.best === undefined) { try { const q = JSON.parse(localStorage.getItem('rupture-3d')); if (q && q.n === VERSION.n) { this.best = clamp(+q.best || 0, 0, 1.5); } } catch { /* réglage absent */ } } this.pr = this.best || Math.min(1.5, devicePixelRatio || 1); if (this.banc) this.pr = this.banc;
     const kind = s.map.theme, q = THEME[kind], sc = this.sc = new T.Scene(); sc.background = new T.Color(q.sky); sc.fog = new T.Fog(q.sky, 1700, 3600); this.sun = lights(sc, q); sc.add(ground(kind), decor(s, kind, q));
     this.cam = new T.PerspectiveCamera(30, 1, 20, 9000); this.home = V(); this.look = V(600, 0, 320); this.fx = []; this.u = new Map();
     this.pose_but(s); this.poses = new Map();
@@ -177,10 +182,10 @@ const View3D = {
     }
     this.bits = new T.InstancedMesh(new T.OctahedronGeometry(.5, 1), own(new T.MeshBasicMaterial()), 160); this.bits.frustumCulled = false; this.bit = [...Array(160)].map(() => ({ t: 0, p: V(), v: V(), s: 1, d: 1 })); this.bi = 0; for (let i = 0; i < 160; i++) this.bits.setColorAt(i, new T.Color('#fff')); sc.add(this.bits);
     const g = new T.BufferGeometry(), att = (n, k) => { const a = new T.BufferAttribute(new Float32Array(NB * k), k); a.setUsage(T.DynamicDrawUsage); g.setAttribute(n, a); return a; }; this.nuage = new T.Points(g, bouffee()); this.nuage.frustumCulled = false; this.nuage.renderOrder = 5; this.na = [att('position', 3), att('teinte', 4), att('taille', 1)];
-    this.puf = [...Array(NB)].map(() => ({ t: 0, d: 1, p: V(), v: V(), c: new T.Color(), a: 0, r: 1, r2: 1 })); this.pi = 0; this.suite = []; this.sol = POUSSIERE[kind]; sc.add(this.nuage);
+    this.puf = [...Array(NB)].map(() => ({ t: 0, d: 1, p: V(), v: V(), c: new T.Color(), a: 0, r: 1, r2: 1 })); this.pi = 0; this.suite = []; this.sol = POUSSIERE[kind] || '#a7a5a0'; sc.add(this.nuage); Effets.start(this, s); if (!s.essai && !s.drill) s.units.forEach(u => Effets.largue(this.u.get(u), .15 + .16 * u.i));
     return true;
   },
-  shade(on) { ghost.visible = on; },
+  shade(on) { ghost.visible = ghostOs.visible = on; },
   keep() { try { localStorage.setItem('rupture-3d', JSON.stringify({ n: VERSION.n, best: this.best })); } catch { /* stockage plein */ } },
   // Tout compiler et envoyer à la carte graphique avant le combat : sinon la première Rupture saccade
   warm() {
@@ -189,7 +194,7 @@ const View3D = {
     // Gardés cachés jusqu'à la fin : un programme sans matériau est libéré, donc recompilé au premier tir
     this.fx.forEach(f => { f.m.visible = false; if (f.cable) f.cable.visible = false; }); this.fx = [];
   },
-  stop() { this.shade(false); if (this.sc) { drop(this.sc); this.bits.dispose(); } this.sc = null; this.u = null; },
+  stop() { this.shade(false); Effets.stop(); if (this.sc) { drop(this.sc); this.bits.dispose(); } this.sc = null; this.u = null; },
   resize(w, h) {
     if (!this.sc) return 1; this.w = w; this.h = h; this.r.setPixelRatio(this.pr); this.r.setSize(w, h, false); const c = this.cam; c.aspect = w / h; c.updateProjectionMatrix();
     const tilt = h > w ? 1.02 : .9, pts = [[0, 0, 0], [1200, 0, 0], [0, 0, 640], [1200, 0, 640], [90, 85, 20], [1110, 85, 20]].map(p => V(...p));
@@ -223,7 +228,7 @@ const View3D = {
   // Impact d'un tir : éclat, étincelles et bouffée, selon l'arme
   touche(b, w) { this.ball(b, w === 'mortier' ? 26 : 13, '#ffb45a', .16, 2); this.spark(b.x, b.y, b.z, w === 'rivet' ? 4 : 8, 210, '#ffd27a', 3); if (w === 'mortier') this.explose(b, .42); else this.puff(b.x, b.y, b.z, 2, '#5a5654', { r: 7, r2: 24, a: .42, d: .6, sp: 20, haut: 26 }); },
   event(f) {
-    if (!this.sc) return; const hit = e => V(e.x, 34, e.y);
+    if (!this.sc) return; const hit = e => V(e.x, 34, e.y); Effets.event(f);
     if (f.k === 'shot') {
       const v = this.u.get(f.u), a = this.muzzle(f.u), b = hit({ x: f.ex + (f.hit ? 0 : 34), y: f.ey + (f.hit ? 0 : 26) }), w = f.w, fin = () => { if (!f.hit) return; this.touche(b, w); const e = this.u.get(f.e); if (e && (w === 'mortier' || w === 'harpon')) e.choc = Math.max(e.choc, .4); }; v.recoil = 1;
       if (w === 'rivet') for (let i = 0; i < 3; i++) this.tard(i * .055, () => { const p = b.clone().add(V((Math.random() - .5) * 14, (Math.random() - .5) * 12, (Math.random() - .5) * 14)); this.ball(a, 9, '#ffc46a', .06, 2); this.bolt(a, p, 1.5, '#ffb24d', .13); if (i === 2) fin(); });
@@ -303,7 +308,9 @@ const View3D = {
     return at(70, 80 * s, 165);
   },
   // Ralenti de fin de combat : terrain sans repères, caméra sur l'attaquant puis sur la cible
-  rejoue(u, e, d) { this.film = true; this.fx.forEach(f => { this.sc.remove(f.m); drop(f.m); if (f.cable) { this.sc.remove(f.cable); drop(f.cable); } }); this.fx = []; this.suite = []; this.puf.forEach(b => { b.t = 0; }); this.bit.forEach(b => { b.t = 0; }); for (const [q, v] of this.u) { if (q.dead) v.chute = 9; v.px = q.x; v.py = q.y; } this.focus(u, e); Object.assign(this.cine, { d, t: .4, garde: true }); },
+  rejoue(u, e, d) { this.film = true; this.fete = null; this.fx.forEach(f => { this.sc.remove(f.m); drop(f.m); if (f.cable) { this.sc.remove(f.cable); drop(f.cable); } }); this.fx = []; this.suite = []; this.puf.forEach(b => { b.t = 0; }); this.bit.forEach(b => { b.t = 0; }); for (const [q, v] of this.u) { if (q.dead) v.chute = 9; v.px = q.x; v.py = q.y; v.salut = 0; v.tombe = null; } this.focus(u, e); Object.assign(this.cine, { d, t: .4, garde: true }); },
+  // Victoire : les machines encore debout lèvent leur arme, caméra sur la meilleure
+  salue(u, d) { this.film = true; this.focus(u, { x: u.x + Math.cos(u.a) * 100, y: u.y + Math.sin(u.a) * 100 }); Object.assign(this.cine, { d: d + .4, garde: true, haut: 20 }); const q = this.cine; q.p.x += (q.p.x - u.x) * .6; q.p.z += (q.p.z - u.y) * .6; this.fete = u.team; },
   impact(e, u) { const c = this.cine; if (!c) return; this.focus(e, u); Object.assign(this.cine, { d: c.d, t: Math.max(.4, c.t), garde: true }); },
   focus(u, e, cote = 0) { this.cine = { u, e, t: 0, d: 1.7, p: this.spot(u, e), cote }; },
   // Objectif de mission : cercle au sol à la couleur du camp qui avance, camion, capsules parachutées
@@ -335,7 +342,7 @@ const View3D = {
     if (b.pool) b.pool.forEach((q, i) => { const l = o.l.find(l => l.id % 2 === i); q.visible = !!l; if (!l) return; if (q.userData.id !== l.id) { q.userData.id = l.id; q.userData.t = 0; } const u = q.userData; u.t += dt; const k = Math.min(1, u.t / .7); if (k === 1 && !u.sol) { u.sol = 1; this.puff(l.x, 5, l.y, 8, this.sol, { r: 12, r2: 40, a: .45, d: .9, sp: 60, haut: 8 }); } else if (k < 1) u.sol = 0; q.position.set(l.x, 0, l.y); u.m.position.y = (1 - k) * (1 - k) * 420; u.h.scale.setScalar(1 + .12 * Math.sin(this.t * 4)); });
   },
   render(sel, dt, shake, live) {
-    const s = this.s, c = this.cam; this.t += dt; this.bouge_but(s, dt); this.bouge_sol(s, dt);
+    const s = this.s, c = this.cam; this.t += dt; this.bouge_but(s, dt); this.bouge_sol(s, dt); Effets.frame(dt, live && !this.film);
     // Fanal noir : la lumière tombe avant le tir, puis revient d'un coup
     if (this.nuit) { this.nuit = Math.max(0, this.nuit - dt); const k = this.nuit > .24 ? .1 : 1 - .9 * this.nuit / .24; this.sun.intensity = 2.5 * k; this.sc.children[0].intensity = 1.5 * k; const q = this.ciel ??= this.sc.background.clone(); this.sc.background.copy(q).multiplyScalar(k); this.sc.fog.color.copy(this.sc.background); if (!this.nuit) this.ciel = null; }
     // Sous 54 images/s de moyenne sur 45 images : définition réduite.
@@ -347,7 +354,8 @@ const View3D = {
       if (!on) { v.px = u.x; v.py = u.y; this.wreck(v, u, dt); continue; }
       if (v.chute !== undefined) { v.chute = undefined; v.root.rotation.z = 0; } this.wear(v, u, live ? dt : 0);
       const m = Math.hypot(u.x - v.px, u.y - v.py); v.px = u.x; v.py = u.y; if (live && dt) { v.phase += Math.min(m, 20) * .09; const n = Math.floor(v.phase / Math.PI + .5); if (v.pasN !== undefined && n !== v.pasN && v.walk > .3) this.pas(v, u, n); v.pasN = n; v.walk += (clamp(m / dt / 45, 0, 1) - v.walk) * Math.min(1, dt * 9); } v.recoil = Math.max(0, v.recoil - dt * 7); v.choc = Math.max(0, v.choc - dt * 2.2); v.wind += ((u.wind ? 1 : 0) - v.wind) * Math.min(1, dt * 7);
-      v.haut = (v.haut || 0) + ((u.capD > 0 ? { vol: 46, terrier: -150 }[u.m.cap.k] || 0 : 0) - (v.haut || 0)) * Math.min(1, dt * 5); v.root.position.set(u.x, v.haut, u.y); v.root.rotation.y = -u.a; const F = v.fente; if (F) { if ((F.t += dt) >= F.d) v.fente = null; else { const ez = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, q = F.saut ? +(F.t > .2 && F.t < F.d - .15) : ez(F.t / .26) * (1 - ez((F.t - F.d + .24) / .24)); v.root.position.x += (F.x - u.x) * q; v.root.position.z += (F.z - u.y) * q; if (F.saut && q) v.root.rotation.y += Math.PI; } }
+      v.haut = (v.haut || 0) + ((u.capD > 0 ? { vol: 46, terrier: -150 }[u.m.cap.k] || 0 : 0) - (v.haut || 0)) * Math.min(1, dt * 5); v.root.position.set(u.x, v.haut + Effets.chute(v, u, live ? dt : 0), u.y); v.root.rotation.y = -u.a; const F = v.fente; if (F) { if ((F.t += dt) >= F.d) v.fente = null; else { const ez = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, q = F.saut ? +(F.t > .2 && F.t < F.d - .15) : ez(F.t / .26) * (1 - ez((F.t - F.d + .24) / .24)); v.root.position.x += (F.x - u.x) * q; v.root.position.z += (F.z - u.y) * q; if (F.saut && q) v.root.rotation.y += Math.PI; } }
+      if (this.fete === u.team && this.film) { v.salut = (v.salut || 0) + dt * 2.6; if (dt && Math.random() < dt * 9) this.spark(u.x + (Math.random() - .5) * 60, 120, u.y + (Math.random() - .5) * 60, 2, 160, TEAM[u.team], 6); }
       pose(v, this.t + u.i, v.fente && !v.fente.saut ? 1 : v.walk, v.recoil, v.wind); v.ring.position.set(u.x, 4, u.y);
       const k = this.E.reach(u) / 1000; v.pivot.position.x = u.x; v.pivot.position.z = u.y; v.pivot.rotation.y = -u.a; v.zone.geometry = area(u.w); v.zone.scale.set(k, u.w.shape === 'lane' ? 1 : k, 1); v.zone.material.opacity = u.team ? (u.wind ? .42 : u.target ? .14 : .05) : u.i === sel ? .3 : .12;
       if (v.mark) { v.mark.position.set(u.tx, 0, u.ty); v.mark.rotation.y = -u.ta; v.mark.children[0].material.opacity = u.i === sel ? .95 : .45; const h = this.handle(u); v.knob.position.set(h.x, 6, h.y); }
@@ -365,7 +373,7 @@ const View3D = {
     this.nuage.visible = vifs > 0; if (vifs) { np.needsUpdate = nc.needsUpdate = nt.needsUpdate = true; this.nuage.material.uniforms.h.value = this.h * this.pr; }
     // Caméra : plan large, ou rapprochée au départ d'une Rupture
     const pos = this.home.clone(), look = this.look.clone(); let fov = 30;
-    if (this.cine) { const q = this.cine; q.t += dt; if (q.t >= q.d || (q.u.dead && !q.garde)) this.cine = null; else { const e = clamp(Math.min(q.t / .4, (q.d - q.t) / .35), 0, 1), k = e * e * (3 - 2 * e), h = clamp(this.u.get(q.u).top / 88, 1, 1.9); pos.lerp(q.p, k); look.lerp(V(q.u.x, 46 * h, q.u.y), k); fov = 30 + 12 * k; if (q.cote) { const haut = this.h > this.w; c.setViewOffset(this.w, this.h, haut ? 0 : -q.cote * .17 * k * this.w, haut ? -.26 * k * this.h : 0, this.w, this.h); } } }
+    if (this.cine) { const q = this.cine; q.t += dt; if (q.t >= q.d || (q.u.dead && !q.garde)) this.cine = null; else { const e = clamp(Math.min(q.t / .4, (q.d - q.t) / .35), 0, 1), k = e * e * (3 - 2 * e), h = clamp(this.u.get(q.u).top / 88, 1, 1.9); pos.lerp(q.p, k); look.lerp(V(q.u.x, 46 * h + (q.haut || 0), q.u.y), k); fov = 30 + 12 * k; if (q.cote) { const haut = this.h > this.w; c.setViewOffset(this.w, this.h, haut ? 0 : -q.cote * .17 * k * this.w, haut ? -.26 * k * this.h : 0, this.w, this.h); } } }
     if (!this.cine?.cote && c.view?.enabled) c.clearViewOffset();
     if (this.cine) for (const [u, v] of this.u) if (u !== this.cine.u && !u.dead) { const dx = this.cine.u.x - pos.x, dz = this.cine.u.y - pos.z, k = clamp(((u.x - pos.x) * dx + (u.y - pos.z) * dz) / (dx * dx + dz * dz), 0, 1); if (k < .97 && Math.hypot(pos.x + dx * k - u.x, pos.z + dz * k - u.y) < 62) v.root.visible = false; }
     const gros = this.cine && this.cine.u; if (gros !== this.gros) { this.u.get(this.gros)?.pres?.(false); this.u.get(gros)?.pres?.(true); this.gros = gros; }

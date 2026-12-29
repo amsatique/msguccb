@@ -97,6 +97,13 @@ const Battle = (() => {
     for (const q of f) { if (q.k === 'wind') q.u.manoeuvre = q.op.name; if ((q.k === 'rupture' || q.k === 'percee') && q.dmg && q.u.team === 0 && e.units.includes(q.u) && q.dmg > val) { best = q; val = q.dmg; } }
     const m = mort.find(q => e.units.includes(q.u)); if (!best && m) { best = m; val = 60; } if (best) { val += mort.length * 260; if (!clip || val >= clip.val) { const q = mort.find(w => w.e === best.e); clip = { val, u: best.u, e: best.e, k: best.k, dmg: best.dmg, mort: !!q, nom: best.k === 'rupture' ? best.u.manoeuvre : best.k === 'percee' ? 'Percée' : 'Coup décisif', av: Math.min(bande.length - 1, best.k === 'rupture' ? Math.round((Engine.WIND + .25) / Engine.DT) : 34), l: null, ap: 40 }; clip.l = bande.slice(-clip.av - 1); } }
   }
+  // Fin gagnée : pose de victoire avant le ralenti ; un doigt suffit pour passer
+  function salut(r, suite) {
+    const l = r.units.filter(u => !u.team && !u.dead).sort((a, b) => (b.deal || 0) - (a.deal || 0)), D = 1.7; if (!l.length) return setTimeout(suite, 900); let t = 0, last = 0, id = 0, fini = false;
+    const b = $('film'), stop = () => { if (fini) return; fini = true; cancelAnimationFrame(id); b.hidden = true; b.onclick = null; document.body.classList.remove('cinema'); v3.film = false; v3.fete = null; suite(); };
+    b.innerHTML = `<div><small>Victoire</small><b>${l[0].m.name}</b><span>${l[0].p.name}</span></div><em>Touchez pour passer</em>`; b.hidden = false; b.onclick = stop; document.body.classList.add('cinema'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); v3.salue(l[0], D);
+    const pas = now => { id = requestAnimationFrame(pas); const dt = last ? Math.min(.1, (now - last) / 1000) : 0; last = now; v3.render(-1, dt, 0, true); if ((t += dt) >= D) stop(); }; id = requestAnimationFrame(pas);
+  }
   // Rejoue la séquence au ralenti : l'attaquant d'abord, la cible à l'impact ; un doigt suffit pour passer
   function film(e, fin) {
     const c = clip, l = acteurs(e), avant = l.map(u => [u.x, u.y, u.a, u.dead, u.hp, u.wind, u.tx, u.ty, u.ta]), but = e.obj && [e.obj.x, e.obj.y], b = $('film'), total = c.av + 42; let t = 0, der = -1, last = 0, id = 0;
@@ -196,7 +203,7 @@ const Battle = (() => {
       guide?.tick(s); vitesses(gel > 0 || Duel.on ? 0 : dt); if (s.duel?.wait && !Duel.on) touches.clear(); Duel.tick(s); fx(); if (!cine) parts = parts.filter(p => (p.t -= dt) > 0); shake = Math.max(0, shake - dt * 30); if (note && (note.t -= dt) <= 0) note = null;
     }
     const real = glide(); draw(dt); real.forEach(([u, x, y, a]) => { u.x = x; u.y = y; u.a = a; }); hud();
-    if (s.over !== null && !paused) { const r = s; r.perf = report(); Radio.tait(); Musique.va(null); if (!r.drill && !r.quit) Sound.fin(r.over === 0); cancelAnimationFrame(raf); s = null; finCoupe(); Duel.close(); guide?.stop(); guide = null; const fini = () => { v3.stop(); $('battle').hidden = true; document.body.classList.remove('fighting'); done(r); }; setTimeout(() => { if (clip && !r.drill && !r.essai && !calm.matches) film(r, fini); else fini(); }, r.essai ? 60 : 900); }
+    if (s.over !== null && !paused) { const r = s; r.perf = report(); Radio.tait(); Musique.va(null); if (!r.drill && !r.quit) Sound.fin(r.over === 0); cancelAnimationFrame(raf); s = null; finCoupe(); Duel.close(); guide?.stop(); guide = null; const fini = () => { v3.stop(); $('battle').hidden = true; document.body.classList.remove('fighting'); done(r); }; const suite = () => { if (clip && !r.drill && !r.essai && !calm.matches) film(r, fini); else fini(); }; if (r.over === 0 && !r.drill && !r.essai && !r.quit && !calm.matches) salut(r, suite); else setTimeout(suite, r.essai ? 60 : 900); }
   }
   // Machine ouverte : quatre équerres, verte à prendre, rouge à protéger
   function mark(u, x, y, r) {
