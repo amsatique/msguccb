@@ -155,6 +155,7 @@ let live; const stop = setTimeout(() => { console.error('Test bloqué : arrêt a
     const tp = dx => pos.map((q, id) => ({ x: q.x + dx, y: q.y, id }));
     const x0 = await js(`Battle.state.units.slice(0,2).map(u=>u.tx)`); await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: tp(0) }); await send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: tp(150) }); await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     const x1 = await js(`Battle.state.units.slice(0,2).map(u=>u.tx)`); assert(x1.every((v, i) => v > x0[i] + 100), 'deux doigts : ' + x0 + ' -> ' + x1);
+    for (let i = 0; i < 60 && await js(`document.querySelector('#radio').hidden`); i++) await wait(50); assert(await js(`document.querySelector('#radio q').textContent.length>3`), 'radio des pilotes');
     await wait(3000); await shot('7-combat');
     // Rupture : écran dédié, puis lancement
     await js(`(()=>{const s=Battle.state,u=s.units[0],e=s.units[3];s.duel=null;s.drill=true;Duel.close();s.obs.length=0;s.units.forEach(q=>{q.wind=0;q.hp=q.maxhp=1e6});s.units[4].dead=s.units[5].dead=60;u.dead=e.dead=0;u.x=u.tx=500;u.y=u.ty=300;e.x=e.tx=600;e.y=e.ty=300;u.a=0;e.tp=0;u.lock=1;u.lockOn=e;u.tp=10})()`);

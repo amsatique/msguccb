@@ -81,6 +81,7 @@ Manœuvres (`ops` dans `data.js`) : chaque machine a sa Rupture, puis un réglag
 | `view3d.js` | Vue 3D : machines, terrain, effets, caméra (three.js, dans `vendor/`, licence MIT) |
 | `app.js` | Écrans |
 | `pilotes/` | Portraits de l'équipage, une image par pilote |
+| `musique.js`, `radio.js` | Deux thèmes musicaux originaux calculés au lancement ; répliques des pilotes en combat |
 | `art.js`, `sound.js` | Illustrations des cartes (`pilotes/`, `cartes/`) et sons procéduraux |
 
 ## Déploiement

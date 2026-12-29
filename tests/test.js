@@ -14,6 +14,8 @@ for (let i = 0; i < 20000; i++) { const c = D.BY_ID[G.roll(s, r).id]; n[c.r]++; 
 console.log('Tirages observés (garanties comprises) :', n.map(x => (x / 200).toFixed(1) + ' %').join(' / '));
 // Carte de sortie : toutes les raretés, garanties du tirage intactes
 for (const win of [false, true]) { const v = G.fresh(), k = [0, 0, 0, 0], x = E.rng(4); for (let i = 0; i < 20000; i++) k[D.BY_ID[G.sortie(v, x, win).id].r]++; G.SORTIE[+win].forEach((p, i) => assert(Math.abs(k[i] / 20000 - p) < .015, 'taux de sortie')); assert.equal(v.pityP + v.pityR, 0); }
+// Radio : quatre répliques par pilote ; la musique coupée le reste après un import
+{ const R = new Function(fs.readFileSync(path.join(__dirname, '../radio.js'), 'utf8').split('const Radio')[0] + 'return REPLIQUES')(); assert.deepEqual(Object.keys(R).sort(), D.PILOTS.map(p => p.id).sort()); assert(Object.values(R).every(l => l.length === 4 && l.every(q => q.length > 3 && q.length < 60))); assert.equal(G.sanitize({ ...G.fresh(), zik: false }).zik, false); assert.equal(G.sanitize({ ...G.fresh(), zik: undefined }).zik, true); }
 // Import hostile
 assert.equal(G.sanitize({ v: 2 }), null); assert(!('view' in G.sanitize({ v: 1, view: '2d' })));
 // Anciennes parties : rien n'est perdu, la Dépanneuse est ajoutée

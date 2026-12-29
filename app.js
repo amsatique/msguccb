@@ -4,7 +4,7 @@
   const count = n => (n ? [1, 2, 4].filter(b => n & b).length : 0), stars = n => `<span class="stars" aria-label="${count(n)} étoiles sur 3">${[1, 2, 4].map(b => `<svg viewBox="0 0 20 20" class="${n & b ? 'got' : ''}"><path d="M10 1l2.7 6 6.3.7-4.7 4.3 1.3 6.300L10 15l-5.6 3.3 1.3-6.300L1 7.7 7.3 7z"/></svg>`).join('')}</span>`;
   const rand = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
   let save; try { save = Gacha.sanitize(JSON.parse(localStorage.getItem(KEY))); } catch { /* sauvegarde illisible */ } save ??= Gacha.fresh();
-  const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { toast('Sauvegarde impossible sur cet appareil.'); } $('#scrap').textContent = `${save.scrap} ferraille · ${save.jetons} jetons`; Sound.mute(save.mute); };
+  const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { toast('Sauvegarde impossible sur cet appareil.'); } $('#scrap').textContent = `${save.scrap} ferraille · ${save.jetons} jetons`; Sound.mute(save.mute); Musique.coupe(save.mute || !save.zik); };
   function toast(t) { document.querySelector('.toast')?.remove(); const d = document.createElement('div'); d.className = 'toast'; d.setAttribute('role', 'status'); d.textContent = t; document.body.append(d); setTimeout(() => d.remove(), 2600); }
   const lvl = () => Engine.autoLevel(save.auto);
   const pct = v => '+' + Math.round(v * 100) + ' %';
@@ -167,9 +167,9 @@
   }
   function reglages() {
     const li = (t, id, b) => `<li><span>${t}</span><button id="${id}">${b}</button></li>`;
-    open(`<div class="head"><h2>Réglages</h2><button data-close>Fermer</button></div><ul class="reglages">${li('Son', 'mute', save.mute ? 'Activer' : 'Couper')}${li('Images par seconde', 'fpsb', save.fps ? 'Masquer' : 'Afficher')}${save.fps ? li('Fluidité de cet appareil', 'banc', 'Tester') : ''}${li('Règles du jeu', 'how', 'Comment jouer')}${li('Sauvegarde', 'exp', 'Exporter')}${li('Remplacer par un fichier', 'imp', 'Importer')}</ul><input id="file" type="file" accept=".json,application/json" hidden><p class="dim">${save.wins} victoire${save.wins > 1 ? 's' : ''} en ${save.games} sortie${save.games > 1 ? 's' : ''} · Pilote automatique niveau ${lvl()} sur 10${save.best ? ` · Record ${num(save.best)}` : ''}<br><span id="version">Version ${VERSION.n} · ${VERSION.date}</span></p>`);
+    open(`<div class="head"><h2>Réglages</h2><button data-close>Fermer</button></div><ul class="reglages">${li('Son', 'mute', save.mute ? 'Activer' : 'Couper')}${save.mute ? '' : li('Musique', 'zik', save.zik ? 'Couper' : 'Activer')}${li('Images par seconde', 'fpsb', save.fps ? 'Masquer' : 'Afficher')}${save.fps ? li('Fluidité de cet appareil', 'banc', 'Tester') : ''}${li('Règles du jeu', 'how', 'Comment jouer')}${li('Sauvegarde', 'exp', 'Exporter')}${li('Remplacer par un fichier', 'imp', 'Importer')}</ul><input id="file" type="file" accept=".json,application/json" hidden><p class="dim">${save.wins} victoire${save.wins > 1 ? 's' : ''} en ${save.games} sortie${save.games > 1 ? 's' : ''} · Pilote automatique niveau ${lvl()} sur 10${save.best ? ` · Record ${num(save.best)}` : ''}<br><span id="version">Version ${VERSION.n} · ${VERSION.date}</span></p>`);
     const re = () => { store(); go('home'); reglages(); };
-    $('#mute').onclick = () => { save.mute = !save.mute; re(); }; $('#fpsb').onclick = () => { save.fps = !save.fps; re(); }; $('#how').onclick = () => help();
+    $('#mute').onclick = () => { save.mute = !save.mute; re(); }; if ($('#zik')) $('#zik').onclick = () => { save.zik = !save.zik; re(); }; $('#fpsb').onclick = () => { save.fps = !save.fps; re(); }; $('#how').onclick = () => help();
     if ($('#banc')) $('#banc').onclick = () => { if (!window.View3D) return toast('La vue 3D se charge encore, réessayez dans un instant.'); dlg.close(); quitte(); Banc.run().then(l => { go('home'); open(`<h2>Test de fluidité</h2><p>Faites une capture de ce tableau.</p><dl>${l.map(q => `<dt>${q[0]}</dt><dd>${q[1]}</dd>`).join('')}</dl><div class="row"><button class="main" data-close>Fermer</button></div>`); }); };
     $('#exp').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(save)], { type: 'application/json' })); a.download = 'ligne-de-rupture.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
     $('#imp').onclick = () => $('#file').click();
@@ -226,7 +226,7 @@
   const butin = (s, win) => (s.quit ? [] : [Gacha.sortie(save, rand, win)]); // un abandon ne donne pas de carte
   function livre(l, html) {
     if (!l.length) return open(`<div>${html}</div>`);
-    open(`<div class="detail">${fente(l)}<div>${html}</div></div>`); Sound.cran(0); const box = dlg.querySelector('.fente'); let left = l.length;
+    open(`<div class="detail">${fente(l)}<div>${html}</div></div>`); Sound.distribue(); const box = dlg.querySelector('.fente'); let left = l.length;
     box.onclick = e => { const b = e.target.closest('.flip'); if (!b || b.dataset.open) return; retourne(b, l[b.dataset.i]); if (!--left) box.querySelector('p').textContent = 'Dans votre collection'; };
   }
   function retourne(b, g) { const c = BY_ID[g.id]; b.dataset.open = 1; Sound.card(c.r); b.removeAttribute('aria-label'); b.innerHTML = face(c, g.level, 'span') + `<em>${g.isNew ? 'Nouvelle' : g.salvage ? `+${g.salvage} ferraille, +${g.jet} jetons` : `Niveau ${g.level}`}${g.foil ? ' · Brillante' : ''}</em>`; }
@@ -304,7 +304,7 @@
   }
   let here = 'home', attendu = false;
   addEventListener('view3d', () => { if (!dlg.open && !document.body.classList.contains('fighting')) go(here); });
-  function go(n) { quitte(); here = n; scr.className = 's-' + n; scr.onclick = null; document.querySelectorAll('[data-go]').forEach(b => (b.dataset.go === n ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'))); SCREENS[n](); scr.scrollTop = 0; }
+  function go(n) { quitte(); Musique.va('menu'); here = n; scr.className = 's-' + n; scr.onclick = null; document.querySelectorAll('[data-go]').forEach(b => (b.dataset.go === n ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'))); SCREENS[n](); scr.scrollTop = 0; }
   $('#bar').onclick = e => { const b = e.target.closest('[data-go]'); if (b) { Sound.tap(); go(b.dataset.go); } };
   // Changement de saison : au lancement et au retour dans le jeu
   function season() { const q = Season.roll(save, new Date()); store(); if (q) open(`<h2>Fin de la saison ${q.old + 1}</h2><p class="say">Vous terminez ${q.c.name}.</p><dl><dt>Jetons</dt><dd>+${q.c.jet}</dd>${q.c.bon2 ? '<dt>Bon</dt><dd>Prototype au choix</dd>' : ''}${q.c.bon3 ? '<dt>Bon</dt><dd>Relique au choix</dd>' : ''}</dl><p>La saison « ${Season.info(save.season.n).name} » commence. Vous gardez 40 % de vos points.</p><button class="main big" data-close>Continuer</button>`); }

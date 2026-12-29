@@ -3,11 +3,12 @@
 const Sound = (() => {
   let ac, out, bruit, muted = false, last = 0, pas = 0;
   const wake = () => { try {
-    if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createDynamicsCompressor(); out.threshold.value = -16; out.ratio.value = 8; out.connect(ac.destination);
+    if (!ac) { ac = new (window.AudioContext || window.webkitAudioContext)(); out = ac.createDynamicsCompressor(); out.threshold.value = -16; out.ratio.value = 8; out.connect(ac.destination); Musique.branche(ac, ac.destination);
       bruit = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate); const d = bruit.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
     if (ac.state !== 'running') ac.resume().catch(() => {});
   } catch { /* audio indisponible */ } };
   addEventListener('pointerup', wake);
+  document.addEventListener('visibilitychange', () => { if (ac) (document.hidden ? ac.suspend() : ac.resume()).catch(() => {}); });
   const pret = () => !muted && ac && ac.state === 'running';
   function fin(src, v, t, d, w) { const g = ac.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + (w || .004)); g.gain.exponentialRampToValueAtTime(.0001, t + d); src.connect(g).connect(out); }
   function tone(f, f2, d, type = 'square', v = .05, at = 0) {
@@ -28,6 +29,13 @@ const Sound = (() => {
   const boom = (v = 1) => { tone(95, 24, .9, 'sine', .42 * v); souffle(1800, 90, 1.3, .4 * v); souffle(4200, 900, .16, .16 * v); };
   return {
     mute: m => { muted = m; }, boom,
+    // Choc sur la tôle : partiels désaccordés, comme une plaque frappée
+    tole(v = 1) { [410, 673, 1130, 1790].forEach((f, i) => tone(f, f * .985, .34 - i * .06, 'triangle', .05 * v / (1 + i * .5))); souffle(3600, 900, .07, .12 * v); },
+    // Rupture adverse : deux coups de corne
+    alarme() { [0, .26].forEach(t => { tone(392, 370, .2, 'sawtooth', .05, t); tone(277, 262, .2, 'sawtooth', .05, t); }); },
+    radio() { souffle(2600, 1800, .07, .05, 0, 'bandpass', 3); tone(1250, 1250, .05, 'square', .012, .05); },
+    distribue() { souffle(500, 1600, .75, .07, .25, 'bandpass', 1.6, .1); tone(120, 90, .7, 'sawtooth', .02, .25); tone(190, 70, .1, 'square', .05, 1.2); },
+    fin(win) { (win ? [[62, 0, .2], [65, .2, .2], [69, .4, .2], [74, .6, 1]] : [[62, 0, .4], [58, .4, .4], [57, .8, 1.1]]).forEach(([m, t, d]) => [0, -12, win ? 7 : 3].forEach((k, i) => tone(440 * 2 ** ((m + k - 69) / 12), 440 * 2 ** ((m + k - 69) / 12), d + .15, 'sawtooth', i ? .02 : .04, t))); },
     shot(w) { const n = performance.now(); if (n - last > 70) { last = n; (TIR[w] || TIR.rivet)(); } },
     // Pas d'une machine : m va de 0 (légère) à 1 (très lourde)
     step(m) { const n = performance.now(); if (n - pas < 120) return; pas = n; tone(74 - 26 * m, 30, .16 + .1 * m, 'sine', .07 + .1 * m); souffle(420, 110, .12, .035 + .04 * m); },

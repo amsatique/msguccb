@@ -14,11 +14,11 @@ const Battle = (() => {
     const l = [opts.decks, opts.aids || []].flat(9).map(id => BY_ID[id]).filter(c => c?.type === 'machine');
     if (!essai && !View3D.pret(l)) { const n = ++tour; $('attente').hidden = false; View3D.besoin(l).then(() => { if (n === tour) { $('attente').hidden = true; start(opts, onEnd, true); } }); return; } View3D.besoin(l);
     bande = []; clip = null; vus = 0; s = Engine.create({ human: true, ...opts }); mine().forEach((u, i) => { u.ctrl = opts.ctrl?.[i] ?? 1; u.pref = opts.pref?.[i] ?? -1; }); done = onEnd; parts = []; touches.clear(); sel = 0; Duel.close(); note = { t: 2.5, text: opts.title || s.map.name + ' · ' + TERRAINS[s.map.terrain] }; paused = false; shake = acc = cine = gel = 0; finCoupe(); perf = { n: 0, t: 0, frames: 0, time: 0, low: Infinity, worst: 0, during: '', rup: '', until: 0 }; prev = 0;
-    $('battle').hidden = false; document.body.classList.add('fighting'); cv = $('field'); g = cv.getContext('2d'); 
+    $('battle').hidden = false; document.body.classList.add('fighting'); Musique.va('combat'); Radio.debut(s, !!opts.guide || !!opts.drill); cv = $('field'); g = cv.getContext('2d'); 
     if (!View3D.start($('gl'), s, Engine)) { s = null; $('battle').hidden = true; document.body.classList.remove('fighting'); const d = $('dlg'); d.innerHTML = '<h2>Affichage 3D indisponible</h2><p>Ce navigateur n’a pas pu ouvrir la vue du combat. Fermez les autres onglets, puis rechargez la page.</p><button class="main big">Fermer</button>'; d.onclose = null; d.querySelector('button').onclick = () => d.close(); d.showModal(); return; }
     v3 = View3D; v3.handle = handle; build(); $('fps').hidden = opts.fps === false; $('fps').textContent = '… FPS'; resize(); v3.warm(); guide?.stop(); guide = opts.guide || null; guide?.start(s); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
   }
-  function stop() { cancelAnimationFrame(raf); s = null; finCoupe(); Duel.close(); guide?.stop(); guide = null; v3?.stop(); $('battle').hidden = true; document.body.classList.remove('fighting'); }
+  function stop() { cancelAnimationFrame(raf); Radio.tait(); Musique.va('menu'); s = null; finCoupe(); Duel.close(); guide?.stop(); guide = null; v3?.stop(); $('battle').hidden = true; document.body.classList.remove('fighting'); }
   function resize() {
     if (!s) return; const b = cv.getBoundingClientRect(), d = Math.min(v3.best === 1 ? 1.25 : 1.5, devicePixelRatio || 1); cv.width = b.width * d; cv.height = b.height * d;
     cv._d = d; k = v3.resize(b.width, b.height);
@@ -145,11 +145,11 @@ const Battle = (() => {
   function fx() {
     range(s); vus = 0;
     for (const f of s.fx) {
-      v3.event(f); if (f.k === 'wind' && !calm.matches) { v3.focus(f.u, f.e, duo(f.u) ? (f.u.team ? -1 : 1) : 0); cine = 1.7; touches.clear(); }
-      if (f.k === 'shot') { Sound.shot(f.w); if (f.hit) parts.push({ x: f.ex, y: f.ey - 30, text: f.crit ? f.dmg + ' !' : f.dmg, big: f.crit || f.aff > 1, t: .7, d: .7 }); else if (f.dodge) parts.push({ x: f.ex, y: f.ey - 30, text: 'Esquive', t: .6, d: .6 }); }
-      else if (f.k === 'wind') { Sound.wind(); perf.rup = f.op.name; perf.until = performance.now() + 4000; coupe(f); }
+      Radio.dit(f); v3.event(f); if (f.k === 'wind' && !calm.matches) { v3.focus(f.u, f.e, duo(f.u) ? (f.u.team ? -1 : 1) : 0); cine = 1.7; touches.clear(); }
+      if (f.k === 'shot') { Sound.shot(f.w); if (f.hit && f.crit) Sound.tole(.6); if (f.hit) parts.push({ x: f.ex, y: f.ey - 30, text: f.crit ? f.dmg + ' !' : f.dmg, big: f.crit || f.aff > 1, t: .7, d: .7 }); else if (f.dodge) parts.push({ x: f.ex, y: f.ey - 30, text: 'Esquive', t: .6, d: .6 }); }
+      else if (f.k === 'wind') { Sound.wind(); if (f.u.team) Sound.alarme(); Musique.baisse(3); perf.rup = f.op.name; perf.until = performance.now() + 4000; coupe(f); }
       else if (f.k === 'rupture') { Sound.rupture(f.u.w.id); shake = 11; gel = .1; if (SIGNE[f.u.m.id] && !calm.matches) { gel = 1.15; cine = 1.4; v3.impact(f.e, f.u); if (v3.cine) Object.assign(v3.cine, { t: .4, d: 1.8 }); } parts.push({ x: f.e.x, y: f.e.y - 44, text: f.dmg || 'Manqué', big: 2, t: 1.2, d: 1.2 }); }
-      else if (f.k === 'percee') { Sound.wind(); shake = 5; parts.push({ x: f.e.x, y: f.e.y - 40, text: f.dmg || 'Manqué', big: 1, t: 1, d: 1 }); }
+      else if (f.k === 'percee') { Sound.wind(); if (f.dmg) Sound.tole(); shake = 5; parts.push({ x: f.e.x, y: f.e.y - 40, text: f.dmg || 'Manqué', big: 1, t: 1, d: 1 }); }
       else if (f.k === 'aid') { Sound.card(f.u.m.r); note = { t: 1.4, text: `Renfort : ${f.u.m.name}` + (f.u.esc ? ` · ${f.u.esc.name}` : ''), team: f.u.team }; }
       else if (f.k === 'open') { if (f.u.team) Sound.tap(); parts.push({ x: f.u.x, y: f.u.y - 60, text: f.u.team ? 'Ouverte !' : 'Exposée !', big: 1, t: 1.3, d: 1.3 }); }
       else if (f.k === 'boost') { Sound.card(1); parts.push({ x: f.u.x, y: f.u.y - 50, text: f.op.name, big: 1, t: 1.2, d: 1.2 }); }
@@ -161,7 +161,7 @@ const Battle = (() => {
       else if (f.k === 'strike') { shake = 7; parts.push({ x: f.e.x, y: f.e.y - 40, text: f.dmg, big: 1, t: 1, d: 1 }); }
       else if (f.k === 'level' && f.team === 0) note = { t: f.got.length ? 2.2 : 1.4, text: `Cadence ${f.lvl}` + (f.got.length ? ` · talent : ${f.got.map(u => prenom(u.p)).join(', ')}` : ' : 2 points pour toute l’équipe'), team: 0 };
     }
-    s.fx.length = 0;
+    s.fx.length = 0; Musique.tension(Math.max(...s.lvl) >= 3 || s.gauge.some((v, i) => v < s.max[i] * .5) || s.time - s.t < 60 ? 1 : 0);
   }
   // Le moteur avance par pas de 1/30 s : on affiche une position intermédiaire à chaque image,
   // sinon tout saccade. Les vraies positions sont remises juste après le dessin.
@@ -185,7 +185,7 @@ const Battle = (() => {
       guide?.tick(s); vitesses(gel > 0 || Duel.on ? 0 : dt); if (s.duel?.wait && !Duel.on) touches.clear(); Duel.tick(s); fx(); if (!cine) parts = parts.filter(p => (p.t -= dt) > 0); shake = Math.max(0, shake - dt * 30); if (note && (note.t -= dt) <= 0) note = null;
     }
     const real = glide(); draw(dt); real.forEach(([u, x, y, a]) => { u.x = x; u.y = y; u.a = a; }); hud();
-    if (s.over !== null && !paused) { const r = s; r.perf = report(); cancelAnimationFrame(raf); s = null; finCoupe(); Duel.close(); guide?.stop(); guide = null; const fini = () => { v3.stop(); $('battle').hidden = true; document.body.classList.remove('fighting'); done(r); }; setTimeout(() => { if (clip && !r.drill && !calm.matches) film(r, fini); else fini(); }, 900); }
+    if (s.over !== null && !paused) { const r = s; r.perf = report(); Radio.tait(); Musique.va(null); if (!r.drill && !r.quit) Sound.fin(r.over === 0); cancelAnimationFrame(raf); s = null; finCoupe(); Duel.close(); guide?.stop(); guide = null; const fini = () => { v3.stop(); $('battle').hidden = true; document.body.classList.remove('fighting'); done(r); }; setTimeout(() => { if (clip && !r.drill && !calm.matches) film(r, fini); else fini(); }, 900); }
   }
   // Machine ouverte : quatre équerres, verte à prendre, rouge à protéger
   function mark(u, x, y, r) {
