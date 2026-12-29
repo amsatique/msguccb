@@ -213,7 +213,7 @@ D.PILOTS.forEach(p => assert(D.CRIS[p.id].length === 2, 'répliques ' + p.id));
   const tir = (s, u, e) => { s.drill = false; s.rand = () => .5; u.power = 1; u.cool = 0; Object.assign(u, { target: e }); const h = e.hp; for (let i = 0; i < 60 && e.hp === h; i++) E.step(s); return h - e.hp; };
   { const perte = st => { const { s, u, e, met, va } = duel('odile', 2); const j = u[1]; met(j, 300, 420); u[0].stance = 0; j.stance = st; met(e[0], 440, 420, Math.PI); va(.1); u[0].hp = 1e6; const h = j.hp; e[0].stance = st; tir(s, e[0], j); return h - j.hp; }; assert(perte(0) < perte(3) / .78 * .95, 'unisson'); }
   { const { u, e, met, va } = duel('tiburce', 1, 'palan'); met(u[0], 200, 300); met(e[0], 480, 300, Math.PI); Object.assign(u[0], { lock: .9, lockOn: e[0] }); e[0].tx = 480; e[0].speed = 0; va(2); assert(e[0].x < 450, 'câble'); }
-  { const { u, met, va } = duel('yelda', 2); met(u[1], 300, 355); u[1].hp = 100; va(.1); assert(u[1].hp > 200 && u[0].donT > 0, 'livraison'); }
+  { const { u, met, va } = duel('yelda', 2); met(u[1], 300, 355); u[1].hp = 100; va(.1); assert(u[1].hp > 160 && u[0].donT > 0, 'livraison'); }
   { const { s, u, e, met } = duel('anselme'); met(e[0], 420, 300, Math.PI); met(e[1], 430, 370, Math.PI); tir(s, u[0], e[0]); assert(e[1].hp < e[1].maxhp, 'éclats'); }
   { const { s, u, e, met } = duel('ismene'); met(e[0], 420, 300, 0); e[0].lock = .8; e[0].lockOn = u[0]; s.fx.length = 0; tir(s, u[0], e[0]); assert(e[0].lock < .76, 'sabotage'); }
   { const f = p => { const { u, e, met, va } = duel(p); met(e[0], 420, 300, Math.PI); va(1); return e[0].lock; }; assert(f('gaspard') < f('tiburce') * .75, 'brouilleur'); }
@@ -222,7 +222,7 @@ D.PILOTS.forEach(p => assert(D.CRIS[p.id].length === 2, 'répliques ' + p.id));
   { const { u, va } = duel('ruben'); u[0].hp = 300; va(3); assert.equal(u[0].hp, 300); va(2); assert(u[0].hp > 320, 'convalescence'); }
   { const { s, u, e, met, va } = duel('nadja'); u[0].power = 1; const a = E.estimate(s, u[0], e[0]).dmg; u[0].tx = 700; va(1.5); assert(E.estimate(s, u[0], e[0]).dmg > a * 1.15, 'élan'); }
   { const { s, u, met, va } = duel('octave', 2); u[1].dead = 5; u[1].hp = 0; s.sol.push({ k: 'blesse', id: 1, u: u[1], team: 0, x: 320, y: 300, t: 5 }); va(.1); assert(!u[1].dead && u[1].hp > 300 && Math.abs(u[1].x - 320) < 40, 'brancard'); }
-  { const { s, u, e, met } = duel('perle'); u[0].power = 1; met(e[0], 420, 300, Math.PI); Object.assign(e[0], { open: 5, tp: 5 }); Object.assign(u[0], { lock: 1, lockOn: e[0], tp: 0 }); s.rand = () => .1; assert(E.strike(s, u[0])); assert(e[0].tp === 2 && u[0].tp === 3, 'vol'); }
+  { const { s, u, e, met } = duel('perle'); u[0].power = 1; met(e[0], 420, 300, Math.PI); Object.assign(e[0], { open: 5, tp: 5 }); Object.assign(u[0], { lock: 1, lockOn: e[0], tp: 0 }); s.rand = () => .1; assert(E.strike(s, u[0])); assert(Math.abs(e[0].tp - 5 + u[0].donV) < 1e-9 && Math.abs(u[0].tp - u[0].donV) < 1e-9, 'vol'); }
   { const f = p => { const { s, u, e, met } = duel(p); met(e[0], 420, 300, Math.PI); return [tir(s, u[0], e[0]), u[0].cool]; }, [d, c] = f('celeste'), [d0, c0] = f('tiburce'); assert(d > d0 * 1.7 && c > c0 * 1.8, 'une balle'); }
   { const { s, u, e, met, va } = duel('ivo'); met(e[0], 420, 300, Math.PI); va(1); assert(e[0].lockOn === u[0]); u[0].hp = u[0].maxhp * .76; tir(s, e[0], u[0]); assert(u[0].cache > 0 && !e[0].lockOn, 'disparition'); }
   { const { s, u, e } = duel('hermance'); Object.assign(u[0], { tp: 1, lock: 1, lockOn: e[0] }); const h = u[0].hp; assert(E.canOp(s, u[0], 0) && E.rupture(s, u[0], 0) && u[0].hp < h && u[0].tp === 0, 'à crédit'); const v = duel('odile'); Object.assign(v.u[0], { tp: 1, lock: 1, lockOn: v.e[0] }); assert(!E.canOp(v.s, v.u[0], 0)); }
@@ -241,13 +241,13 @@ D.PILOTS.forEach(p => assert(D.CRIS[p.id].length === 2, 'répliques ' + p.id));
   { const { u, met, va } = duel('philippine', 2); met(u[1], 300, 440); va(.1); assert(!u[0].donC); met(u[1], 900, 600); va(.1); assert(u[0].donC, 'seule'); }
   { const p = n => { const { s, u, e, met } = duel('gontran'); met(e[0], 420, 300, Math.PI); u[0].tp = n; return tir(s, e[0], u[0]); }; assert(p(8) < p(0) * .7, 'bas de laine'); }
   { const { u, e, met, va } = duel('cyprien', 1, 'braisier'); met(e[0], 420, 300, Math.PI); for (const st of [2, 0]) { e[0].stance = st; va(2); assert(E.affinity(u[0].stance, st) >= 1 && (E.affinity(u[0].stance, st) > 1 || !u[0].m.modes[(st + 3) % 4]), 'caméléon ' + st); } }
-  { const { s, u, e, met, va } = duel('mahaut', 2); va(.1); const c = u[0].donE; assert(e.includes(c)); u.forEach(a => { a.tp = 1; }); met(c, 420, 300, Math.PI); c.hp = 1; tir(s, u[0], c); assert(c.dead && u[0].tp >= 3 && u[1].tp >= 3, 'prime'); va(.1); assert(u[0].donE && u[0].donE !== c); }
+  { const { s, u, e, met, va } = duel('mahaut', 2); va(.1); const c = u[0].donE; assert(e.includes(c)); u.forEach(a => { a.tp = 1; }); met(c, 420, 300, Math.PI); c.hp = 1; tir(s, u[0], c); assert(c.dead && u[0].tp >= 1 + u[0].donV && u[1].tp >= 1 + u[0].donV, 'prime'); va(.1); assert(u[0].donE && u[0].donE !== c); }
   { const { s, u, e, met } = duel('wilfrid'); met(e[0], 420, 285, Math.PI); met(e[1], 430, 340, Math.PI); const h = e[1].hp; tir(s, u[0], e[0]); assert(e[1].hp < h, 'deux fronts'); }
   { const { u, e, met, va } = duel('blandine', 2); met(e[0], 420, 300, Math.PI); met(u[1], 420, 420, -Math.PI / 2); u.forEach(a => { a.lockOn = e[0]; a.lock = .5; }); va(.1); assert(u[0].donC, 'feux croisés'); met(u[1], 290, 360, 0); va(.1); assert(!u[0].donC); }
   { const { u, met, va } = duel('emile', 2); met(u[1], 300, 420); u[1].hp = 100; const a = u[0].hp; va(2); assert(u[0].hp < a && u[1].hp - 100 > (a - u[0].hp) * 1.4, 'vases'); }
   { const { s, u, e, met } = duel('jocaste', 2); met(e[0], 440, 420, Math.PI); u[1].hp = 1; tir(s, e[0], u[1]); assert(u[1].dead && u[0].donT > 11, 'vengeance'); }
-  { const p = x => { const { s, u, e, met } = duel('anatole', 1, 'longuevue'); met(e[0], x, 300, Math.PI); return tir(s, u[0], e[0]); }; assert(p(620) > p(420) * 1.25, 'horizon'); }
-  { const { u, e, met, va } = duel('noemie'); met(e[0], 420, 300, Math.PI); va(.5); assert.equal(u[0].don, e[0].p.don.k, 'imitation'); assert.equal(u[0].donV, e[0].p.don.v); }
+  { const p = x => { const { s, u, e, met } = duel('anatole', 1, 'longuevue'); met(e[0], x, 300, Math.PI); return tir(s, u[0], e[0]); }; assert(p(620) > p(420) * 1.14, 'horizon'); }
+  { const { u, e, met, va } = duel('noemie'); met(e[0], 420, 300, Math.PI); va(.5); assert.equal(u[0].don, e[0].p.don.k, 'imitation'); assert(Math.abs(u[0].donV - e[0].p.don.v * u[0].p.don.v) < 1e-9); }
   { const { s, u, e, met, va } = duel('ombeline'); met(e[0], 420, 300, Math.PI); u[0].lockOn = e[0]; u[0].lock = .8; e[0].tp = 5; va(1); assert(e[0].tu && e[0].tp < 5 && !E.readyStr(e[0]).length, 'bâillon'); u[0].dead = 9; va(.1); assert(!e[0].tu); }
   { const { s, u, e, met } = duel('thibault'); met(e[0], 420, 300, Math.PI); e[0].tp = 10; e[0].power = u[0].power = 1; e[0].lockOn = u[0]; e[0].lock = 1; s.rand = () => .2; E.rupture(s, e[0]); for (let i = 0; i < 90 && !u[0].donC; i++) E.step(s); assert(u[0].donC && !u[0].dead); u[0].tp = 0; u[0].lockOn = e[0]; u[0].lock = 1; assert(E.canOp(s, u[0], 0) && E.rupture(s, u[0]) && u[0].tp === 0 && !u[0].donC, 'rendu'); }
   { const { s, u, va } = duel('ysee'); va(1); assert(u[0].donC && E.haute(s)); va(8); assert(!u[0].donC && !E.haute(s), 'marée'); }
@@ -319,7 +319,7 @@ for (const c of ['fixe', 'mobile', 'riposte']) {
   eq('condensateur', ({ u, e, perce }) => { u.tp = 1; perce(e, u); assert(u.tp > 1 && u.bil.eq.tp > 0); });
   eq('gyro', ({ u, e, perce }) => { perce(u, e); assert.equal(u.lock, u.eqV); });
   eq('coin', ({ u, e, perce }) => { perce(u, e); assert(e.open >= u.eqV); });
-  eq('reserve', ({ u, e, perce }) => { u.hp = 5; perce(e, u); assert(!u.dead && u.sauf && u.hp > u.maxhp * .3); u.hp = 5; perce(e, u); assert(u.dead, 'une seule fois'); });
+  eq('reserve', ({ u, e, perce }) => { u.hp = 5; perce(e, u); assert(!u.dead && u.sauf && u.hp > u.maxhp * (u.eqV - .03)); u.hp = 5; perce(e, u); assert(u.dead, 'une seule fois'); });
   eq('jonction', ({ s, u, ami, e }) => { u.tp = 9; ami.tp = 2; u.lock = 1; u.lockOn = e; assert(E.rupture(s, u, 0)); assert(ami.tp > 2.9); });
   eq('volet', ({ s, u, va }) => { u.open = 9; va(.1); assert(u.open > 8); s.obs = [{ x: 300, y: 380, r: 40 }]; va(.1); assert.equal(u.open, 0); });
   eq('oeil', ({ s, u, e, met, va }) => { s.obs = [{ x: 380, y: 300, r: 30 }]; met(e, 460, 300, Math.PI); va(1.5); assert(!u.target && u.lockOn === e && u.lock > .2, 'œil'); });

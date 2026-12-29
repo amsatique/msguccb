@@ -7,7 +7,7 @@ if (!isMainThread) {
     let w = 0, w3 = 0, T = 0; const c = Campaign.setup(i, DUR);
     for (let k = 0; k < workerData.N; k++) {
       const d = Campaign.team(i, E.enemyDeck(DUR ? 10 : Math.min(10, i + 1), E.rng(k * 97 + i))), lv = Object.fromEntries(d.flat().filter(Boolean).map(id => [id, DUR ? 5 : Math.min(5, 1 + Math.floor(i / 3))]));
-      const s = E.create({ decks: [d, c.foe], levels: [lv, c.foeLevels], map: c.map, obs: c.obs, tp: c.tp, dur: c.dur, seed: k, skill: [.6, c.foeSkill], time: c.time, gauge: c.gauge, goal: c.goal, boost: c.boost, supports: [['depanneuse', 'batterie'], c.foeSup], aids: [E.enemyAids(DUR ? 10 : Math.min(10, i + 1), E.rng(k + 5), d), c.foeAid] });
+      const s = E.create({ lieu: true, decks: [d, c.foe], levels: [lv, c.foeLevels], map: c.map, obs: c.obs, tp: c.tp, dur: c.dur, seed: k, skill: [.6, c.foeSkill], time: c.time, gauge: c.gauge, goal: c.goal, boost: c.boost, supports: [['depanneuse', 'batterie'], c.foeSup], aids: [E.enemyAids(DUR ? 10 : Math.min(10, i + 1), E.rng(k + 5), d), c.foeAid] });
       s.autoSup[0] = true; s.units.forEach(u => (u.ctrl = 2)); while (s.over === null) { E.step(s); s.fx.length = 0; }
       const r = Campaign.stars(i, s, DUR); w += r[0]; w3 += r.every(Boolean); T += s.t;
     }

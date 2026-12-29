@@ -375,7 +375,7 @@
   // Dons : ce qui se passe à chaque pas. v : distance parcourue pendant ce pas
   function stepDon(s, u, v) {
     // Imitation : le don du pilote visé remplace le sien
-    if (u.p.don.k === 'mime') { const e = u.lockOn, d = e && !e.dead && !e.aid && e.p.don; if (d && d.k !== 'mime' && u.don !== d.k) { Object.assign(u, { don: d.k, donV: d.v * (u.tal ? D.DON_FORT : 1), donC: 0, donT: 0, donE: null, visites: [] }); s.fx.push({ k: 'esc', u, text: d.name }); } }
+    if (u.p.don.k === 'mime') { const e = u.lockOn, d = e && !e.dead && !e.aid && e.p.don; if (d && d.k !== 'mime' && u.don !== d.k) { Object.assign(u, { don: d.k, donV: d.v * u.p.don.v * (u.tal ? D.DON_FORT : 1), donC: 0, donT: 0, donE: null, visites: [] }); s.fx.push({ k: 'esc', u, text: d.name }); } }
     const k = u.don; if (!k) return; u.donT = Math.max(0, u.donT - DT); const proches = r => s.units.filter(a => a.team === u.team && a !== u && !a.dead && dist(a, u) < r);
     if (k === 'adosse') u.donC = +s.obs.some(o => dist(u, o) < o.r + R + 22);
     else if (k === 'depart') u.donC += DT;
@@ -539,7 +539,7 @@
     const ops = u.m.ops, up = ops.findIndex(o => o.boost), big = ops.findIndex(o => o.x > 1), known = big > 0 && s.lvl[u.team] >= ops[big].need;
     if (u.m.cap && canCap(s, u) && capUtile(s, u, e) && s.rand() < sk * 0.55) { useCap(s, u); if (s.over !== null) return; }
     if (u.don === 'tapis' && u.tp < u.m.ops[0].tp + 1 && !canStrike(u)) return; // il garde ses points pour tout miser d'un coup
-    const pille = s.style[u.team] === 'pillards' && u.tp < 4.5 && !(known && canOp(s, u, big)); // ils gardent leurs points pour une Rupture majeure ou bien soutenue
+    const pille = s.style[u.team] === 'pillards' && u.tp < 3.5 && !(known && canOp(s, u, big)); // ils gardent leurs points pour une Rupture majeure ou bien soutenue
     if (canStrike(u)) { if (u.ctrl !== 3 && s.rand() < 0.4 + sk * 0.55) strike(s, u); return; }
     // Manœuvre prioritaire choisie par le joueur : les points lui sont réservés tant qu'elle est débloquée
     const pref = ops[u.pref], first = !u.team && pref && s.lvl[0] >= pref.need, locked = u.lock > [0.55, 0.75, 0.9][tac];
