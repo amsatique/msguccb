@@ -7,16 +7,19 @@ const Battle = (() => {
   const handle = u => ({ x: u.tx + Math.cos(u.ta) * GRAB / Math.min(1, k * 1.1), y: u.ty + Math.sin(u.ta) * GRAB / Math.min(1, k * 1.1) });
   const inView = (x, y, h = 0) => v3.project(x, y, h);
   const mine = () => s.units.filter(u => u.team === 0);
-  let tour = 0;
+  let tour = 0, bruit = 0;
+  // Rumeur du lieu : sur l'écran de chargement s'il y en a un, puis quelques secondes au bas du terrain
+  const attend = map => { $('attente').querySelector('q').textContent = Dossiers.rumeur(MAPS[map || 0].theme); $('attente').hidden = false; };
+  function rumeur() { const b = $('rumeur'), q = $('attente').querySelector('q'); clearTimeout(bruit); b.hidden = !!(s.drill || s.essai || guide); if (b.hidden) return; b.textContent = q.textContent || Dossiers.rumeur(s.map.theme); q.textContent = ''; bruit = setTimeout(() => { b.hidden = true; }, 6000); }
   function start(opts, onEnd, essai) {
     // Premier lancement : les machines finissent d'arriver, le combat part juste après
-    if (!window.View3D) { $('attente').hidden = false; addEventListener('view3d', () => { $('attente').hidden = true; start(opts, onEnd); }, { once: true }); return; }
+    if (!window.View3D) { attend(opts.map); addEventListener('view3d', () => { $('attente').hidden = true; start(opts, onEnd); }, { once: true }); return; }
     const l = [opts.decks, opts.aids || []].flat(9).map(id => BY_ID[id]).filter(c => c?.type === 'machine');
-    if (!essai && !View3D.pret(l)) { const n = ++tour; $('attente').hidden = false; View3D.besoin(l).then(() => { if (n === tour) { $('attente').hidden = true; start(opts, onEnd, true); } }); return; } View3D.besoin(l);
+    if (!essai && !View3D.pret(l)) { const n = ++tour; attend(opts.map); View3D.besoin(l).then(() => { if (n === tour) { $('attente').hidden = true; start(opts, onEnd, true); } }); return; } View3D.besoin(l);
     bande = []; clip = null; vus = 0; s = Engine.create({ human: true, ...opts }); mine().forEach((u, i) => { u.ctrl = opts.ctrl?.[i] ?? 1; u.pref = opts.pref?.[i] ?? -1; }); done = onEnd; parts = []; touches.clear(); sel = 0; Duel.close(); note = { t: 2.5, text: opts.title || s.map.name + ' · ' + TERRAINS[s.map.terrain] }; paused = false; shake = acc = cine = gel = 0; finCoupe(); perf = { n: 0, t: 0, frames: 0, time: 0, low: Infinity, worst: 0, during: '', rup: '', until: 0 }; prev = 0;
     $('battle').hidden = false; document.body.classList.add('fighting'); Musique.va('combat'); Radio.debut(s, !!opts.guide || !!opts.drill, opts.mot); cv = $('field'); g = cv.getContext('2d'); 
     if (!View3D.start($('gl'), s, Engine)) { s = null; $('battle').hidden = true; document.body.classList.remove('fighting'); const d = $('dlg'); d.innerHTML = '<h2>Affichage 3D indisponible</h2><p>Ce navigateur n’a pas pu ouvrir la vue du combat. Fermez les autres onglets, puis rechargez la page.</p><button class="main big">Fermer</button>'; d.onclose = null; d.querySelector('button').onclick = () => d.close(); d.showModal(); return; }
-    v3 = View3D; v3.handle = handle; build(); $('fps').hidden = opts.fps === false; $('fps').textContent = '… FPS'; resize(); v3.warm(); guide?.stop(); guide = opts.guide || null; guide?.start(s); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+    v3 = View3D; v3.handle = handle; build(); $('fps').hidden = opts.fps === false; $('fps').textContent = '… FPS'; resize(); v3.warm(); guide?.stop(); guide = opts.guide || null; guide?.start(s); rumeur(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
   }
   function stop() { cancelAnimationFrame(raf); Radio.tait(); Musique.va('menu'); s = null; finCoupe(); Duel.close(); guide?.stop(); guide = null; v3?.stop(); $('battle').hidden = true; document.body.classList.remove('fighting'); }
   function resize() {

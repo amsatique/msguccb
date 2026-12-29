@@ -324,4 +324,10 @@ for (const c of ['fixe', 'mobile', 'riposte']) {
   const lignes = new Set(); for (let k = 0; k < 30; k++) { const r = E.rng(k + 5), s = play({ decks: [E.enemyDeck(8, r), E.enemyDeck(8, r)], seed: k }), t = R.journal(s, k); assert(t && !/%|undefined|NaN/.test(t), t); lignes.add(t); } assert(lignes.size > 10, 'journal varié ' + lignes.size);
   assert.deepEqual(G.sanitize({ ...G.fresh(), memo: [null, [1, 'x', 9]] }).memo, [null, [1, 0, 2]]);
 }
+{ // Dossiers : chaque pilote et chaque machine a ses deux pages, chaque lieu ses rumeurs
+  const F = require('../dossiers.js'), ids = D.CARDS.filter(c => ['pilote', 'machine'].includes(c.type)).map(c => c.id); assert.deepEqual(Object.keys(F.DOSSIERS).sort(), [...ids].sort());
+  const tout = [...Object.values(F.DOSSIERS), ...Object.values(F.RUMEURS)].flat(); assert.equal(new Set(tout).size, tout.length, 'aucun doublon'); for (const [id, l] of Object.entries(F.DOSSIERS)) assert(l.length === 2 && l.every(t => t.length > 20 && t.length < 170), id);
+  for (const m of D.MAPS) assert(F.RUMEURS[m.theme].length >= 6 && F.RUMEURS[m.theme].every(t => t.length < 100), m.theme);
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map(n => [F.pages('odile', n).length, F.suite('odile', n)]), [[0, 2], [0, 2], [1, 4], [1, 4], [2, null], [2, null]]); assert.deepEqual([F.pages('plaque', 5), F.suite('plaque', 1)], [[], null]);
+}
 console.log('Tests OK');
