@@ -46,7 +46,7 @@ for (const m of D.MACHINES) assert(m.modes.length === 4 && m.modes.filter(Boolea
 for (const m of D.MACHINES) { assert(m.ops.length >= 2 && m.ops.length <= 3 && m.ops.every(o => o.tp >= 1 && o.tp <= E.TP_MAX - 2 && o.label.length < 9), m.id); if (m.r > 1) assert.equal(m.ops.length, 3); }
 assert.equal(new Set(D.MACHINES.flatMap(m => m.ops.filter(o => !o.boost).map(o => o.name))).size, D.MACHINES.flatMap(m => m.ops.filter(o => !o.boost)).length, 'noms de Rupture uniques');
 {
-  const dk = [['pilon', 'odile', null], ...G.fresh().deck.slice(1)], s = E.create({ decks: [dk, dk] }), [u, , , e] = s.units; u.tp = 10;
+  const dk = [['pilon', 'gaspard', null], ...G.fresh().deck.slice(1)], s = E.create({ decks: [dk, dk] }), [u, , , e] = s.units; u.tp = 10;
   assert.equal(E.rupture(s, u, 1), false, 'cadence'); s.lvl[0] = 4; assert(E.rupture(s, u, 1)); assert(u.bstT > 0 && u.tp === 9 && !s.duel); assert.equal(E.canOp(s, u, 1), false, 'pas deux fois');
   u.tp = 10; assert.equal(E.canOp(s, u, 2), false, 'sans cible'); u.lock = 1; u.lockOn = e; const a = E.estimate(s, u, e, 0), b = E.estimate(s, u, e, 2); assert(b.dmg > a.dmg * 1.25 && b.acc < a.acc); assert(E.rupture(s, u, 2)); assert.equal(s.duel.i, 2); assert.equal(u.tp, 10 - u.m.ops[2].tp);
   assert.equal(E.autoLevel(0), 1); assert.equal(E.autoLevel(9999), 10); assert(E.autoSkill(10) < 1); assert.equal(G.sanitize({ v: 1, games: 30 }).auto, 30);
@@ -95,13 +95,13 @@ for (const m of D.MACHINES) assert(m.arms.length === 4 && m.arms.every(w => D.WE
 }
 // Semi-auto : l'IA change de posture et lance les manœuvres, sans déplacer ni percer ; la priorité est respectée
 {
-  const dk = [['pilon', 'odile', null], ...G.fresh().deck.slice(1)], run = (pref, ctrl = 3) => { const s = E.create({ decks: [dk, dk], drill: true, seed: 3 }), [u, , , e] = s.units, seen = new Set(), st = new Set(); Object.assign(u, { x: 300, y: 100, tx: 300, ty: 100, ctrl, pref, power: 0 }); Object.assign(e, { x: 480, y: 100, tx: 480, ty: 100, maxhp: 1e7, hp: 1e7 }); s.lvl[0] = 4; for (let i = 0; i < 30 * 60; i++) { u.tp = 10; e.open = i > 1500 ? 5 : 0; E.step(s); st.add(u.stance); for (const f of s.fx) if ((f.k === 'wind' || f.k === 'boost') && f.u === u) seen.add(f.op.label); s.fx.length = 0; } return { seen: [...seen], st, u, s }; };
+  const dk = [['pilon', 'gaspard', null], ...G.fresh().deck.slice(1)], run = (pref, ctrl = 3) => { const s = E.create({ decks: [dk, dk], drill: true, seed: 3 }), [u, , , e] = s.units, seen = new Set(), st = new Set(); Object.assign(u, { x: 300, y: 100, tx: 300, ty: 100, ctrl, pref, power: 0 }); Object.assign(e, { x: 480, y: 100, tx: 480, ty: 100, maxhp: 1e7, hp: 1e7 }); s.lvl[0] = 4; for (let i = 0; i < 30 * 60; i++) { u.tp = 10; e.open = i > 1500 ? 5 : 0; E.step(s); st.add(u.stance); for (const f of s.fx) if ((f.k === 'wind' || f.k === 'boost') && f.u === u) seen.add(f.op.label); s.fx.length = 0; } return { seen: [...seen], st, u, s }; };
   const f = run(0); assert.deepEqual(f.seen, ['Frappe']); assert.deepEqual([...f.st], [3], "Garde bat l’Assaut d’en face"); assert(Math.hypot(f.u.x - 300, f.u.y - 100) < 1, 'le joueur déplace'); assert.equal(f.s.count.percee, 0, 'le joueur perce'); assert.deepEqual(run(2).seen, ['Majeure']); assert(run(1).seen.includes(D.BY_ID.pilon.ops[1].label)); assert.deepEqual(run(0, 1).seen, []);
 }
 // Majeure : pleine puissance avec l'arme favorite du pilote ou son duo
 { const dmg = (m, p) => { const s = E.create({ decks: [[[m, p, null]], [['cabestan', 'odile', null]]] }), [u, e] = s.units; u.burst = 100; u.power = 1; return E.estimate(s, u, e, 2).dmg / E.estimate(s, u, e, 0).dmg; }; assert(Math.abs(dmg('pilon', 'anselme') / dmg('pilon', 'odile') - 1 / E.MISFIT) < .02); assert(E.suited(D.BY_ID.cabestan_as, D.BY_ID.ruben)); }
 assert.deepEqual(G.sanitize({ v: 1, ctrl: [3, 9, 'x'], pref: [2, -5] }).ctrl, [3, 3, 1]); assert.deepEqual(G.sanitize({ v: 1, pref: [2, -5] }).pref, [2, -1, -1]);
-for (const p of D.PILOTS) assert.equal(D.MACHINES.filter(m => m.duo === p.id).length, p.don ? 0 : 1, 'une machine d’as pour ' + p.id);
+for (const p of D.PILOTS) assert.equal(D.MACHINES.filter(m => m.duo === p.id).length, D.PILOTS.indexOf(p) < 20 ? 1 : 0, 'une machine d’as pour ' + p.id);
 for (const m of D.MACHINES.filter(m => m.r > 1)) assert(m.ops.length === 3 && m.ops.every(o => o.name), m.id);
 // Équipements liés aux règles : points de départ, Percée, ouverture, présence du Renfort
 {
@@ -110,8 +110,8 @@ for (const m of D.MACHINES.filter(m => m.r > 1)) assert(m.ops.length === 3 && m.
   const left = q => { const s = mk(q); s.lvl[0] = 2; E.callAid(s, s.units[0]); return s.units[0].tro.left; }; assert(left('cor') > left(null) * (.99 + D.BY_ID.cor.val));
   const open = q => { const s = E.create({ decks: [[['palan', 'tiburce', null]], [['bricole', 'odile', q]]], drill: true }), [u, e] = s.units; Object.assign(u, { x: 300, y: 60, tx: 300, ty: 60, cool: 0 }); Object.assign(e, { x: 420, y: 60, tx: 420, ty: 60, hp: e.maxhp * .751 }); s.rand = () => .1; for (let i = 0; i < 200 && !e.open; i++) E.step(s); return e.open; }; assert(Math.abs(open('volet') / open(null) - .6) < .02);
 }
-for (const p of D.PILOTS) assert(D.TALENTS[p.id] && D.SKILLS[D.TALENTS[p.id][0]] && (p.don ? p.don.name && p.don.text && p.don.aide && !/undefined|NaN/.test(D.donText(p.don)) : D.TALENTS[p.id][0] !== p.skill), 'talent ' + p.id);
-assert.equal(new Set(D.PILOTS.filter(p => p.don).map(p => p.don.k)).size, D.PILOTS.filter(p => p.don).length, 'un don différent par pilote');
+for (const p of D.PILOTS) assert(p.don && p.don.v > 0 && p.don.name && p.don.text && p.don.aide.length < 36 && !/undefined|NaN/.test(D.donText(p.don)), 'don ' + p.id);
+assert.equal(new Set(D.PILOTS.map(p => p.don.k)).size, D.PILOTS.length, 'un don différent par pilote');
 for (const m of D.MACHINES) if (m.model) assert(D.MODELES.includes(m.model) && D.BY_ID[m.duo].type === 'pilote', m.id);
 assert(E.aidError(G.fresh().deck, [['bricole', null]]) && E.aidError(G.fresh().deck, [[['braisier', 'vieillereine', 'noctuelle_as'], []], [['crecelle_as', 'musaraigne_as'], []], []]) && !E.aidError(G.fresh().deck, [['pelle', 'maud']]));
 for (let k = 1; k <= 10; k++) for (let i = 0; i < 20; i++) { const q = E.rng(i * 17 + k), d = E.enemyDeck(k, q); assert.equal(E.aidError(d, E.enemyAids(k, q, d)), null); }
@@ -187,6 +187,27 @@ D.PILOTS.forEach(p => assert(D.CRIS[p.id].length === 2, 'répliques ' + p.id));
   { const { u, va } = duel('casimir'); const r = E.reach(u[0]); va(1.6); assert(E.reach(u[0]) > r * 1.2, 'affût'); u[0].tx = 340; va(.2); assert.equal(E.reach(u[0]), r); }
   { const { s, u, e, met, va } = duel('wanda', 2); met(e[0], 420, 300, Math.PI); u[1].power = 1; const a = E.estimate(s, u[1], e[0]).dmg; Object.assign(u[0], { lock: .8, lockOn: e[0] }); va(.05); assert(E.estimate(s, u[1], e[0]).dmg > a * 1.15, 'désignée'); }
   { const { s, u, e, met } = duel('lazare'); s.drill = false; met(e[0], 420, 300, Math.PI); e[0].power = 1; u[0].hp = 1; for (let i = 0; i < 300 && !u[0].dead; i++) E.step(s); assert(u[0].dead > 0 && u[0].dead < 4 && e[0].hp < e[0].maxhp && e[0].open > 0, 'revenant'); }
+  const tir = (s, u, e) => { s.drill = false; s.rand = () => .5; u.power = 1; u.cool = 0; Object.assign(u, { target: e }); const h = e.hp; for (let i = 0; i < 60 && e.hp === h; i++) E.step(s); return h - e.hp; };
+  { const perte = st => { const { s, u, e, met, va } = duel('odile', 2); const j = u[1]; met(j, 300, 420); u[0].stance = 0; j.stance = st; met(e[0], 440, 420, Math.PI); va(.1); u[0].hp = 1e6; const h = j.hp; e[0].stance = st; tir(s, e[0], j); return h - j.hp; }; assert(perte(0) < perte(3) / .78 * .95, 'unisson'); }
+  { const { u, e, met, va } = duel('tiburce', 1, 'palan'); met(u[0], 200, 300); met(e[0], 480, 300, Math.PI); Object.assign(u[0], { lock: .9, lockOn: e[0] }); e[0].tx = 480; e[0].speed = 0; va(2); assert(e[0].x < 450, 'câble'); }
+  { const { u, met, va } = duel('yelda', 2); met(u[1], 300, 355); u[1].hp = 100; va(.1); assert(u[1].hp > 200 && u[0].donT > 0, 'livraison'); }
+  { const { s, u, e, met } = duel('anselme'); met(e[0], 420, 300, Math.PI); met(e[1], 430, 370, Math.PI); tir(s, u[0], e[0]); assert(e[1].hp < e[1].maxhp, 'éclats'); }
+  { const { s, u, e, met } = duel('ismene'); met(e[0], 420, 300, 0); e[0].lock = .8; e[0].lockOn = u[0]; s.fx.length = 0; tir(s, u[0], e[0]); assert(e[0].lock < .76, 'sabotage'); }
+  { const f = p => { const { u, e, met, va } = duel(p); met(e[0], 420, 300, Math.PI); va(1); return e[0].lock; }; assert(f('gaspard') < f('tiburce') * .75, 'brouilleur'); }
+  { const f = p => { const { s, u, e, met } = duel(p); s.obs = [{ x: 380, y: 300, r: 30 }]; met(e[0], 460, 300, Math.PI); return E.inZone(s, u[0], e[0]); }; assert(f('sorel') && !f('tiburce'), 'ricochet'); }
+  { const { s, u, e, met } = duel('maud'); met(e[0], 420, 300, Math.PI); e[0].hp = e[0].maxhp = 1e6; tir(s, u[0], e[0]); tir(s, u[0], e[0]); assert(u[0].donC === 2 && u[0].donE === e[0], 'acharnement'); }
+  { const { u, va } = duel('ruben'); u[0].hp = 300; va(3); assert.equal(u[0].hp, 300); va(2); assert(u[0].hp > 320, 'convalescence'); }
+  { const { s, u, e, met, va } = duel('nadja'); u[0].power = 1; const a = E.estimate(s, u[0], e[0]).dmg; u[0].tx = 700; va(1.5); assert(E.estimate(s, u[0], e[0]).dmg > a * 1.15, 'élan'); }
+  { const { s, u, met, va } = duel('octave', 2); u[1].dead = 5; u[1].hp = 0; s.sol.push({ k: 'blesse', id: 1, u: u[1], team: 0, x: 320, y: 300, t: 5 }); va(.1); assert(!u[1].dead && u[1].hp > 300 && Math.abs(u[1].x - 320) < 40, 'brancard'); }
+  { const { s, u, e, met } = duel('perle'); u[0].power = 1; met(e[0], 420, 300, Math.PI); Object.assign(e[0], { open: 5, tp: 5 }); Object.assign(u[0], { lock: 1, lockOn: e[0], tp: 0 }); s.rand = () => .1; assert(E.strike(s, u[0])); assert(e[0].tp === 2 && u[0].tp === 3, 'vol'); }
+  { const f = p => { const { s, u, e, met } = duel(p); met(e[0], 420, 300, Math.PI); return [tir(s, u[0], e[0]), u[0].cool]; }, [d, c] = f('celeste'), [d0, c0] = f('tiburce'); assert(d > d0 * 1.7 && c > c0 * 1.8, 'une balle'); }
+  { const { s, u, e, met, va } = duel('ivo'); met(e[0], 420, 300, Math.PI); va(1); assert(e[0].lockOn === u[0]); u[0].hp = u[0].maxhp * .76; tir(s, e[0], u[0]); assert(u[0].cache > 0 && !e[0].lockOn, 'disparition'); }
+  { const { s, u, e } = duel('hermance'); Object.assign(u[0], { tp: 1, lock: 1, lockOn: e[0] }); const h = u[0].hp; assert(E.canOp(s, u[0], 0) && E.rupture(s, u[0], 0) && u[0].hp < h && u[0].tp === 0, 'à crédit'); const v = duel('odile'); Object.assign(v.u[0], { tp: 1, lock: 1, lockOn: v.e[0] }); assert(!E.canOp(v.s, v.u[0], 0)); }
+  { const { s, va } = duel('leopold'); va(1); assert(s.sol.some(q => q.k === 'chantier'), 'chantier'); va(11); assert(!s.sol.length); }
+  { const { s, u, e, met } = duel('isaure'); u[0].power = 1; met(e[0], 420, 300, Math.PI); const a = E.estimate(s, u[0], e[0]).dmg; met(e[0], 600, 300, Math.PI); assert(a > E.estimate(s, u[0], e[0]).dmg * 1.3, 'abordage'); }
+  { const { s, u, e, met } = duel('brume', 2); met(e[0], 440, 420, Math.PI); u[1].hp = 1; e[0].target = u[1]; tir(s, e[0], u[1]); assert(!u[1].dead && u[1].hp > 50 && u[0].donT > 0, 'sauvetage'); }
+  { const f = k => { const { s, u, e, met } = duel('zephyrin'); met(e[0], 420, 300, Math.PI); u[0].hp *= k; tir(s, u[0], e[0]); return u[0].cool; }; assert(f(.1) < f(1) * .7, 'alarme'); }
+  { const { s, u, e, met } = duel('solene'); met(e[0], 420, 300, Math.PI); e[0].hp = e[0].maxhp * .07; u[0].tp = 0; tir(s, u[0], e[0]); assert(e[0].dead > 0 && u[0].tp >= 1, 'achève'); }
   { const { u, e, met, va } = duel('sidonie'); va(2.6); assert(E.pret(u[0], 'embuscade')); met(e[0], 460, 300, 0); va(.2); assert(u[0].lock >= .85 && u[0].donT > 4, 'embuscade'); }
 }
 console.log('Tests OK');

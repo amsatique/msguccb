@@ -76,7 +76,7 @@ const Battle = (() => {
       // Un seul gros bouton : la meilleure action du moment. Les autres restent à côté, en petit, quand elles servent
       const gros = u.ctrl > 1 ? (sa ? 'sa' : 'go') : sa ? 'sa' : f >= 0 ? 'go' : tr && !here ? 'tr' : 'go'; if (e.gros !== gros) { if (e.vif) e.change = performance.now(); e.gros = gros; e.act.className = 'act a-' + gros; } e.vif = gros === 'sa' || (gros === 'tr' ? tr : can);
       if (e.mal !== !!mal) { e.mal = !!mal; e.a.classList.toggle('menace', e.mal); }
-      set(e.em, 'cls', vise || mal ? 'alerte' : ''); set(e.em, 'text', u.dead ? `Retour dans ${Math.ceil(u.dead)} s` : u.wind ? 'Rupture en cours' : mal ? `Rupture adverse${mal.t >= 1 ? ` dans ${Math.ceil(mal.t)}\u00a0s` : ' imminente'} : écartez-vous` : vise ? 'Exposée et visée : éloignez-vous ou cachez-vous' : sa ? `Percée possible encore ${Math.ceil(cible.open)}\u00a0s` : cible ? 'Cible ouverte : remplissez la visée' : u.lock < .3 ? (u.p.don ? `${u.p.don.name} : ${u.p.don.aide.charAt(0).toLowerCase()}${u.p.don.aide.slice(1)}` : 'Gardez une cible dans la zone') : manque > 0 ? `Rupture : encore ${manque} point${manque > 1 ? 's' : ''}` : u.lock > .95 ? 'Visée pleine : lancez la Rupture' : 'Rupture prête, plus précise visée pleine');
+      set(e.em, 'cls', vise || mal ? 'alerte' : ''); set(e.em, 'text', u.dead ? `Retour dans ${Math.ceil(u.dead)} s` : u.wind ? 'Rupture en cours' : mal ? `Rupture adverse${mal.t >= 1 ? ` dans ${Math.ceil(mal.t)}\u00a0s` : ' imminente'} : écartez-vous` : vise ? 'Exposée et visée : éloignez-vous ou cachez-vous' : sa ? `Percée possible encore ${Math.ceil(cible.open)}\u00a0s` : cible ? 'Cible ouverte : remplissez la visée' : u.lock < .3 ? `${u.p.don.name} : ${u.p.don.aide.charAt(0).toLowerCase()}${u.p.don.aide.slice(1)}` : manque > 0 ? `Rupture : encore ${manque} point${manque > 1 ? 's' : ''}` : u.lock > .95 ? 'Visée pleine : lancez la Rupture' : 'Rupture prête, plus précise visée pleine');
     });
   }
   // --- Ralenti de fin : les dernières secondes sont gardées en permanence, la meilleure action du joueur est mise de côté ---
@@ -156,6 +156,7 @@ const Battle = (() => {
       else if (f.k === 'esc') parts.push({ esc: f.u, x: f.u.x, y: f.u.y - 78 - 34 * parts.filter(p => p.esc === f.u).length, text: f.text, big: 1, t: 1.4, d: 1.4 });
       else if (f.k === 'don') { if (!f.u.team) Sound.tap(); if (f.fort) parts.push({ x: f.u.x, y: f.u.y - 60, text: f.u.p.don.name, big: 1, t: 1.1, d: 1.1 }); }
       else if (f.k === 'coup') { Sound.tole(.8); shake = Math.max(shake, 5); parts.push({ x: f.e.x, y: f.e.y - 40, text: f.dmg, big: 1, t: 1, d: 1 }); }
+      else if (f.k === 'eclat') parts.push({ x: f.e.x, y: f.e.y - 30, text: f.dmg, t: .6, d: .6 });
       else if (f.k === 'mine') Sound.boom(); else if (f.k === 'souffle') { Sound.boom(); shake = 16; parts.push({ x: f.x, y: f.y - 70, text: 'Revenant', big: 2, t: 1.3, d: 1.3 }); }
       else if (f.k === 'epave') { Sound.card(f.u.team ? 0 : 1); parts.push({ x: f.x, y: f.y - 40, text: 'Récupération', big: 1, t: 1.2, d: 1.2 }); }
       else if (f.k === 'evade') parts.push({ x: f.e.x, y: f.e.y - 40, text: 'Esquivé', big: 2, t: 1.2, d: 1.2 });
@@ -163,7 +164,7 @@ const Battle = (() => {
       else if (f.k === 'ravit') { Sound.card(f.u.team ? 0 : 1); parts.push({ x: f.x, y: f.y - 40, text: f.u.team ? 'Capsule perdue' : '+2 points, coque réparée', big: 1, t: 1.3, d: 1.3 }); }
       else if (f.k === 'support') { Sound.card(f.c.r + 1); note = { t: 1.8, text: f.c.name, team: f.team }; }
       else if (f.k === 'strike') { shake = 7; parts.push({ x: f.e.x, y: f.e.y - 40, text: f.dmg, big: 1, t: 1, d: 1 }); }
-      else if (f.k === 'level' && f.team === 0) note = { t: f.got.length ? 2.2 : 1.4, text: `Cadence ${f.lvl}` + (f.got.length ? ` · talent : ${f.got.map(u => prenom(u.p)).join(', ')}` : ' : 2 points pour toute l’équipe'), team: 0 };
+      else if (f.k === 'level' && f.team === 0) note = { t: f.got.length ? 2.2 : 1.4, text: `Cadence ${f.lvl}` + (f.got.length ? ` · don renforcé : ${f.got.map(u => prenom(u.p)).join(', ')}` : ' : 2 points pour toute l’équipe'), team: 0 };
     }
     s.fx.length = 0; Musique.tension(Math.max(...s.lvl) >= 3 || s.gauge.some((v, i) => v < s.max[i] * .5) || s.time - s.t < 60 ? 1 : 0);
   }
@@ -206,16 +207,17 @@ const Battle = (() => {
     g.globalAlpha = bat; g.fillStyle = Art.INK; g.fillRect(x - w / 2 - 3, y - 17, w + 6, 34); g.fillStyle = '#ff6a4d'; g.fillRect(x - w / 2, y - 14, w, 28); g.fillStyle = Art.INK; g.beginPath(); g.moveTo(x - 25, y + 9); g.lineTo(x - 14, y - 10); g.lineTo(x - 3, y + 9); g.fill(); g.font = '800 18px system-ui'; g.textAlign = 'left'; g.fillText(t, x + 1, y + 7); g.textAlign = 'center'; g.globalAlpha = 1;
   }
   // Dons des pilotes : ce qui est actif, en un mot, et repères au sol (mines, épaves, rayon du Rempart, charge en cours)
-  const etatDon = u => ({ affut: () => Engine.pret(u, 'affut') && 'à l’affût', embuscade: () => (u.donT > 0 ? 'embuscade' : Engine.pret(u, 'embuscade') && 'cachée'), volte: () => u.donC > 0 && 'volte-face', epaule: () => u.donT <= 0 && 'épaule prête', rempart: () => u.donC > 0 && 'rempart', tapis: () => u.tp >= 8 && 'tapis prêt', dos: () => u.target && Engine.dosTourne(u, u.target) > 1.9 && 'dans le dos' }[u.don]?.() || (u.marque && 'désignée'));
+  const etatDon = u => ({ affut: () => Engine.pret(u, 'affut') && 'à l’affût', embuscade: () => (u.donT > 0 ? 'embuscade' : Engine.pret(u, 'embuscade') && 'cachée'), volte: () => u.donC > 0 && 'volte-face', epaule: () => u.donT <= 0 && 'épaule prête', rempart: () => u.donC > 0 && 'rempart', tapis: () => u.tp >= 8 && 'tapis prêt', dos: () => u.target && Engine.dosTourne(u, u.target) > 1.9 && 'dans le dos', cable: () => u.donC > 0 && 'câble tendu', livraison: () => u.donT <= 0 && 'livraison prête', ricochet: () => u.mur && 'ricochet', acharne: () => u.donC > 1 && u.donE === u.target && `acharnée ×\u00a0${u.donC}`, repos: () => u.donC > 3.5 && u.hp < u.maxhp && 'se répare', elan: () => u.donC > .7 && 'élan', abordage: () => u.target && Math.hypot(u.target.x - u.x, u.target.y - u.y) < Engine.BORD && 'abordage', sauve: () => u.donT <= 0 && 'veille', alarme: () => u.hp < u.maxhp * .6 && 'alarme', dette: () => u.tp < u.m.ops[0].tp && Engine.canOp(s, u, 0) && 'à crédit' }[u.don]?.() || (u.cache > 0 && 'invisible') || (u.uni && 'unisson') || (u.brouille && 'brouillée') || (u.marque && 'désignée'));
   function rond(x, y, r, c, w, q = 1, tirets) {
     g.beginPath(); for (let i = 0, n = Math.ceil(36 * q); i <= n; i++) { const a = -1.57 + 6.283 * q * i / n, p = inView(x + Math.cos(a) * r, y + Math.sin(a) * r, 2); i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y); } if (tirets) g.setLineDash([8, 8]); g.strokeStyle = Art.INK; g.lineWidth = w + 3; if (!tirets) g.stroke(); g.strokeStyle = c; g.lineWidth = w; g.stroke(); g.setLineDash([]);
   }
   function auSol() {
     for (const q of s.sol) {
-      const p = inView(q.x, q.y, 2), c = q.k === 'epave' ? '#ffd23f' : q.team ? '#ee8fbd' : COL[0]; if (q.k === 'epave' && q.t < 3 && !calm.matches && q.t * 5 % 1 < .4) continue; rond(q.x, q.y, q.k === 'epave' ? 26 : 17, c, 3);
+      if (q.k === 'chantier') { rond(q.x, q.y, Engine.ABRI, q.team ? '#ee8fbd' : COL[0], 4); continue; } if (q.k === 'blesse' && q.team) continue;
+      const p = inView(q.x, q.y, 2), c = q.k === 'blesse' ? '#8dffb0' : q.k === 'epave' ? '#ffd23f' : q.team ? '#ee8fbd' : COL[0]; if (q.k === 'epave' && q.t < 3 && !calm.matches && q.t * 5 % 1 < .4) continue; rond(q.x, q.y, q.k === 'mine' ? 17 : 26, c, 3);
       g.fillStyle = c; g.strokeStyle = Art.INK; g.lineWidth = 3; g.beginPath(); if (q.k === 'mine') { const r = 6 * k + 2; g.moveTo(p.x, p.y - r); g.lineTo(p.x + r, p.y); g.lineTo(p.x, p.y + r); g.lineTo(p.x - r, p.y); } else { const r = 7 * k + 3; g.rect(p.x - r, p.y - r * .35, r * 2, r * .7); g.rect(p.x - r * .35, p.y - r, r * .7, r * 2); } g.closePath(); g.stroke(); g.fill();
     }
-    for (const u of s.units) if (!u.dead) { if (u.don === 'rempart') rond(u.x, u.y, Engine.GARDE, u.team ? '#ee8fbd' : COL[0], u.donC > 0 ? 4 : 2, 1, true); const m = Engine.CHARGE[u.don]; if (m && u.donC > .1 && !(u.don === 'embuscade' && u.donT > 0)) rond(u.x, u.y, 40, '#ffd23f', 3, Math.min(1, u.donC / m)); }
+    for (const u of s.units) if (!u.dead) { const ray = !u.team && u.i === sel && { brouille: Engine.BROUILLE, sauve: Engine.SAUVE, abordage: Engine.BORD }[u.don]; if (ray) rond(u.x, u.y, ray, COL[0], 2, 1, true); if (u.don === 'rempart') rond(u.x, u.y, Engine.GARDE, u.team ? '#ee8fbd' : COL[0], u.donC > 0 ? 4 : 2, 1, true); const m = Engine.CHARGE[u.don]; if (m && u.donC > .1 && !(u.don === 'embuscade' && u.donT > 0)) rond(u.x, u.y, 40, '#ffd23f', 3, Math.min(1, u.donC / m)); }
   }
   // Calque 2D posé sur la vue 3D : coques, postures, visée et chiffres
   function draw(dt) {

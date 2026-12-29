@@ -1,7 +1,7 @@
 'use strict';
 // Données du jeu : tout l'univers (noms, machines, équipages) est original.
 // Affichée sur l'accueil ; même numéro que CACHE dans sw.js (un test le vérifie).
-const VERSION = { n: 46, date: '29/12/2026' };
+const VERSION = { n: 47, date: '29/12/2026' };
 // Machines qui ont un modèle 3D dans modeles/ ; à défaut, view3d.js les construit par code
 const MODELES = ['bricole', 'palan', 'chalumeau', 'pelle', 'cabestan', 'musaraigne', 'crecelle', 'longuevue', 'etambot', 'noctuelle', 'pilon', 'grandecrecelle', 'vieillereine', 'braisier', 'vigie', 'soute', 'gabier', 'semeuse', 'fanal', 'etrave', 'bourdon', 'mole', 'standard', 'rabot', 'scaphandre', 'cerfvolant', 'brise', 'faucheuse', 'horloge', 'echassier', 'bouee', 'alambic', 'comete'];
 const RARITIES = [
@@ -127,48 +127,63 @@ MACHINES.forEach(m => {
   if (b) m.ops.push({ label: BOOSTS[b].label, name: BOOSTS[b].label, tp: 1, need: 2, boost: b, desc: BOOSTS[b].desc });
   if (MAJOR[m.id]) m.ops.push({ label: 'Majeure', name: MAJOR[m.id], tp: Math.round(m.energy / 20) + 3, need: m.r === 2 ? 4 : 3, x: 1.65, acc: -.06 });
 });
-const P = (id, name, r, cost, aim, dodge, fav, skill, val, text) => ({ id, type: 'pilote', name, r, cost, aim, dodge, fav, skill, val, text });
-// skill : lock (verrouillage), energy (points tactiques), armor (blindage), speed (vitesse), burst (Rupture), lowhp (rage)
-const SKILLS = {
-  lock: 'Verrouillage plus rapide', energy: 'Points tactiques gagnés', armor: 'Dégâts subis réduits',
-  speed: 'Vitesse', burst: 'Dégâts de Rupture', lowhp: 'Dégâts sous 40 % de coque', don: 'Don',
-};
+const P = (id, name, r, cost, aim, dodge, fav, text) => ({ id, type: 'pilote', name, r, cost, aim, dodge, fav, text });
 const PILOTS = [
-  P('odile','Odile Mazerat',0,30,.02,.02,'rivet','armor',.06,'Cheffe d’équipe. A horreur du bruit inutile.'),
-  P('tiburce','Tiburce Lann',0,30,.03,.01,'harpon','lock',.12,'Compte les câbles pour s’endormir.'),
-  P('yelda','Yelda Corvo',0,30,.01,.04,'torche','speed',.06,'Livreuse, puis pilote, puis les deux.'),
-  P('anselme','Père Anselme',0,30,.03,.01,'mortier','burst',.08,'Aumônier de quai, artilleur le dimanche.'),
-  P('ismene','Ismène Tarr',0,30,.02,.03,'rivet','energy',.08,'Apprentie. Démonte ce qu’on lui prête.'),
-  P('gaspard','Gaspard Nille',0,30,.03,.02,'rivet','lock',.12,'Opérateur radio. N’a jamais retiré son casque.'),
-  P('sorel','Sorel Vantuyl',1,50,.06,.03,'harpon','lock',.22,'Géomètre renvoyé pour excès d’exactitude.'),
-  P('maud','Maud Quillebert',1,45,.03,.06,'torche','lowhp',.22,'Ne rentre jamais avant d’avoir fini.'),
-  P('ruben','Ruben Achterberg',1,50,.04,.03,'mortier','armor',.07,'Parle à sa machine. Elle répond, dit-il.'),
-  P('nadja','Nadja Orsk',1,50,.05,.05,'rivet','speed',.10,'Championne des courses de pont.'),
-  P('octave','Octave Brand',1,50,.03,.04,'mortier','armor',.11,'Porte les blessés d’une main, sa machine de l’autre.'),
-  P('perle','Perle Davout',1,50,.04,.06,'torche','energy',.17,'Tout ce qu’elle vend est tombé d’un cargo.'),
-  P('celeste','Céleste Ondoyer',2,75,.08,.07,'harpon','burst',.20,'Ne tire qu’une fois. Rarement deux.'),
-  P('ivo','Ivo Sans-Port',2,75,.06,.09,'torche','speed',.15,'Recherché sur quatre lunes, attendu sur la cinquième.'),
-  P('hermance','Hermance Doule',2,65,.08,.05,'mortier','energy',.27,'Ingénieure en chef d’Orvane, démissionnaire.'),
-  P('leopold','Léopold Quint',2,75,.07,.05,'mortier','armor',.17,'A dessiné la moitié du port. L’autre moitié s’est effondrée.'),
-  P('isaure','Isaure Valmer',2,75,.09,.06,'torche','lock',.30,'Capitaine sans navire. Elle en cherche un à prendre.'),
-  P('brume','La Commandante Brume',3,100,.11,.09,'rivet','lock',.40,'Trente ans de cordée, aucun équipier perdu.'),
-  P('zephyrin','Zéphyrin Aulne',3,90,.10,.12,'harpon','lowhp',.38,'Sourit seulement quand l’alarme sonne.'),
-  P('solene','Solène Kerr',3,90,.12,.10,'harpon','burst',.30,'Quarante victoires. Elle n’en raconte aucune.'),
-  P('fulbert','Fulbert Moss',0,30,.02,.02,'torche','don',0,'Docker. Considère les portes comme une suggestion.'),
-  P('colombe','Colombe Arlet',0,30,.03,.02,'mortier','don',0,'Démineuse à la retraite. Elle a changé d’avis.'),
-  P('barnabe','Barnabé Lisle',0,30,.02,.04,'rivet','don',0,'Ferrailleur. Tout a un prix, surtout vos restes.'),
-  P('judith','Judith Kasprzak',1,50,.03,.02,'rivet','don',0,'Garde du corps. N’a jamais demandé de qui.'),
-  P('basile','Basile Oum',1,45,.07,.06,'mortier','don',0,'Joueur ruiné trois fois, riche quatre.'),
-  P('mirabelle','Mirabelle Sen',1,50,.03,.03,'torche','don',0,'Danseuse étoile. La machine suit, d’habitude.'),
-  P('achille','Achille Renn',1,45,.03,.03,'rivet','don',0,'Chef de meute. Siffle une fois, jamais deux.'),
-  P('oriane','Oriane Vesper',2,75,.08,.08,'torche','don',0,'On ne connaît d’elle que le bruit de ses pas.'),
-  P('casimir','Casimir Thorne',2,75,.09,.03,'harpon','don',0,'Est resté onze jours sur une crête. Pour voir.'),
-  P('wanda','Wanda Krol',2,70,.08,.05,'rivet','don',0,'Observatrice d’artillerie. Montre du doigt, très poliment.'),
-  P('lazare','Lazare Quill',3,90,.08,.07,'mortier','don',0,'Déclaré mort six fois. Conteste les six.'),
-  P('sidonie','Sidonie Lao',3,95,.12,.10,'harpon','don',0,'Vous l’avez déjà croisée. Vous ne le savez pas.'),
+  P('odile','Odile Mazerat',0,30,.02,.02,'rivet','Cheffe d’équipe. A horreur du bruit inutile.'),
+  P('tiburce','Tiburce Lann',0,30,.03,.01,'harpon','Compte les câbles pour s’endormir.'),
+  P('yelda','Yelda Corvo',0,30,.01,.04,'torche','Livreuse, puis pilote, puis les deux.'),
+  P('anselme','Père Anselme',0,30,.03,.01,'mortier','Aumônier de quai, artilleur le dimanche.'),
+  P('ismene','Ismène Tarr',0,30,.02,.03,'rivet','Apprentie. Démonte ce qu’on lui prête.'),
+  P('gaspard','Gaspard Nille',0,30,.03,.02,'rivet','Opérateur radio. N’a jamais retiré son casque.'),
+  P('sorel','Sorel Vantuyl',1,50,.06,.03,'harpon','Géomètre renvoyé pour excès d’exactitude.'),
+  P('maud','Maud Quillebert',1,45,.03,.06,'torche','Ne rentre jamais avant d’avoir fini.'),
+  P('ruben','Ruben Achterberg',1,50,.04,.03,'mortier','Parle à sa machine. Elle répond, dit-il.'),
+  P('nadja','Nadja Orsk',1,50,.05,.05,'rivet','Championne des courses de pont.'),
+  P('octave','Octave Brand',1,50,.03,.04,'mortier','Porte les blessés d’une main, sa machine de l’autre.'),
+  P('perle','Perle Davout',1,50,.04,.06,'torche','Tout ce qu’elle vend est tombé d’un cargo.'),
+  P('celeste','Céleste Ondoyer',2,75,.08,.07,'harpon','Ne tire qu’une fois. Rarement deux.'),
+  P('ivo','Ivo Sans-Port',2,75,.06,.09,'torche','Recherché sur quatre lunes, attendu sur la cinquième.'),
+  P('hermance','Hermance Doule',2,65,.08,.05,'mortier','Ingénieure en chef d’Orvane, démissionnaire.'),
+  P('leopold','Léopold Quint',2,75,.07,.05,'mortier','A dessiné la moitié du port. L’autre moitié s’est effondrée.'),
+  P('isaure','Isaure Valmer',2,75,.09,.06,'torche','Capitaine sans navire. Elle en cherche un à prendre.'),
+  P('brume','La Commandante Brume',3,100,.11,.09,'rivet','Trente ans de cordée, aucun équipier perdu.'),
+  P('zephyrin','Zéphyrin Aulne',3,90,.10,.12,'harpon','Sourit seulement quand l’alarme sonne.'),
+  P('solene','Solène Kerr',3,90,.12,.10,'harpon','Quarante victoires. Elle n’en raconte aucune.'),
+  P('fulbert','Fulbert Moss',0,30,.02,.02,'torche','Docker. Considère les portes comme une suggestion.'),
+  P('colombe','Colombe Arlet',0,30,.03,.02,'mortier','Démineuse à la retraite. Elle a changé d’avis.'),
+  P('barnabe','Barnabé Lisle',0,30,.02,.04,'rivet','Ferrailleur. Tout a un prix, surtout vos restes.'),
+  P('judith','Judith Kasprzak',1,50,.03,.02,'rivet','Garde du corps. N’a jamais demandé de qui.'),
+  P('basile','Basile Oum',1,45,.07,.06,'mortier','Joueur ruiné trois fois, riche quatre.'),
+  P('mirabelle','Mirabelle Sen',1,50,.03,.03,'torche','Danseuse étoile. La machine suit, d’habitude.'),
+  P('achille','Achille Renn',1,45,.03,.03,'rivet','Chef de meute. Siffle une fois, jamais deux.'),
+  P('oriane','Oriane Vesper',2,75,.08,.08,'torche','On ne connaît d’elle que le bruit de ses pas.'),
+  P('casimir','Casimir Thorne',2,75,.09,.03,'harpon','Est resté onze jours sur une crête. Pour voir.'),
+  P('wanda','Wanda Krol',2,70,.08,.05,'rivet','Observatrice d’artillerie. Montre du doigt, très poliment.'),
+  P('lazare','Lazare Quill',3,90,.08,.07,'mortier','Déclaré mort six fois. Conteste les six.'),
+  P('sidonie','Sidonie Lao',3,95,.12,.10,'harpon','Vous l’avez déjà croisée. Vous ne le savez pas.'),
 ];
-// Dons : au lieu d'un bonus chiffré, une règle de combat propre au pilote. v : sa force ; à la cadence 3, elle est multipliée par DON_FORT
-const DON_FORT = 1.4, DONS = {
+// Dons : une règle de combat propre à chaque pilote. v : sa force ; à la cadence DON_CADENCE, elle est multipliée par DON_FORT
+const DON_FORT = 1.4, DON_CADENCE = 3, DONS = {
+  odile: { k: 'unisson', v: .12, name: 'À l’unisson', text: 'Quand un ou plusieurs alliés tiennent la même posture qu’elle, toutes ces machines subissent moins de dégâts.', aide: 'Même posture que vos alliés' },
+  tiburce: { k: 'cable', v: 40, name: 'Câble tendu', text: 'Dès que sa visée dépasse la moitié, il tire lentement sa cible vers lui et l’arrache à son abri.', aide: 'Visez pour tirer la cible à vous' },
+  yelda: { k: 'livraison', v: .12, name: 'Livraison', text: 'En rejoignant un allié abîmé, elle répare une part de sa coque. Une fois toutes les 8 s.', aide: 'Rejoignez un allié abîmé' },
+  anselme: { k: 'eclats', v: .65, name: 'Éclats', text: 'Ses tirs réussis blessent aussi les adversaires proches de sa cible.', aide: 'Visez une machine entourée' },
+  ismene: { k: 'sabotage', v: .05, name: 'Sabotage', text: 'Chaque tir réussi fait baisser la visée de la cible.', aide: 'Tirez sur qui vous vise' },
+  gaspard: { k: 'brouille', v: .35, name: 'Brouilleur', text: 'Les adversaires proches de lui visent bien plus lentement.', aide: 'Approchez-vous pour brouiller' },
+  sorel: { k: 'ricochet', v: .05, name: 'Ricochet', text: 'Tire et perce malgré les obstacles. Une cible qui se croit à l’abri subit même plus de dégâts.', aide: 'Tirez depuis un abri' },
+  maud: { k: 'acharne', v: .05, name: 'Acharnement', text: 'Chaque tir réussi sur la même cible augmente les dégâts du suivant, huit fois au plus. Changer de cible remet à zéro.', aide: 'Ne changez pas de cible' },
+  ruben: { k: 'repos', v: .022, name: 'Convalescence', text: 'Sa coque se répare tant qu’il n’a pas été touché depuis 3,5 s.', aide: 'Repliez-vous pour réparer' },
+  nadja: { k: 'elan', v: .22, name: 'Élan', text: 'Plus sa machine va vite, plus elle frappe fort. À l’arrêt, aucun effet.', aide: 'Ne vous arrêtez jamais' },
+  octave: { k: 'brancard', v: .45, name: 'Brancard', text: 'Quand un allié tombe, le rejoindre avant son retour le relève sur place, avec une partie de sa coque.', aide: 'Relevez les alliés tombés' },
+  perle: { k: 'vol', v: 3, name: 'Marché noir', text: 'Ses Percées volent des points tactiques à la cible.', aide: 'Percez pour voler des points' },
+  celeste: { k: 'balle', v: 2.0, name: 'Une seule balle', text: 'Tire deux fois moins souvent, mais chaque tir frappe bien plus fort.', aide: 'Chaque tir compte' },
+  ivo: { k: 'fumee', v: 2.8, name: 'Disparition', text: 'Quand son blindage s’ouvre, il devient invisible : personne ne peut plus le viser pendant quelques secondes. Une fois toutes les 14 s.', aide: 'Quand il s’ouvre, déplacez-vous' },
+  hermance: { k: 'dette', v: .045, name: 'Hors tolérance', text: 'Peut lancer une Rupture avec trois points de moins : chaque point manquant est payé en coque.', aide: 'Rupture possible à crédit' },
+  leopold: { k: 'chantier', v: .42, name: 'Chantier', text: 'À l’arrêt, il monte un abri au sol pendant 10 s : les alliés qui s’y tiennent subissent moins de dégâts. Un abri toutes les 14 s.', aide: 'Arrêtez-vous pour bâtir un abri' },
+  isaure: { k: 'abordage', v: .35, name: 'Abordage', text: 'Dégâts très augmentés à courte distance, réduits de 8 % au-delà.', aide: 'Collez à la cible' },
+  brume: { k: 'sauve', v: .20, name: 'Personne ne tombe', text: 'Un allié proche qui devrait être détruit survit avec une partie de sa coque. Une fois toutes les 25 s.', aide: 'Restez près des alliés fragiles' },
+  zephyrin: { k: 'alarme', v: 1.4, name: 'Alarme', text: 'Plus sa coque est basse, plus il tire vite.', aide: 'Plus il souffre, plus il tire' },
+  solene: { k: 'finit', v: .06, name: 'Quarante et unième', text: 'Achève d’un coup toute machine presque détruite, et gagne un point tactique à chaque destruction.', aide: 'Achevez les plus abîmés' },
   fulbert: { k: 'epaule', v: 95, name: 'Coup d’épaule', text: 'Foncer dans un adversaire le blesse, le repousse et vide sa visée. Une fois toutes les 2,5 s.', aide: 'Foncez au contact' },
   colombe: { k: 'mines', v: 80, name: 'Semis', text: 'Pose une mine derrière elle en se déplaçant, trois au plus. Une mine blesse et entrave l’adversaire qui marche dessus.', aide: 'Déplacez-vous pour miner' },
   barnabe: { k: 'epaves', v: .07, name: 'Récupération', text: 'Toute machine détruite laisse une épave pendant 14 s. En la rejoignant, il répare sa coque et remplit un tiers de sa visée.', aide: 'Ramassez les épaves' },
@@ -182,9 +197,10 @@ const DON_FORT = 1.4, DONS = {
   lazare: { k: 'revenant', v: 210, name: 'Revenant', text: 'Détruit, il explose : les adversaires proches sont blessés et leur blindage s’ouvre. Il revient deux fois plus vite.', aide: 'Mourez bien entouré' },
   sidonie: { k: 'embuscade', v: .18, name: 'Embuscade', text: 'Après 2,5 s hors de toute zone de tir adverse, sa prochaine cible est visée presque aussitôt et ses dégâts montent pendant 5 s.', aide: 'Sortez des zones de tir' },
 };
-PILOTS.forEach(p => { p.don = DONS[p.id] || null; });
+PILOTS.forEach(p => { p.don = DONS[p.id]; });
 // Force d'un don, en clair
-const donText = d => ({ epaule: v => `${v} dégâts`, mines: v => `${v} dégâts par mine`, epaves: v => `${p100(v)} de coque par épave`, rempart: v => `${p100(v)} des dégâts détournés`, tapis: v => `+${p100(v)} par point en trop`, volte: v => `${v} dégâts de plus`, meute: v => `+${p100(v)} de présence et de recharge`, dos: v => `+${p100(v)} de dégâts`, affut: v => `+${p100(v)} de dégâts et de visée`, pointeur: v => `+${p100(v)} de dégâts alliés`, revenant: v => `${v} dégâts autour de lui`, embuscade: v => `+${p100(v)} de dégâts` }[d.k](d.v));
+const donText = d => ({ unisson: v => `−${p100(v)} de dégâts subis`, cable: v => `${v} de traction par seconde`, livraison: v => `${p100(v)} de coque rendue`, eclats: v => `${p100(v)} des dégâts autour de la cible`, sabotage: v => `−${p100(v)} de visée par tir`, brouille: v => `visée adverse −${p100(v)}`, ricochet: v => `+${p100(v)} de dégâts à travers un obstacle`, acharne: v => `+${p100(v)} par tir`, repos: v => `${dec(v * 100)}\u00a0% de coque par seconde`, elan: v => `jusqu’à +${p100(v)} de dégâts`, brancard: v => `relevé avec ${p100(v)} de coque`, vol: v => `${dec(v)} points volés`, balle: v => `dégâts ×\u00a0${dec(v)}`, fumee: v => `${dec(v)}\u00a0s d’invisibilité`, dette: v => `${p100(v)} de coque par point manquant`, chantier: v => `−${p100(v)} de dégâts dans l’abri`, abordage: v => `+${p100(v)} de dégâts de près`, sauve: v => `survit avec ${p100(v)} de coque`, alarme: v => `jusqu’à +${p100(v)} de cadence de tir`, finit: v => `sous ${p100(v)} de coque`,
+  epaule: v => `${v} dégâts`, mines: v => `${v} dégâts par mine`, epaves: v => `${p100(v)} de coque par épave`, rempart: v => `${p100(v)} des dégâts détournés`, tapis: v => `+${p100(v)} par point en trop`, volte: v => `${v} dégâts de plus`, meute: v => `+${p100(v)} de présence et de recharge`, dos: v => `+${p100(v)} de dégâts`, affut: v => `+${p100(v)} de dégâts et de visée`, pointeur: v => `+${p100(v)} de dégâts alliés`, revenant: v => `${v} dégâts autour de lui`, embuscade: v => `+${p100(v)} de dégâts` }[d.k](d.v));
 // Ce que dit chaque pilote en lançant une Rupture : [frappe, majeure]
 const CRIS = {
   odile: ['Dégagez le quai !', 'On ferme. Tout le monde dehors.'], tiburce: ['Le câble tient. Toi, non.', 'Mille nœuds, un seul coup !'],
@@ -201,15 +217,6 @@ const CRIS = {
   oriane: ['Derrière toi.', 'Ne te retourne pas.'], casimir: ['Onze jours.', 'Expirez. Voilà.'], wanda: ['C’est celui-là !', 'Tous sur ma marque !'], lazare: ['On se reverra.', 'Suis-moi en bas.'], sidonie: ['Bonsoir.', 'Vous regardiez ailleurs.'],
   isaure: ['Tenez le cap !', 'À l’abordage !'], solene: ['Terminé.', 'Tu ne l’entendras pas venir.'],
 };
-// Second talent de chaque pilote, actif quand la cadence de l'équipe atteint le niveau indiqué : [effet, valeur, cadence]
-const TALENTS = {
-  odile: ['speed', .08, 3], tiburce: ['burst', .10, 3], yelda: ['lowhp', .12, 2], anselme: ['armor', .07, 3], ismene: ['lock', .15, 2],
-  sorel: ['burst', .14, 3], maud: ['speed', .12, 2], ruben: ['energy', .20, 3], nadja: ['lock', .22, 2],
-  celeste: ['lock', .28, 3], ivo: ['lowhp', .28, 2], hermance: ['burst', .18, 3],
-  brume: ['armor', .14, 2], zephyrin: ['burst', .24, 3],
-  gaspard: ['energy', .10, 2], octave: ['lowhp', .18, 2], perle: ['speed', .12, 3], leopold: ['energy', .25, 3], isaure: ['burst', .18, 3], solene: ['speed', .18, 2],
-};
-for (const id in DONS) TALENTS[id] = ['don', DON_FORT - 1, 3];
 // Compétences d'escorte, actives à partir de la cadence ESC_NEED. La valeur croît avec la rareté.
 // Renfort (machine) : à l'arrivée, ou tant qu'il est présent ; Soutien (pilote) : quand il appuie une Rupture ou pare.
 const ESC_NEED = 3, p100 = v => Math.round(v * 100) + '\u00a0%';
@@ -291,4 +298,4 @@ const MAPS = [
   { name: 'Serre orbitale', theme: 'serre', terrain: 'vide', obs: [[470,320,40],[730,320,40],[600,110,36],[600,530,36],[330,200,26],[870,440,26]] },
 ];
 const COST_LIMIT = 1000, AID_LIMIT = 1800, AID_SLOTS = 3, PULL_COST = 100, PULL10_COST = 900, MAX_LEVEL = 5;
-if (typeof module !== 'undefined') module.exports = { DONS, donText, SIGNE, CRIS, VERSION, MODELES, ESC_NEED, BOOSTS, TALENTS, AID_LIMIT, AID_SLOTS, RARITIES, WEAPONS, TERRAINS, MACHINES, PILOTS, EQUIPS, SUPPORTS, SKILLS, MODS, CARDS, BY_ID, MAPS, COST_LIMIT, PULL_COST, PULL10_COST, MAX_LEVEL };
+if (typeof module !== 'undefined') module.exports = { DONS, DON_FORT, DON_CADENCE, donText, SIGNE, CRIS, VERSION, MODELES, ESC_NEED, BOOSTS, AID_LIMIT, AID_SLOTS, RARITIES, WEAPONS, TERRAINS, MACHINES, PILOTS, EQUIPS, SUPPORTS, MODS, CARDS, BY_ID, MAPS, COST_LIMIT, PULL_COST, PULL10_COST, MAX_LEVEL };

@@ -57,7 +57,7 @@
   // Force d'une unité, pour comparer deux montages d'un coup d'œil : elle suit les mêmes bonus que le combat
   function force(save, s) {
     const m = D.BY_ID[s[0]], p = D.BY_ID[s[1]], e = D.BY_ID[s[2]]; if (!m) return 0; const niv = c => 1 + .03 * ((save.owned[c.id] || 1) - 1);
-    let k = Math.sqrt(m.hp * m.power * 100) * (1 + m.burst / 4000) * niv(m); if (p) k *= (1 + (p.aim + p.dodge) * .5 + (p.don ? .22 + .05 * p.r : p.val) * .4 + (p.fav === m.weapon ? .12 : 0) + (m.duo === p.id ? .08 : 0)) * niv(p); if (e) k *= 1 + .03 * (e.r + 1) + .02 * (niv(e) - 1); return Math.round(k);
+    let k = Math.sqrt(m.hp * m.power * 100) * (1 + m.burst / 4000) * niv(m); if (p) k *= (1 + (p.aim + p.dodge) * .5 + (.22 + .05 * p.r) * .4 + (p.fav === m.weapon ? .12 : 0) + (m.duo === p.id ? .08 : 0)) * niv(p); if (e) k *= 1 + .03 * (e.r + 1) + .02 * (niv(e) - 1); return Math.round(k);
   }
   // Une sauvegarde importée est relue champ par champ.
   function sanitize(o) {
