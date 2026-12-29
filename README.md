@@ -14,12 +14,13 @@ les dessins et les sons sont originaux.
 - **Escorte** (1 800 points, facultative) : par unité, jusqu'à trois Renforts (machines appelées 9 s, à partir de la cadence 2) et trois Soutiens (pilotes engagés sur l'écran de Rupture, 1 point chacun).
 - Les dégâts font monter la cadence : points tactiques pour l'équipe, appuis débloqués, second talent des pilotes.
 - Une machine détruite retire son coût à la jauge de son camp (1 500), puis revient. Trois minutes au plus.
+- **Dons** : douze pilotes changent une règle au lieu de donner un bonus (mines, épaves à ramasser, attaque dans le dos, tir à l'affût, tout miser sur une Rupture…). Voir `DONS` dans `data.js` et `stepDon` dans `engine.js`.
 - Quatre pilotages par unité, réglés au hangar : manuel, visée auto, semi-auto (le joueur déplace et perce, l'IA gère le reste), tout auto. En semi et tout auto, une manœuvre peut être prioritaire.
 - Une Rupture majeure perd 20 % si le pilote ne préfère pas l'arme de la machine.
 
 ## Cartes
 
-101 cartes (53 machines dont 20 versions d'as, une par pilote, 20 pilotes, 16 équipements, 12 appuis), quatre raretés : Série 62 %, Renforcée 26 %, Prototype 9 %, Relique 3 %. Prototype ou mieux garanti en
+113 cartes (53 machines dont 20 versions d'as, 32 pilotes dont 12 à don, 16 équipements, 12 appuis), quatre raretés : Série 62 %, Renforcée 26 %, Prototype 9 %, Relique 3 %. Prototype ou mieux garanti en
 10 caisses, Relique en 50. Chaque combat, perdu ou gagné, donne aussi une carte de n'importe quelle rareté (`Gacha.sortie`), distribuée face cachée. La ferraille se gagne en jouant, aucun achat n'existe. Un doublon améliore la carte (niveau 5 max).
 
 Trois caisses aux mêmes chances : vedettes de saison, toutes cartes, machines seules. Jetons et bons s'échangent au comptoir contre

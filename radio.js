@@ -21,6 +21,18 @@ const REPLIQUES = {
   isaure: ['Hissez les couleurs !', 'Coulé !', 'Voie d’eau à bâbord !', 'Un capitaine quitte le bord en dernier !'],
   brume: ['Cordée, en ordre. On rentre tous.', 'Voie libre. Avancez.', 'Je suis touchée. Gardez la ligne.', 'Continuez sans moi. C’est un ordre.'],
   zephyrin: ['Quel beau matin pour ça.', 'Il a souri, je crois.', 'Enfin quelqu’un d’intéressant.', 'Ah. Le silence, déjà.'],
+  fulbert: ['On pousse, on cause après.', 'Fallait se garer !', 'Même pas mal.', 'Attention à la porte…'],
+  colombe: ['Regardez où vous marchez.', 'Je l’avais pourtant signalée.', 'Ça chauffe, là-dedans.', 'Bon. J’aurais dû rester chez moi.'],
+  barnabe: ['Je prends ce qui traîne.', 'Ça, c’est pour moi !', 'Hé, ça vaut de l’argent !', 'Ne touchez pas à mon épave !'],
+  judith: ['Restez dans mon ombre.', 'Menace écartée.', 'C’est mon travail.', 'Quelqu’un doit prendre le relais.'],
+  basile: ['Voyons vos cartes.', 'La maison encaisse.', 'Mauvaise main.', 'Je me couche.'],
+  mirabelle: ['En place pour l’ouverture.', 'Rideau !', 'Faux pas !', 'Sans rappel, alors.'],
+  achille: ['La meute est lâchée.', 'Curée !', 'Resserrez les rangs !', 'Sans moi, vous savez faire.'],
+  oriane: ['Je suis déjà derrière eux.', 'Trop lent à se retourner.', 'De face… quelle idée.', 'Bien vu.'],
+  casimir: ['J’ai tout mon temps.', 'Et d’un.', 'On m’a trouvé.', 'J’ai bougé trop tôt.'],
+  wanda: ['Je désigne, vous frappez !', 'Cible effacée, au suivant !', 'Ils me voient aussi !', 'Gardez la marque !'],
+  lazare: ['Encore ce monde-ci.', 'Tu verras, on s’y fait.', 'Plus près. Venez plus près.', 'À tout de suite.'],
+  sidonie: ['Ne me cherchez pas.', 'Il n’a rien vu.', 'Je suis restée trop longtemps.', 'L’ombre me suffira.'],
   solene: ['Quarante et une, bientôt.', 'Comptée.', 'Bien visé.', 'Impossible.'],
 };
 const Radio = (() => {

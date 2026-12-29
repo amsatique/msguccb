@@ -71,12 +71,12 @@ const Battle = (() => {
       const o = u.m.ops[Math.max(0, f)], sa = Engine.canStrike(u), here = u.tro && !u.tro.dead, tr = here || Engine.canAid(s, u), ready = u.tros.filter(a => a.cd <= 0).length, mal = danger(u);
       const ia = u.ctrl > 1; set(e.go, 'cls', ia ? 'go pref' : f === 0 ? `go pret${u.lock > .95 ? ' plein' : ''}` : 'go'); set(e.go, 'text', ia ? `Priorité : ${prefName(u.m, u.pref)}` : o.name);
       if (e.sa.disabled === sa) e.sa.disabled = !sa;
-      if (e.tr.disabled === tr) e.tr.disabled = !tr; set(e.tr, 'cls', here ? 'tr ici' : 'tr'); set(e.tr, 'text', !u.tro ? 'Sans renfort' : here ? `${u.tro.post ? 'Tient' : 'Suit'} · ${Math.ceil(u.tro.left)}\u00a0s` : !ready ? `Renfort ${Math.ceil(Math.min(...u.tros.map(a => a.cd)))}\u00a0s` : s.lvl[0] < 2 ? 'Cadence 2' : ready > 1 ? `Renfort ×\u00a0${ready}` : 'Renfort');
+      if (e.tr.disabled === tr) e.tr.disabled = !tr; set(e.tr, 'cls', here ? 'tr ici' : 'tr'); set(e.tr, 'text', !u.tro ? 'Sans renfort' : here ? `${u.tro.post ? 'Tient' : 'Suit'} · ${Math.ceil(u.tro.left)}\u00a0s` : !ready ? `Renfort ${Math.ceil(Math.min(...u.tros.map(a => a.cd)))}\u00a0s` : s.lvl[0] < (u.don === 'meute' ? 1 : 2) ? 'Cadence 2' : ready > 1 ? `Renfort ×\u00a0${ready}` : 'Renfort');
       const vise = u.open > 0 && s.units.some(q => q.team && !q.dead && q.lockOn === u && q.lock > .1), manque = Math.ceil(u.m.ops[0].tp - u.tp);
       // Un seul gros bouton : la meilleure action du moment. Les autres restent à côté, en petit, quand elles servent
       const gros = u.ctrl > 1 ? (sa ? 'sa' : 'go') : sa ? 'sa' : f >= 0 ? 'go' : tr && !here ? 'tr' : 'go'; if (e.gros !== gros) { if (e.vif) e.change = performance.now(); e.gros = gros; e.act.className = 'act a-' + gros; } e.vif = gros === 'sa' || (gros === 'tr' ? tr : can);
       if (e.mal !== !!mal) { e.mal = !!mal; e.a.classList.toggle('menace', e.mal); }
-      set(e.em, 'cls', vise || mal ? 'alerte' : ''); set(e.em, 'text', u.dead ? `Retour dans ${Math.ceil(u.dead)} s` : u.wind ? 'Rupture en cours' : mal ? `Rupture adverse${mal.t >= 1 ? ` dans ${Math.ceil(mal.t)}\u00a0s` : ' imminente'} : écartez-vous` : vise ? 'Exposée et visée : éloignez-vous ou cachez-vous' : sa ? `Percée possible encore ${Math.ceil(cible.open)}\u00a0s` : cible ? 'Cible ouverte : remplissez la visée' : u.lock < .3 ? 'Gardez une cible dans la zone' : manque > 0 ? `Rupture : encore ${manque} point${manque > 1 ? 's' : ''}` : u.lock > .95 ? 'Visée pleine : lancez la Rupture' : 'Rupture prête, plus précise visée pleine');
+      set(e.em, 'cls', vise || mal ? 'alerte' : ''); set(e.em, 'text', u.dead ? `Retour dans ${Math.ceil(u.dead)} s` : u.wind ? 'Rupture en cours' : mal ? `Rupture adverse${mal.t >= 1 ? ` dans ${Math.ceil(mal.t)}\u00a0s` : ' imminente'} : écartez-vous` : vise ? 'Exposée et visée : éloignez-vous ou cachez-vous' : sa ? `Percée possible encore ${Math.ceil(cible.open)}\u00a0s` : cible ? 'Cible ouverte : remplissez la visée' : u.lock < .3 ? (u.p.don ? `${u.p.don.name} : ${u.p.don.aide.charAt(0).toLowerCase()}${u.p.don.aide.slice(1)}` : 'Gardez une cible dans la zone') : manque > 0 ? `Rupture : encore ${manque} point${manque > 1 ? 's' : ''}` : u.lock > .95 ? 'Visée pleine : lancez la Rupture' : 'Rupture prête, plus précise visée pleine');
     });
   }
   // --- Ralenti de fin : les dernières secondes sont gardées en permanence, la meilleure action du joueur est mise de côté ---
@@ -154,6 +154,10 @@ const Battle = (() => {
       else if (f.k === 'open') { if (f.u.team) Sound.tap(); parts.push({ x: f.u.x, y: f.u.y - 60, text: f.u.team ? 'Ouverte !' : 'Exposée !', big: 1, t: 1.3, d: 1.3 }); }
       else if (f.k === 'boost') { Sound.card(1); parts.push({ x: f.u.x, y: f.u.y - 50, text: f.op.name, big: 1, t: 1.2, d: 1.2 }); }
       else if (f.k === 'esc') parts.push({ esc: f.u, x: f.u.x, y: f.u.y - 78 - 34 * parts.filter(p => p.esc === f.u).length, text: f.text, big: 1, t: 1.4, d: 1.4 });
+      else if (f.k === 'don') { if (!f.u.team) Sound.tap(); if (f.fort) parts.push({ x: f.u.x, y: f.u.y - 60, text: f.u.p.don.name, big: 1, t: 1.1, d: 1.1 }); }
+      else if (f.k === 'coup') { Sound.tole(.8); shake = Math.max(shake, 5); parts.push({ x: f.e.x, y: f.e.y - 40, text: f.dmg, big: 1, t: 1, d: 1 }); }
+      else if (f.k === 'mine') Sound.boom(); else if (f.k === 'souffle') { Sound.boom(); shake = 16; parts.push({ x: f.x, y: f.y - 70, text: 'Revenant', big: 2, t: 1.3, d: 1.3 }); }
+      else if (f.k === 'epave') { Sound.card(f.u.team ? 0 : 1); parts.push({ x: f.x, y: f.y - 40, text: 'Récupération', big: 1, t: 1.2, d: 1.2 }); }
       else if (f.k === 'evade') parts.push({ x: f.e.x, y: f.e.y - 40, text: 'Esquivé', big: 2, t: 1.2, d: 1.2 });
       else if (f.k === 'boom') { Sound.boom(); shake = 14; gel = Math.max(gel, .14); note = { t: 1.6, text: `${f.e.m.name} détruite · −${f.e.cost}`, team: f.u.team }; }
       else if (f.k === 'ravit') { Sound.card(f.u.team ? 0 : 1); parts.push({ x: f.x, y: f.y - 40, text: f.u.team ? 'Capsule perdue' : '+2 points, coque réparée', big: 1, t: 1.3, d: 1.3 }); }
@@ -201,13 +205,26 @@ const Battle = (() => {
     const m = danger(u); if (!m) return; const t = m.t >= 1 ? Math.ceil(m.t) + '\u00a0s' : '!', w = 62, bat = calm.matches ? 1 : .75 + .25 * Math.sin(performance.now() / (m.t < 1 ? 60 : 130));
     g.globalAlpha = bat; g.fillStyle = Art.INK; g.fillRect(x - w / 2 - 3, y - 17, w + 6, 34); g.fillStyle = '#ff6a4d'; g.fillRect(x - w / 2, y - 14, w, 28); g.fillStyle = Art.INK; g.beginPath(); g.moveTo(x - 25, y + 9); g.lineTo(x - 14, y - 10); g.lineTo(x - 3, y + 9); g.fill(); g.font = '800 18px system-ui'; g.textAlign = 'left'; g.fillText(t, x + 1, y + 7); g.textAlign = 'center'; g.globalAlpha = 1;
   }
+  // Dons des pilotes : ce qui est actif, en un mot, et repères au sol (mines, épaves, rayon du Rempart, charge en cours)
+  const etatDon = u => ({ affut: () => Engine.pret(u, 'affut') && 'à l’affût', embuscade: () => (u.donT > 0 ? 'embuscade' : Engine.pret(u, 'embuscade') && 'cachée'), volte: () => u.donC > 0 && 'volte-face', epaule: () => u.donT <= 0 && 'épaule prête', rempart: () => u.donC > 0 && 'rempart', tapis: () => u.tp >= 8 && 'tapis prêt', dos: () => u.target && Engine.dosTourne(u, u.target) > 1.9 && 'dans le dos' }[u.don]?.() || (u.marque && 'désignée'));
+  function rond(x, y, r, c, w, q = 1, tirets) {
+    g.beginPath(); for (let i = 0, n = Math.ceil(36 * q); i <= n; i++) { const a = -1.57 + 6.283 * q * i / n, p = inView(x + Math.cos(a) * r, y + Math.sin(a) * r, 2); i ? g.lineTo(p.x, p.y) : g.moveTo(p.x, p.y); } if (tirets) g.setLineDash([8, 8]); g.strokeStyle = Art.INK; g.lineWidth = w + 3; if (!tirets) g.stroke(); g.strokeStyle = c; g.lineWidth = w; g.stroke(); g.setLineDash([]);
+  }
+  function auSol() {
+    for (const q of s.sol) {
+      const p = inView(q.x, q.y, 2), c = q.k === 'epave' ? '#ffd23f' : q.team ? '#ee8fbd' : COL[0]; if (q.k === 'epave' && q.t < 3 && !calm.matches && q.t * 5 % 1 < .4) continue; rond(q.x, q.y, q.k === 'epave' ? 26 : 17, c, 3);
+      g.fillStyle = c; g.strokeStyle = Art.INK; g.lineWidth = 3; g.beginPath(); if (q.k === 'mine') { const r = 6 * k + 2; g.moveTo(p.x, p.y - r); g.lineTo(p.x + r, p.y); g.lineTo(p.x, p.y + r); g.lineTo(p.x - r, p.y); } else { const r = 7 * k + 3; g.rect(p.x - r, p.y - r * .35, r * 2, r * .7); g.rect(p.x - r * .35, p.y - r, r * .7, r * 2); } g.closePath(); g.stroke(); g.fill();
+    }
+    for (const u of s.units) if (!u.dead) { if (u.don === 'rempart') rond(u.x, u.y, Engine.GARDE, u.team ? '#ee8fbd' : COL[0], u.donC > 0 ? 4 : 2, 1, true); const m = Engine.CHARGE[u.don]; if (m && u.donC > .1 && !(u.don === 'embuscade' && u.donT > 0)) rond(u.x, u.y, 40, '#ffd23f', 3, Math.min(1, u.donC / m)); }
+  }
   // Calque 2D posé sur la vue 3D : coques, postures, visée et chiffres
   function draw(dt) {
     v3.render(sel, paused ? 0 : dt, calm.matches ? 0 : shake, !paused); const d = cv._d; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.textAlign = 'center'; g.lineJoin = 'round';
+    if (!cine) auSol();
     if (!cine) for (const u of s.units) {
       if (u.dead) continue; const p = inView(u.x, u.y, 0), w = Math.max(46, 62 * k), y = p.y + 34 * k;
       g.fillStyle = Art.INK; g.fillRect(p.x - w / 2 - 1.5, y, w + 3, 9); g.fillStyle = u.team ? '#ee8fbd' : COL[0]; g.fillRect(p.x - w / 2, y + 1.5, w * u.hp / u.maxhp, 6);
-      g.font = '700 14px system-ui'; g.strokeStyle = Art.INK; g.lineWidth = 4; if (u.open > 0) { const q = inView(u.x, u.y, 34); mark(u, q.x, q.y, 54 * k); g.lineWidth = 4; g.strokeStyle = Art.INK; } g.fillStyle = '#fff'; const st = [u.open > 0 && (u.team ? 'ouverte' : 'exposée'), u.bstT > 0 && BOOSTS[u.bst].label, u.brkT > 0 && u.brk[2], Engine.on(s, u.team, 'shield') && 'blindée', Engine.on(s, u.team, 'slow') && 'ralentie', Engine.on(s, u.team, 'smoke') && 'aveuglée'].filter(Boolean), tx = Engine.STANCES[u.stance] + (st.length ? ' · ' + st.join(', ') : ''); g.strokeText(tx, p.x, y + 24); g.fillText(tx, p.x, y + 24);
+      g.font = '700 14px system-ui'; g.strokeStyle = Art.INK; g.lineWidth = 4; if (u.open > 0) { const q = inView(u.x, u.y, 34); mark(u, q.x, q.y, 54 * k); g.lineWidth = 4; g.strokeStyle = Art.INK; } g.fillStyle = '#fff'; const st = [etatDon(u), u.open > 0 && (u.team ? 'ouverte' : 'exposée'), u.bstT > 0 && BOOSTS[u.bst].label, u.brkT > 0 && u.brk[2], Engine.on(s, u.team, 'shield') && 'blindée', Engine.on(s, u.team, 'slow') && 'ralentie', Engine.on(s, u.team, 'smoke') && 'aveuglée'].filter(Boolean), tx = Engine.STANCES[u.stance] + (st.length ? ' · ' + st.join(', ') : ''); g.strokeText(tx, p.x, y + 24); g.fillText(tx, p.x, y + 24);
       if (u.lock > .02 && u.lockOn && !u.lockOn.dead) { const q = inView(u.lockOn.x, u.lockOn.y, 34); g.beginPath(); g.arc(q.x, q.y, (40 + u.team * 8) * k, -1.57, -1.57 + 6.283 * u.lock); g.strokeStyle = Art.INK; g.lineWidth = 7; g.stroke(); g.strokeStyle = u.lock >= 1 ? '#fff' : u.team ? '#ee8fbd' : COL[0]; g.lineWidth = 4; g.stroke(); }
       if (u.wind && u.windOn) { const a = inView(u.x, u.y, 30), b = inView(u.windOn.x, u.windOn.y, 30); g.strokeStyle = u.team ? '#ee8fbd' : COL[0]; g.lineWidth = 3 + 6 * (1 - u.wind / Engine.WIND); g.setLineDash([14, 9]); g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); g.setLineDash([]); }
     }

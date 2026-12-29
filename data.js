@@ -1,7 +1,7 @@
 'use strict';
 // Données du jeu : tout l'univers (noms, machines, équipages) est original.
 // Affichée sur l'accueil ; même numéro que CACHE dans sw.js (un test le vérifie).
-const VERSION = { n: 45, date: '29/12/2026' };
+const VERSION = { n: 46, date: '29/12/2026' };
 // Machines qui ont un modèle 3D dans modeles/ ; à défaut, view3d.js les construit par code
 const MODELES = ['bricole', 'palan', 'chalumeau', 'pelle', 'cabestan', 'musaraigne', 'crecelle', 'longuevue', 'etambot', 'noctuelle', 'pilon', 'grandecrecelle', 'vieillereine', 'braisier', 'vigie', 'soute', 'gabier', 'semeuse', 'fanal', 'etrave', 'bourdon', 'mole', 'standard', 'rabot', 'scaphandre', 'cerfvolant', 'brise', 'faucheuse', 'horloge', 'echassier', 'bouee', 'alambic', 'comete'];
 const RARITIES = [
@@ -131,7 +131,7 @@ const P = (id, name, r, cost, aim, dodge, fav, skill, val, text) => ({ id, type:
 // skill : lock (verrouillage), energy (points tactiques), armor (blindage), speed (vitesse), burst (Rupture), lowhp (rage)
 const SKILLS = {
   lock: 'Verrouillage plus rapide', energy: 'Points tactiques gagnés', armor: 'Dégâts subis réduits',
-  speed: 'Vitesse', burst: 'Dégâts de Rupture', lowhp: 'Dégâts sous 40 % de coque',
+  speed: 'Vitesse', burst: 'Dégâts de Rupture', lowhp: 'Dégâts sous 40 % de coque', don: 'Don',
 };
 const PILOTS = [
   P('odile','Odile Mazerat',0,30,.02,.02,'rivet','armor',.06,'Cheffe d’équipe. A horreur du bruit inutile.'),
@@ -154,7 +154,37 @@ const PILOTS = [
   P('brume','La Commandante Brume',3,100,.11,.09,'rivet','lock',.40,'Trente ans de cordée, aucun équipier perdu.'),
   P('zephyrin','Zéphyrin Aulne',3,90,.10,.12,'harpon','lowhp',.38,'Sourit seulement quand l’alarme sonne.'),
   P('solene','Solène Kerr',3,90,.12,.10,'harpon','burst',.30,'Quarante victoires. Elle n’en raconte aucune.'),
+  P('fulbert','Fulbert Moss',0,30,.02,.02,'torche','don',0,'Docker. Considère les portes comme une suggestion.'),
+  P('colombe','Colombe Arlet',0,30,.03,.02,'mortier','don',0,'Démineuse à la retraite. Elle a changé d’avis.'),
+  P('barnabe','Barnabé Lisle',0,30,.02,.04,'rivet','don',0,'Ferrailleur. Tout a un prix, surtout vos restes.'),
+  P('judith','Judith Kasprzak',1,50,.03,.02,'rivet','don',0,'Garde du corps. N’a jamais demandé de qui.'),
+  P('basile','Basile Oum',1,45,.07,.06,'mortier','don',0,'Joueur ruiné trois fois, riche quatre.'),
+  P('mirabelle','Mirabelle Sen',1,50,.03,.03,'torche','don',0,'Danseuse étoile. La machine suit, d’habitude.'),
+  P('achille','Achille Renn',1,45,.03,.03,'rivet','don',0,'Chef de meute. Siffle une fois, jamais deux.'),
+  P('oriane','Oriane Vesper',2,75,.08,.08,'torche','don',0,'On ne connaît d’elle que le bruit de ses pas.'),
+  P('casimir','Casimir Thorne',2,75,.09,.03,'harpon','don',0,'Est resté onze jours sur une crête. Pour voir.'),
+  P('wanda','Wanda Krol',2,70,.08,.05,'rivet','don',0,'Observatrice d’artillerie. Montre du doigt, très poliment.'),
+  P('lazare','Lazare Quill',3,90,.08,.07,'mortier','don',0,'Déclaré mort six fois. Conteste les six.'),
+  P('sidonie','Sidonie Lao',3,95,.12,.10,'harpon','don',0,'Vous l’avez déjà croisée. Vous ne le savez pas.'),
 ];
+// Dons : au lieu d'un bonus chiffré, une règle de combat propre au pilote. v : sa force ; à la cadence 3, elle est multipliée par DON_FORT
+const DON_FORT = 1.4, DONS = {
+  fulbert: { k: 'epaule', v: 95, name: 'Coup d’épaule', text: 'Foncer dans un adversaire le blesse, le repousse et vide sa visée. Une fois toutes les 2,5 s.', aide: 'Foncez au contact' },
+  colombe: { k: 'mines', v: 80, name: 'Semis', text: 'Pose une mine derrière elle en se déplaçant, trois au plus. Une mine blesse et entrave l’adversaire qui marche dessus.', aide: 'Déplacez-vous pour miner' },
+  barnabe: { k: 'epaves', v: .07, name: 'Récupération', text: 'Toute machine détruite laisse une épave pendant 14 s. En la rejoignant, il répare sa coque et remplit un tiers de sa visée.', aide: 'Ramassez les épaves' },
+  judith: { k: 'rempart', v: .34, name: 'Rempart', text: 'Encaisse à leur place une partie des dégâts des alliés proches, en les réduisant d’un tiers.', aide: 'Restez près d’un allié' },
+  basile: { k: 'tapis', v: .60, name: 'Tapis', text: 'Ses Ruptures dépensent tous ses points tactiques : chaque point en trop augmente les dégâts.', aide: 'Accumulez les points' },
+  mirabelle: { k: 'volte', v: 20, name: 'Volte-face', text: 'Change de posture sans attendre. Le premier tir après un changement touche toujours et frappe bien plus fort. Une fois toutes les 5 s.', aide: 'Changez de posture' },
+  achille: { k: 'meute', v: .6, name: 'Meute', text: 'Ses Renforts arrivent dès la cadence 1, restent plus longtemps et se rechargent plus vite.', aide: 'Appelez un Renfort' },
+  oriane: { k: 'dos', v: .75, name: 'Dans le dos', text: 'Dégâts très augmentés sur une cible qui lui tourne le dos, réduits de 10 % de face.', aide: 'Passez dans son dos' },
+  casimir: { k: 'affut', v: .28, name: 'À l’affût', text: 'Immobile depuis 1,5 s : portée +22 %, tirs et visée renforcés. Le moindre pas annule tout.', aide: 'Ne bougez plus' },
+  wanda: { k: 'pointeur', v: .22, name: 'Cible désignée', text: 'La machine qu’elle vise subit davantage de dégâts de tous ses alliés, qui la visent aussi plus vite.', aide: 'Visez, vos alliés frappent' },
+  lazare: { k: 'revenant', v: 210, name: 'Revenant', text: 'Détruit, il explose : les adversaires proches sont blessés et leur blindage s’ouvre. Il revient deux fois plus vite.', aide: 'Mourez bien entouré' },
+  sidonie: { k: 'embuscade', v: .18, name: 'Embuscade', text: 'Après 2,5 s hors de toute zone de tir adverse, sa prochaine cible est visée presque aussitôt et ses dégâts montent pendant 5 s.', aide: 'Sortez des zones de tir' },
+};
+PILOTS.forEach(p => { p.don = DONS[p.id] || null; });
+// Force d'un don, en clair
+const donText = d => ({ epaule: v => `${v} dégâts`, mines: v => `${v} dégâts par mine`, epaves: v => `${p100(v)} de coque par épave`, rempart: v => `${p100(v)} des dégâts détournés`, tapis: v => `+${p100(v)} par point en trop`, volte: v => `${v} dégâts de plus`, meute: v => `+${p100(v)} de présence et de recharge`, dos: v => `+${p100(v)} de dégâts`, affut: v => `+${p100(v)} de dégâts et de visée`, pointeur: v => `+${p100(v)} de dégâts alliés`, revenant: v => `${v} dégâts autour de lui`, embuscade: v => `+${p100(v)} de dégâts` }[d.k](d.v));
 // Ce que dit chaque pilote en lançant une Rupture : [frappe, majeure]
 const CRIS = {
   odile: ['Dégagez le quai !', 'On ferme. Tout le monde dehors.'], tiburce: ['Le câble tient. Toi, non.', 'Mille nœuds, un seul coup !'],
@@ -166,6 +196,9 @@ const CRIS = {
   brume: ['Cordée, avec moi !', 'Personne ne tombe aujourd’hui. Sauf toi.'], zephyrin: ['Ah. Enfin l’alarme.', 'Regarde bien le jour se lever.'],
   gaspard: ['Je vous reçois cinq sur cinq !', 'À tous les postes : feu !'], octave: ['Pardon d’avance.', 'Derrière moi, tout le monde !'],
   perle: ['Cadeau de la maison !', 'Marchandise ni reprise, ni échangée !'], leopold: ['Conforme au plan.', 'Quarante ans que j’attends ça.'],
+  fulbert: ['Pardon, je passe !', 'Tout le monde pousse !'], colombe: ['Reculez. Encore.', 'Celle-là, je la gardais.'], barnabe: ['Ça, ça se revend !', 'En pièces détachées !'],
+  judith: ['Derrière moi, j’ai dit.', 'Il fallait passer par moi.'], basile: ['Je relance.', 'Tapis !'], mirabelle: ['Et… en place !', 'Dernier mouvement.'], achille: ['Au pied !', 'La meute a faim.'],
+  oriane: ['Derrière toi.', 'Ne te retourne pas.'], casimir: ['Onze jours.', 'Expirez. Voilà.'], wanda: ['C’est celui-là !', 'Tous sur ma marque !'], lazare: ['On se reverra.', 'Suis-moi en bas.'], sidonie: ['Bonsoir.', 'Vous regardiez ailleurs.'],
   isaure: ['Tenez le cap !', 'À l’abordage !'], solene: ['Terminé.', 'Tu ne l’entendras pas venir.'],
 };
 // Second talent de chaque pilote, actif quand la cadence de l'équipe atteint le niveau indiqué : [effet, valeur, cadence]
@@ -176,6 +209,7 @@ const TALENTS = {
   brume: ['armor', .14, 2], zephyrin: ['burst', .24, 3],
   gaspard: ['energy', .10, 2], octave: ['lowhp', .18, 2], perle: ['speed', .12, 3], leopold: ['energy', .25, 3], isaure: ['burst', .18, 3], solene: ['speed', .18, 2],
 };
+for (const id in DONS) TALENTS[id] = ['don', DON_FORT - 1, 3];
 // Compétences d'escorte, actives à partir de la cadence ESC_NEED. La valeur croît avec la rareté.
 // Renfort (machine) : à l'arrivée, ou tant qu'il est présent ; Soutien (pilote) : quand il appuie une Rupture ou pare.
 const ESC_NEED = 3, p100 = v => Math.round(v * 100) + '\u00a0%';
@@ -204,6 +238,7 @@ const ESC = {
   rabot: 'abri', scaphandre: 'soin', cerfvolant: 'reperage', brise: 'grappin', faucheuse: 'energie', horloge: 'energie', echassier: 'reperage', bouee: 'abri', alambic: 'energie', comete: 'grappin',
   odile: 'soin', tiburce: 'visee', yelda: 'energie', anselme: 'cadence', ismene: 'energie', sorel: 'precision', maud: 'soin', ruben: 'cadence', nadja: 'visee', celeste: 'precision', ivo: 'visee', hermance: 'energie', brume: 'cadence', zephyrin: 'precision',
   gaspard: 'cadence', octave: 'soin', perle: 'energie', leopold: 'soin', isaure: 'cadence', solene: 'visee',
+  fulbert: 'soin', colombe: 'energie', barnabe: 'energie', judith: 'soin', basile: 'energie', mirabelle: 'visee', achille: 'cadence', oriane: 'precision', casimir: 'precision', wanda: 'visee', lazare: 'cadence', sidonie: 'visee',
   vigie_as: 'reperage', soute_as: 'soin', gabier_as: 'grappin', etrave_as: 'brouillage', fanal_as: 'reperage', bourdon_as: 'abri',
 };
 for (const [l, t] of [[MACHINES, RENFORTS], [PILOTS, SOUTIENS]]) l.forEach(c => { const k = ESC[c.id], q = t[k], val = q.val * (1 + .2 * c.r); c.esc = { k, val, name: q.name, text: q.text(val) }; });
@@ -256,4 +291,4 @@ const MAPS = [
   { name: 'Serre orbitale', theme: 'serre', terrain: 'vide', obs: [[470,320,40],[730,320,40],[600,110,36],[600,530,36],[330,200,26],[870,440,26]] },
 ];
 const COST_LIMIT = 1000, AID_LIMIT = 1800, AID_SLOTS = 3, PULL_COST = 100, PULL10_COST = 900, MAX_LEVEL = 5;
-if (typeof module !== 'undefined') module.exports = { SIGNE, CRIS, VERSION, MODELES, ESC_NEED, BOOSTS, TALENTS, AID_LIMIT, AID_SLOTS, RARITIES, WEAPONS, TERRAINS, MACHINES, PILOTS, EQUIPS, SUPPORTS, SKILLS, MODS, CARDS, BY_ID, MAPS, COST_LIMIT, PULL_COST, PULL10_COST, MAX_LEVEL };
+if (typeof module !== 'undefined') module.exports = { DONS, donText, SIGNE, CRIS, VERSION, MODELES, ESC_NEED, BOOSTS, TALENTS, AID_LIMIT, AID_SLOTS, RARITIES, WEAPONS, TERRAINS, MACHINES, PILOTS, EQUIPS, SUPPORTS, SKILLS, MODS, CARDS, BY_ID, MAPS, COST_LIMIT, PULL_COST, PULL10_COST, MAX_LEVEL };

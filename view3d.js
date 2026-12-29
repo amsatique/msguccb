@@ -235,6 +235,11 @@ const View3D = {
     else if (f.k === 'percee') { const a = this.muzzle(f.u), b = hit(f.e); for (let i = 0; i < 3; i++) { const p = b.clone().add(V((i - 1) * 16, (i % 2) * 18, (1 - i) * 12)); this.bolt(a, p, 4, i % 2 ? '#fffaf0' : TEAM[f.u.team], .22 + i * .07).full = true; } if (f.dmg) { this.explose(b, .5); this.u.get(f.e).choc = .8; } this.u.get(f.u).recoil = 1; }
     else if (f.k === 'parry' || f.k === 'boost') this.ball(V(f.u.x, 40, f.u.y), 74, TEAM[f.u.team], .6);
     else if (f.k === 'ravit') { this.ball(V(f.x, 30, f.y), 60, '#8dffb0', .5); this.onde(f.x, f.y, 70, '#8dffb0', .5); }
+    else if (f.k === 'epave') { this.ball(V(f.x, 30, f.y), 60, '#ffd23f', .5); this.onde(f.x, f.y, 70, '#ffd23f', .5); }
+    else if (f.k === 'don' && f.fort) this.onde(f.u.x, f.u.y, 80, '#ffd23f', .5);
+    else if (f.k === 'mine') this.explose(V(f.x, 16, f.y), .7);
+    else if (f.k === 'souffle') { this.explose(V(f.x, 30, f.y), 1.7); this.onde(f.x, f.y, f.r, '#ff6a1f', .7); this.onde(f.x, f.y, f.r * .7, '#ffd23f', .5); }
+    else if (f.k === 'coup') { const e = this.u.get(f.e); if (e) e.choc = .7; if (f.u) this.touche(hit(f.e), 'mortier'); }
     else if (f.k === 'leave') this.ball(V(f.u.x, 30, f.u.y), 44, '#cfd8d2', .35);
     else if (f.k === 'boom') { this.explose(V(f.x, 40, f.y), f.e.boss ? 1.8 : 1.15); this.tard(.35, () => this.explose(V(f.x + 18, 26, f.y - 10), .55)); this.tard(.85, () => { this.puff(f.x, 6, f.y, 12, this.sol, { r: 20, r2: 62, a: .5, d: 1.2, sp: 110, haut: 10 }); Sound.step(1); }); }
     else if (f.k === 'strike') { const b = hit(f.e); this.bolt(V(b.x - 60, 500, b.z - 90), b, 7, '#fff3cf', .3).full = true; this.explose(b, .8); this.u.get(f.e).choc = .7; }
