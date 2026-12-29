@@ -305,4 +305,13 @@ for (const c of ['fixe', 'mobile', 'riposte']) {
   { vus.add('cor'); const s = E.create({ decks: [[['braisier', 'odile', 'cor']], [['cabestan', 'ismene', null]]], aids: [[[['pelle'], []]], [[[], []]]], drill: true }), [u, e] = s.units; s.lvl[0] = 3; e.lock = .9; e.lockOn = u; assert(E.callAid(s, u)); assert.equal(e.lock, 0); }
   assert.equal(vus.size, D.EQUIPS.length, 'chaque équipement a son test');
 }
+// Stratégies adverses : cartes existantes, équipes légales et reconnaissables, comportement propre
+{
+  const S = require('../season.js'), day = new Date(2027, 1, 14); for (const k in D.STYLES) { const q = D.STYLES[k]; assert(q.name && q.dit && q.contre); for (const [t, l] of [['pilote', q.pilotes], ['machine', q.machines], ['equipement', q.equips]]) for (const id of l) assert.equal(D.BY_ID[id]?.type, t, id);
+    let n = 0; for (let g = 1; g <= 10; g++) for (let i = 0; i < 10; i++) { const d = E.enemyDeck(g, E.rng(i * 31 + g), k); assert.equal(E.deckError(d), null); n += d.filter(u => q.pilotes.includes(u[1])).length; } assert(n > 120, `${k} reconnaissable ${n}`); }
+  const vu = {}; for (let j = 0; j < 30; j++) for (const o of S.opponents(2, day, j * 60, j)) { assert(D.STYLES[o.style]); assert.equal(vu[o.name] ??= o.style, o.style, 'un équipage, une stratégie'); } assert(new Set(Object.values(vu)).size === 6);
+  // Distance moyenne à l'adversaire le plus proche, face à une équipe immobile
+  const loin = style => { let d = 0, n = 0; for (let k = 0; k < 4; k++) { const s = E.create({ decks: [[['cabestan', 'ismene', null], ['pilon', 'anselme', null], ['palan', 'maud', null]], [['bricole', 'hermance', null], ['crecelle', 'yelda', null], ['vigie', 'perle', null]]], seed: k, style, skill: [1, 1] }); s.units.forEach(u => { u.don = null; if (!u.team) u.ctrl = 0; }); for (let i = 0; i < 900 && s.over === null; i++) { E.step(s); s.fx.length = 0; if (i > 200) for (const u of s.units.slice(3)) if (!u.dead) { d += Math.min(900, ...s.units.slice(0, 3).filter(q => !q.dead).map(q => Math.hypot(q.x - u.x, q.y - u.y))); n++; } } } return d / n; };
+  const a = loin('abordage'), b = loin(null), c = loin('siege'), d = loin('embuscade'); assert(a < b - 25 && b < c - 25 && c < d - 100, `abordage ${a}, sans ${b}, siège ${c}, embuscade ${d}`);
+}
 console.log('Tests OK');

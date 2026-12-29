@@ -1,7 +1,7 @@
 'use strict';
 // Données du jeu : tout l'univers (noms, machines, équipages) est original.
 // Affichée sur l'accueil ; même numéro que CACHE dans sw.js (un test le vérifie).
-const VERSION = { n: 53, date: '29/12/2026' };
+const VERSION = { n: 54, date: '29/12/2026' };
 // Machines qui ont un modèle 3D dans modeles/ ; à défaut, view3d.js les construit par code
 const MODELES = ['bricole', 'palan', 'chalumeau', 'pelle', 'cabestan', 'musaraigne', 'crecelle', 'longuevue', 'etambot', 'noctuelle', 'pilon', 'grandecrecelle', 'vieillereine', 'braisier', 'vigie', 'soute', 'gabier', 'semeuse', 'fanal', 'etrave', 'bourdon', 'mole', 'standard', 'rabot', 'scaphandre', 'cerfvolant', 'brise', 'faucheuse', 'horloge', 'echassier', 'bouee', 'alambic', 'comete', 'paravent', 'taupe', 'passerelle', 'aimant', 'psyche', 'ruche', 'ventouse', 'diapason', 'soufflet', 'metronome'];
 const RARITIES = [
@@ -396,6 +396,15 @@ const SUPPORTS = [
   S('belier','Bélier de siège',2,3,'open',5,0,'Ouvre le blindage de toutes les machines adverses','Il n’a jamais frappé avant d’entrer.'),
   S('dock','Dock-hôpital',3,4,'heal',.55,0,'Répare une grande part de la coque de l’équipe','On y entre en pièces, on en sort en marchant.'),
 ];
+// Stratégies des équipages adverses : cartes préférées, et façon de jouer (voir « styleBut » dans engine.js)
+const STYLES = {
+  embuscade: { name: 'Embuscade', dit: 'Attend à l’abri que vous approchiez.', contre: 'Prenez l’avantage : elle devra sortir.', pilotes: ['firmin', 'gaspard', 'casimir', 'sidonie', 'colombe', 'ivo', 'sorel'], machines: ['cabestan', 'palan', 'taupe', 'fanal', 'fanal_as', 'palan_as', 'bouee', 'semeuse', 'noctuelle'], equips: ['lunette', 'volet', 'oeil', 'plaque'] },
+  siege: { part: 0.6, name: 'Siège', dit: 'Tire de loin et recule quand on s’approche.', contre: 'Foncez avec des machines rapides.', pilotes: ['anatole', 'leopold', 'anselme', 'wilfrid', 'wanda', 'philippine', 'solene', 'gontran'], machines: ['palan', 'longuevue', 'soute', 'passerelle', 'bourdon', 'longuevue_as', 'pelle_as', 'soute_as', 'fanal', 'standard', 'cerfvolant', 'echassier', 'bourdon_as'], equips: ['ressort', 'lunette', 'oeil', 'jonction'] },
+  meute: { name: 'Meute', dit: 'Les trois machines s’acharnent sur la même cible.', contre: 'Mettez la machine visée à l’abri, frappez avec les autres.', pilotes: ['achille', 'maud', 'wanda', 'blandine', 'nadja', 'mahaut', 'solene'], machines: ['bricole', 'vigie', 'crecelle', 'grandecrecelle', 'faucheuse', 'comete', 'crecelle_as', 'vigie_as', 'bricole_as', 'ruche', 'gabier'], equips: ['coin', 'cor', 'plomb', 'surpresseur'] },
+  pillards: { name: 'Pillards', dit: 'Volent vos points et gardent les leurs pour de grosses Ruptures.', contre: 'Dépensez vos points sans attendre.', pilotes: ['perle', 'ombeline', 'agathe', 'zelie', 'basile', 'gontran', 'constantin'], machines: ['noctuelle', 'scaphandre', 'echassier', 'brise', 'braisier', 'soufflet', 'noctuelle_as', 'braisier_as', 'vieillereine', 'musaraigne'], equips: ['condensateur', 'gyro', 'jonction', 'reserve'] },
+  abordage: { part: 0.6, name: 'Abordage', dit: 'Se jette sur vous dès le départ.', contre: 'Reculez en tirant, gardez vos Soutiens.', pilotes: ['isaure', 'fulbert', 'gustave', 'marius', 'lazare', 'zephyrin', 'nadja'], machines: ['chalumeau', 'rabot', 'musaraigne', 'gabier', 'etrave', 'etrave_as', 'gabier_as', 'musaraigne_as', 'braisier', 'ventouse', 'taupe'], equips: ['turbine', 'surpresseur', 'plaque', 'graisse', 'double'] },
+  cordon: { part: 0.45, name: 'Cordon', dit: 'Avance groupée et protège ses blessés.', contre: 'Visez le protecteur, ou frappez toute la zone.', pilotes: ['odile', 'yelda', 'judith', 'ruben', 'octave', 'brume', 'emile', 'leopold'], machines: ['cabestan', 'paravent', 'semeuse', 'etambot', 'etambot_as', 'cabestan_as', 'vieillereine_as', 'alambic', 'horloge', 'psyche', 'pilon'], equips: ['double', 'condensateur', 'plaque', 'reserve'] },
+};
 const CARDS = [...MACHINES, ...PILOTS, ...EQUIPS, ...SUPPORTS];
 const BY_ID = Object.fromEntries(CARDS.map(c => [c.id, c]));
 const MAPS = [
@@ -407,4 +416,4 @@ const MAPS = [
   { name: 'Serre orbitale', theme: 'serre', terrain: 'vide', obs: [[470,320,40],[730,320,40],[600,110,36],[600,530,36],[330,200,26],[870,440,26]] },
 ];
 const COST_LIMIT = 1000, AID_LIMIT = 1800, AID_SLOTS = 3, PULL_COST = 100, PULL10_COST = 900, MAX_LEVEL = 5;
-if (typeof module !== 'undefined') module.exports = { CAPS, DONS, DON_FORT, DON_CADENCE, donText, SIGNE, CRIS, VERSION, MODELES, ESC_NEED, BOOSTS, AID_LIMIT, AID_SLOTS, RARITIES, WEAPONS, TERRAINS, MACHINES, PILOTS, EQUIPS, SUPPORTS, CARDS, BY_ID, MAPS, COST_LIMIT, PULL_COST, PULL10_COST, MAX_LEVEL };
+if (typeof module !== 'undefined') module.exports = { STYLES, CAPS, DONS, DON_FORT, DON_CADENCE, donText, SIGNE, CRIS, VERSION, MODELES, ESC_NEED, BOOSTS, AID_LIMIT, AID_SLOTS, RARITIES, WEAPONS, TERRAINS, MACHINES, PILOTS, EQUIPS, SUPPORTS, CARDS, BY_ID, MAPS, COST_LIMIT, PULL_COST, PULL10_COST, MAX_LEVEL };

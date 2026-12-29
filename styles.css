@@ -126,3 +126,4 @@ select{font:inherit;color:var(--text);background:var(--ink);border:2px solid var
 .choix{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.choix [aria-pressed=true]{background:var(--text);color:var(--ink)}.regle{margin:4px 0}
 #hud.essai .g,#hud.essai time{display:none}#mesure{flex:1;font-variant-numeric:tabular-nums}
 @media(max-width:600px){.essai4{grid-template-columns:1fr 1fr}}
+.foes .style{margin-top:3px}.foes .style b{font-size:inherit;color:var(--text)}

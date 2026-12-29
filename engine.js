@@ -1,7 +1,7 @@
 'use strict';
 // Moteur de combat : pas fixe, graine fixe, aucune dépendance à l'affichage.
 (function (root) {
-  const D = typeof module !== 'undefined' ? require('./data.js') : { WEAPONS, BY_ID, MAPS, MACHINES, PILOTS, EQUIPS, COST_LIMIT, AID_LIMIT, DON_FORT, DON_CADENCE, BOOSTS, ESC_NEED, AID_SLOTS };
+  const D = typeof module !== 'undefined' ? require('./data.js') : { STYLES, WEAPONS, BY_ID, MAPS, MACHINES, PILOTS, EQUIPS, COST_LIMIT, AID_LIMIT, DON_FORT, DON_CADENCE, BOOSTS, ESC_NEED, AID_SLOTS };
   const W = 1200, H = 640, DT = 1 / 30, TIME = 180, GAUGE = 1500, RESPAWN = 7, WIND = 1.4, OPEN = 9, TP_MAX = 10, TP_START = 2, TP_LEVEL = 2, STR_TP = 1, IMPACT = 2.3, AID_TIME = 9, AID_CD = 40, AID_POWER = 0.55, LEASH = 170, STR_CD = 20, R = 24, GARDE = 190, SOUFFLE = 200, BROUILLE = 230, SAUVE = 300, BORD = 175, ABRI = 95, ECLATS = 100, CREDIT = 3;
   // Chacune bat la suivante, la dernière bat la première ; en face-à-face diagonal, aucune n'a l'avantage.
   // Assaut touche mieux, Éclair esquive, Fracas frappe fort et peut faire un coup critique mais ralentit, Garde encaisse.
@@ -84,9 +84,9 @@
   }
   // Entraînement : la cible se tient au milieu du terrain, une autre ligne pour chacune
   function cible(s, u) { u.x = u.tx = W * .5; u.y = u.ty = u.solo ? 226 : 150 + u.i * 170; }
-  function create({ decks, levels = [{}, {}], map = 0, seed = 1, skill = [1, 1], time = TIME, gauge = [GAUGE, GAUGE], goal = 'gauge', boost = null, supports = [[], []], aids = [[], []], theme = null, pilot = 1, drill = false, human = false, obs = null, tp = null, dur = null, essai = null }) {
+  function create({ decks, levels = [{}, {}], map = 0, seed = 1, skill = [1, 1], time = TIME, gauge = [GAUGE, GAUGE], goal = 'gauge', boost = null, supports = [[], []], aids = [[], []], theme = null, pilot = 1, drill = false, human = false, obs = null, tp = null, dur = null, essai = null, style = null }) {
     const mp = D.MAPS[map];
-    const s = { t: 0, time, map: mp, obs: (drill ? [] : obs || mp.obs).map(([x, y, r]) => ({ x, y, r })), rand: rng(seed), skill, goal, pilot, drill, human, essai, duel: null, tactic: 1, max: [...gauge], gauge: [...gauge], losses: [0, 0], autoSup: [false, true], status: [{}, {}], sup: supports.map((l, t) => l.filter(Boolean).map(id => ({ c: D.BY_ID[id], lv: 1 + 0.03 * ((levels[t][id] || 1) - 1), used: false }))), xp: [0, 0], lvl: [1, 1], units: [], aids: [], sol: [], echos: [], appui: [{ d: 0, k: 0 }, { d: 0, k: 0 }], tally: { first: -1, op: 0, one: 0, percee: 0 }, count: { percee: 0, rupture: 0, renfort: 0, parade: 0 }, fx: [], over: null };
+    const s = { t: 0, time, map: mp, obs: (drill ? [] : obs || mp.obs).map(([x, y, r]) => ({ x, y, r })), rand: rng(seed), skill, goal, pilot, drill, human, essai, style: [null, style], duel: null, tactic: 1, max: [...gauge], gauge: [...gauge], losses: [0, 0], autoSup: [false, true], status: [{}, {}], sup: supports.map((l, t) => l.filter(Boolean).map(id => ({ c: D.BY_ID[id], lv: 1 + 0.03 * ((levels[t][id] || 1) - 1), used: false }))), xp: [0, 0], lvl: [1, 1], units: [], aids: [], sol: [], echos: [], appui: [{ d: 0, k: 0 }, { d: 0, k: 0 }], tally: { first: -1, op: 0, one: 0, percee: 0 }, count: { percee: 0, rupture: 0, renfort: 0, parade: 0 }, fx: [], over: null };
     decks.forEach((d, team) => d.forEach((slot, i) => { const u = makeUnit(slot, team, i, levels[team], mp.terrain); u.solo = d.length === 1; if (tp) u.tp += tp[team] - TP_START; if (team === 1 && boost) { u.hp = u.maxhp = Math.round(u.maxhp * boost.hp); u.power *= boost.power; u.boss = true; if (u.don !== 'balle') u.donV /= 2; u.taille = boost.taille || 1.45; } if (team === 1 && dur) { u.hp = u.maxhp = Math.round(u.maxhp * dur.hp); u.power *= dur.power; } place(u); s.units.push(u);
       // Jusqu'à trois Renforts et trois Soutiens, appelés dans l'ordre du hangar
       const [ts, ps] = (aids[team][i] || []).map(v => [].concat(v ?? []).filter(Boolean));
@@ -442,15 +442,37 @@
     s.fx.push({ k: 'rupture', u, e, dmg: Math.round(total), off: off.length }); if (total) hurt(s, u, e, total, 'op', part);
     if (total && debout && !e.dead) { if (e.don === 'contre') { e.donC = 1; s.fx.push({ k: 'don', u: e, fort: true }); } if (u.don === 'echo') s.echos.push({ u, e, t: 3, v: total * Math.min(1, u.donV) }); }
   }
+  // Stratégies adverses : qui viser…
+  function styleCible(s, u, st) {
+    const l = foes(s, u), amis = s.units.filter(a => a.team === u.team && !a.dead), tri = f => l.sort((a, b) => f(a) - f(b))[0];
+    if (st === 'meute') return tri(e => amis.reduce((n, a) => n + dist(a, e), 0) / amis.length + 260 * e.hp / e.maxhp);
+    if (st === 'pillards') return tri(e => dist(u, e) - 28 * e.tp);
+    if (st === 'cordon') { const f = [...amis].sort((a, b) => a.hp / a.maxhp - b.hp / b.maxhp)[0]; return tri(e => dist(f, e) + 0.5 * dist(u, e)); }
+    return null;
+  }
+  // … et où se tenir. want : distance de tir habituelle
+  function styleBut(s, u, e, st, want) {
+    const cap = Math.atan2(u.y - e.y, u.x - e.x), autour = (r, c) => ({ x: e.x + Math.cos(c) * r, y: e.y + Math.sin(c) * r }), amis = s.units.filter(a => a.team === u.team && a !== u && !a.dead);
+    // Embuscade : à couvert tant que rien n'approche, sauf si elle perd ou si le temps presse
+    if (st === 'embuscade' && dist(u, e) > reach(u) * 1.05 && s.gauge[u.team] >= s.gauge[1 - u.team] && s.t < 40 && s.obs.length) { const o = [...s.obs].sort((a, b) => dist(u, a) - dist(u, b))[u.i % Math.min(2, s.obs.length)], c = Math.atan2(o.y - e.y, o.x - e.x); return { x: o.x + Math.cos(c) * (o.r + R + 8), y: o.y + Math.sin(c) * (o.r + R + 8) }; }
+    if (st === 'siege') return autour(reach(u) * 0.92, cap + (u.i - 1) * 0.2);
+    if (st === 'meute') return autour(want, cap + (u.i - 1) * 0.35);
+    if (st === 'abordage') return autour(Math.min(want, reach(u) * 0.5, 130), cap);
+    if (st === 'cordon' && amis.length) {
+      if (u.hp < u.maxhp * 0.35) { const g = [...amis].sort((a, b) => b.hp - a.hp)[0], c = Math.atan2(g.y - e.y, g.x - e.x); return { x: g.x + Math.cos(c) * 85, y: g.y + Math.sin(c) * 85 }; }
+      const x = amis.reduce((n, a) => n + a.x, 0) / amis.length, y = amis.reduce((n, a) => n + a.y, 0) / amis.length; if (Math.hypot(u.x - x, u.y - y) > 190) return { x, y };
+    }
+    return null;
+  }
   // Pilotage automatique : adversaire, et unités du joueur en mode Auto.
   function ai(s, u) {
     if (s.drill && u.team) return; // cible d'entraînement
     if (s.essai && u.team && s.essai.cible !== 'riposte') { if (s.essai.cible === 'mobile') { const c = Math.sin(s.t * .45 + u.i * 2) > 0; u.ty = c ? 110 : H - 110; u.ta = c ? -Math.PI / 2 : Math.PI / 2; } return; }
-    const sk = s.skill[u.team], tac = u.team ? 1 : s.tactic; u.think -= DT;
+    const sk = s.skill[u.team], tac = u.team ? 1 : s.tactic, st = s.style[u.team]; u.think -= DT;
     // Ouverte et prise pour cible : se mettre à couvert le temps que ça passe
     const danger = u.open > 0 ? s.units.find(e => e.lockOn === u && e.team !== u.team && !e.dead && e.lock > 0.3) : null;
     // Attaque : la plus abîmée des cibles proches ; sinon la plus proche
-    const prey = s.units.find(a => a.team !== u.team && !a.dead && a.open > 1.5 && dist(u, a) < reach(u) * 1.3), e = prey && sk > 0.3 ? prey : tac ? nearest(s, u) : foes(s, u).sort((a, b) => dist(u, a) + 260 * a.hp / a.maxhp - dist(u, b) - 260 * b.hp / b.maxhp)[0]; if (!e) return;
+    const prey = s.units.find(a => a.team !== u.team && !a.dead && a.open > 1.5 && dist(u, a) < reach(u) * 1.3), e = prey && sk > 0.3 ? prey : st && styleCible(s, u, st) || (tac ? nearest(s, u) : foes(s, u).sort((a, b) => dist(u, a) + 260 * a.hp / a.maxhp - dist(u, b) - 260 * b.hp / b.maxhp)[0]); if (!e) return;
     u.ta = Math.atan2(e.y - u.y, e.x - u.x);
     if (u.think > 0) return;
     u.think = 0.35 + (1 - sk) * 1.1 + s.rand() * 0.3;
@@ -461,7 +483,7 @@
     const want = reach(u) * (u.hp < u.maxhp * [0.15, 0.3, 0.6][tac] ? 0.95 : [0.6, 0.72, 0.86][tac]), back = Math.atan2(u.y - e.y, u.x - e.x) + (s.rand() - 0.5) * 1.1;
     u.tx = clamp(e.x + Math.cos(back) * want, 40, W - 40); u.ty = clamp(e.y + Math.sin(back) * want, 40, H - 40);
     if (!u.w.arc && blocked(s, u, e)) { u.tx = e.x; u.ty = e.y; }
-    const but = poste(s, u) || placeDon(s, u, e, sk); if (but) { u.tx = clamp(but.x, 40, W - 40); u.ty = clamp(but.y, 40, H - 40); }
+    const but = poste(s, u) || placeDon(s, u, e, sk) || st && styleBut(s, u, e, st, want); if (but) { u.tx = clamp(but.x, 40, W - 40); u.ty = clamp(but.y, 40, H - 40); }
     manage(s, u, e, sk, tac);
   }
   // Posture, Renfort, Percée et manœuvres. En Semi-auto (ctrl 3), c'est tout ce que fait l'IA : le joueur garde le déplacement et la Percée
@@ -476,13 +498,14 @@
     const ops = u.m.ops, up = ops.findIndex(o => o.boost), big = ops.findIndex(o => o.x > 1), known = big > 0 && s.lvl[u.team] >= ops[big].need;
     if (u.m.cap && canCap(s, u) && capUtile(s, u, e) && s.rand() < sk * 0.55) { useCap(s, u); if (s.over !== null) return; }
     if (u.don === 'tapis' && u.tp < u.m.ops[0].tp + 1 && !canStrike(u)) return; // il garde ses points pour tout miser d'un coup
+    const pille = s.style[u.team] === 'pillards' && u.tp < 4.5 && !(known && canOp(s, u, big)); // ils gardent leurs points pour une Rupture majeure ou bien soutenue
     if (canStrike(u)) { if (u.ctrl !== 3 && s.rand() < 0.4 + sk * 0.55) strike(s, u); return; }
     // Manœuvre prioritaire choisie par le joueur : les points lui sont réservés tant qu'elle est débloquée
     const pref = ops[u.pref], first = !u.team && pref && s.lvl[0] >= pref.need, locked = u.lock > [0.55, 0.75, 0.9][tac];
     if (first && pref.boost && canOp(s, u, u.pref) && dist(u, e) < reach(u) * 1.3) { rupture(s, u, u.pref); return; }
     if (first && !pref.boost) { if (canOp(s, u, u.pref) && locked && s.rand() < 0.3 + sk * 0.5) launch(s, u, u.pref, sk); return; }
     if (up > 0 && canOp(s, u, up) && u.tp >= ops[0].tp + 1 && dist(u, e) < reach(u) * 1.3 && s.rand() < sk * 0.2) rupture(s, u, up);
-    else if (canOp(s, u, 0) && locked && s.rand() < (0.3 + sk * 0.5) * (known && !canOp(s, u, big) ? 1 - sk * 0.5 : 1)) launch(s, u, known && canOp(s, u, big) ? big : 0, sk);
+    else if (!pille && canOp(s, u, 0) && locked && s.rand() < (0.3 + sk * 0.5) * (known && !canOp(s, u, big) ? 1 - sk * 0.5 : 1)) launch(s, u, known && canOp(s, u, big) ? big : 0, sk);
   }
   // Frappe lancée par l'IA, avec un ou deux Soutiens s'il reste des points
   function launch(s, u, i, sk) {
@@ -581,12 +604,13 @@
     else if (s.t >= s.time) s.over = s.goal === 'hold' ? 0 : s.goal === 'boss' || s.goal === 'convoi' ? 1 : s.obj && s.obj.p[0] !== s.obj.p[1] ? (s.obj.p[0] > s.obj.p[1] ? 0 : 1) : a === b ? -1 : a > b ? 0 : 1;
   }
   // Deck adverse légal selon le grade (1 à 10).
-  function enemyDeck(rank, rand) {
+  // style : une carte sur deux à trois sur quatre (« part ») vient des préférées de cette stratégie
+  function enemyDeck(rank, rand, style) {
     const maxR = rank < 2 ? 0 : rank < 4 ? 1 : rank < 7 ? 2 : 3, cap = Math.min(D.COST_LIMIT, 720 + rank * 32);
-    const pool = l => l.filter(c => c.r <= maxR), pick = l => l[Math.floor(rand() * l.length)];
+    const pref = style && D.STYLES[style], gout = pref && new Set([...pref.pilotes, ...pref.machines, ...pref.equips]), pool = l => l.filter(c => c.r <= maxR), pick = l => l[Math.floor(rand() * l.length)];
     let best = null;
     for (let k = 0; k < 300; k++) {
-      const used = new Set(), one = l => { const c = pick(pool(l).filter(c => !used.has(c.id))); used.add(c.id); return c.id; };
+      const used = new Set(), one = l => { const q = pool(l).filter(c => !used.has(c.id)), g = gout && rand() < (pref.part || 0.75) ? q.filter(c => gout.has(c.id)) : [], c = pick(g.length ? g : q); used.add(c.id); return c.id; };
       const d = [0, 1, 2].map(() => [one(D.MACHINES), one(D.PILOTS), rand() < rank / 8 ? one(D.EQUIPS) : null]);
       if (deckCost(d) <= cap && (!best || deckCost(d) > deckCost(best))) { best = d; if (deckCost(d) > cap - 50) break; }
     }
