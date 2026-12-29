@@ -235,4 +235,10 @@ D.PILOTS.forEach(p => assert(D.CRIS[p.id].length === 2, 'répliques ' + p.id));
   { const s = E.create({ decks: [[['fanal_as', 'solene', null]], [['cabestan', 'ismene', null]]], drill: true }), r = E.reach(s.units[1]); s.units[0].tp = 5; assert(E.useCap(s, s.units[0]) && E.reach(s.units[1]) < r * .65, 'noir'); }
   cap('bourdon_as', ({ e, h }) => assert(e[0].x > 580 && e[0].hp < h));
 }
+// Entraînement : la cible ne tire que si on le demande, revient vite, et rien ne met fin au combat
+for (const c of ['fixe', 'mobile', 'riposte']) {
+  const s = E.create({ decks: [[['braisier', 'odile', null]], [['cabestan', 'ismene', null]]], essai: { cible: c, cadence: 3 }, time: 86400, seed: 2 }), [u, e] = s.units, y = new Set(); u.ctrl = 2; assert(s.lvl[0] >= 3 && u.tal);
+  for (let i = 0; i < 3600; i++) { E.step(s); y.add(Math.round(e.y / 100)); s.fx.length = 0; }
+  assert.equal(s.over, null); assert.deepEqual(s.gauge, s.max); assert(s.losses[1] > 1 && u.deal > 1000); if (c !== 'riposte') assert(!e.deal && !e.don); assert.equal(y.size > 2, c !== 'fixe', c);
+}
 console.log('Tests OK');

@@ -25,6 +25,7 @@ const Battle = (() => {
   }
   function build() {
     $('hud').innerHTML = `<div class="g me"><b>Vous</b><i><u></u></i><span></span></div><time></time><div class="g foe"><span></span><i><u></u></i><b>Adverse</b></div><button id="tac" hidden><small>Tactique</small><b></b></button><button id="pause">Pause</button>`;
+    if (s.essai) { $('hud').classList.add('essai'); $('pause').insertAdjacentHTML('beforebegin', '<output id="mesure"></output><button id="encore">Recommencer</button>'); $('encore').onclick = () => { if (s && s.over === null) { s.over = 1; s.quit = 'encore'; } }; } else $('hud').classList.remove('essai');
     $('tac').onclick = () => { s.tactic = (s.tactic + 1) % 3; Sound.tap(); note = { t: 1.4, text: 'Tactique : ' + Engine.TACTICS[s.tactic], team: 0 }; };
     $('pause').onclick = () => pause();
     $('units').innerHTML = mine().map((u, i) => `<article data-u="${i}" class="r${u.m.r}"><button class="pic" aria-label="Sélectionner ${u.m.name}">${Art.card(u.m)}<strong>${u.m.name}</strong><small></small></button>
@@ -58,6 +59,7 @@ const Battle = (() => {
   const set = (el, p, v) => { if (el['_' + p] !== v) { el['_' + p] = v; if (p === 'w') el.style.transform = `scaleX(${v})`; else if (p === 'text') el.textContent = v; else if (p === 'dis') el.disabled = v; else el.className = v; } };
   function hud() {
     const h = $('hud'), us = h.querySelectorAll('u'), sp = h.querySelectorAll('span'), left = Math.max(0, Math.ceil(s.time - s.t));
+    if (s.essai) { const d = mine()[0].deal || 0, m = s.releve ||= []; if (!m.length || s.t - m.at(-1)[0] >= .5) { m.push([s.t, d]); if (m.length > 21) m.shift(); } const [t0, d0] = m[0]; set($('mesure'), 'text', `${mine()[0].m.name} : ${Math.round(d)} dégâts, ${Math.round((d - d0) / Math.max(1, s.t - t0))} par seconde`); }
     s.gauge.forEach((v, i) => { set(us[i], 'w', v / s.max[i]); set(sp[i], 'text', s.goal === 'hold' && i ? 'Tenez' : String(v)); });
     if (s.obj) { const o = s.obj, b = $('but'), us = b.querySelectorAll('u'); us.forEach((q, i) => set(q, 'w', Math.min(1, o.p[i] / o.need).toFixed(3))); set(b.querySelector('small'), 'text', o.k === 'ravit' ? `${o.p[0]} contre ${o.p[1]}, il en faut ${o.need}` : o.who === 0 ? 'Vous avancez' : o.who === 1 ? (o.k === 'convoi' ? 'Repoussé' : 'L’adversaire avance') : o.who === 2 ? 'Disputé : il faut être plus nombreux' : 'Personne : placez une machine dans le cercle'); }
     if (s.goal === 'boss') set(us[1], 'w', (s.units[3].hp / s.units[3].maxhp).toFixed(3));
@@ -112,7 +114,7 @@ const Battle = (() => {
   }
   function pause() {
     if (!s || paused || s.over !== null) return; paused = true; const d = $('dlg');
-    d.innerHTML = '<h2>Pause</h2><p>Glissez une carte pour déplacer l’unité, tournez sa poignée pour l’orienter.</p><div class="row"><button class="main" value="1">Reprendre</button><button value="2">Abandonner</button></div>';
+    d.innerHTML = '<h2>Pause</h2><p>Glissez une carte pour déplacer l’unité, tournez sa poignée pour l’orienter.</p><div class="row"><button class="main" value="1">Reprendre</button><button value="2">' + (s.essai ? 'Quitter l’entraînement' : 'Abandonner') + '</button></div>';
     d.onclose = null; const [a, b] = d.querySelectorAll('button'); const resume = () => { paused = false; prev = 0; };
     a.onclick = () => d.close(); b.onclick = () => { d.onclose = null; d.close(); s.over = 1; s.quit = true; paused = false; };
     d.onclose = resume; d.showModal();
@@ -194,7 +196,7 @@ const Battle = (() => {
       guide?.tick(s); vitesses(gel > 0 || Duel.on ? 0 : dt); if (s.duel?.wait && !Duel.on) touches.clear(); Duel.tick(s); fx(); if (!cine) parts = parts.filter(p => (p.t -= dt) > 0); shake = Math.max(0, shake - dt * 30); if (note && (note.t -= dt) <= 0) note = null;
     }
     const real = glide(); draw(dt); real.forEach(([u, x, y, a]) => { u.x = x; u.y = y; u.a = a; }); hud();
-    if (s.over !== null && !paused) { const r = s; r.perf = report(); Radio.tait(); Musique.va(null); if (!r.drill && !r.quit) Sound.fin(r.over === 0); cancelAnimationFrame(raf); s = null; finCoupe(); Duel.close(); guide?.stop(); guide = null; const fini = () => { v3.stop(); $('battle').hidden = true; document.body.classList.remove('fighting'); done(r); }; setTimeout(() => { if (clip && !r.drill && !calm.matches) film(r, fini); else fini(); }, 900); }
+    if (s.over !== null && !paused) { const r = s; r.perf = report(); Radio.tait(); Musique.va(null); if (!r.drill && !r.quit) Sound.fin(r.over === 0); cancelAnimationFrame(raf); s = null; finCoupe(); Duel.close(); guide?.stop(); guide = null; const fini = () => { v3.stop(); $('battle').hidden = true; document.body.classList.remove('fighting'); done(r); }; setTimeout(() => { if (clip && !r.drill && !r.essai && !calm.matches) film(r, fini); else fini(); }, r.essai ? 60 : 900); }
   }
   // Machine ouverte : quatre équerres, verte à prendre, rouge à protéger
   function mark(u, x, y, r) {

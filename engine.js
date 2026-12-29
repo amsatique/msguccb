@@ -82,9 +82,11 @@
     if (o.k === 'ravit') { const q = [...o.l].sort((a, b) => dist(u, a) - dist(u, b))[0]; return q && s.units.every(a => a === u || a.dead || a.team !== u.team || dist(a, q) >= dist(u, q)) ? q : null; }
     const t = s.units.filter(a => a.team === u.team && !a.dead).sort((a, b) => dist(a, o) - dist(b, o)); if (t.indexOf(u) > (o.who === 1 - u.team ? 2 : 1)) return null; const a = u.i * 2.1 + u.team; return { x: o.x + Math.cos(a) * o.r * .55, y: o.y + Math.sin(a) * o.r * .55 };
   }
-  function create({ decks, levels = [{}, {}], map = 0, seed = 1, skill = [1, 1], time = TIME, gauge = [GAUGE, GAUGE], goal = 'gauge', boost = null, supports = [[], []], aids = [[], []], theme = null, pilot = 1, drill = false, human = false, obs = null, tp = null, dur = null }) {
+  // Entraînement : la cible se tient au milieu du terrain, une autre ligne pour chacune
+  function cible(s, u) { u.x = u.tx = W * .5; u.y = u.ty = u.solo ? 226 : 150 + u.i * 170; }
+  function create({ decks, levels = [{}, {}], map = 0, seed = 1, skill = [1, 1], time = TIME, gauge = [GAUGE, GAUGE], goal = 'gauge', boost = null, supports = [[], []], aids = [[], []], theme = null, pilot = 1, drill = false, human = false, obs = null, tp = null, dur = null, essai = null }) {
     const mp = D.MAPS[map];
-    const s = { t: 0, time, map: mp, obs: (drill ? [] : obs || mp.obs).map(([x, y, r]) => ({ x, y, r })), rand: rng(seed), skill, goal, pilot, drill, human, duel: null, tactic: 1, max: [...gauge], gauge: [...gauge], losses: [0, 0], autoSup: [false, true], status: [{}, {}], sup: supports.map((l, t) => l.filter(Boolean).map(id => ({ c: D.BY_ID[id], lv: 1 + 0.03 * ((levels[t][id] || 1) - 1), used: false }))), xp: [0, 0], lvl: [1, 1], units: [], aids: [], sol: [], tally: { first: -1, op: 0, one: 0, percee: 0 }, count: { percee: 0, rupture: 0, renfort: 0, parade: 0 }, fx: [], over: null };
+    const s = { t: 0, time, map: mp, obs: (drill ? [] : obs || mp.obs).map(([x, y, r]) => ({ x, y, r })), rand: rng(seed), skill, goal, pilot, drill, human, essai, duel: null, tactic: 1, max: [...gauge], gauge: [...gauge], losses: [0, 0], autoSup: [false, true], status: [{}, {}], sup: supports.map((l, t) => l.filter(Boolean).map(id => ({ c: D.BY_ID[id], lv: 1 + 0.03 * ((levels[t][id] || 1) - 1), used: false }))), xp: [0, 0], lvl: [1, 1], units: [], aids: [], sol: [], tally: { first: -1, op: 0, one: 0, percee: 0 }, count: { percee: 0, rupture: 0, renfort: 0, parade: 0 }, fx: [], over: null };
     decks.forEach((d, team) => d.forEach((slot, i) => { const u = makeUnit(slot, team, i, levels[team], mp.terrain); u.solo = d.length === 1; if (tp) u.tp += tp[team] - TP_START; if (team === 1 && boost) { u.hp = u.maxhp = Math.round(u.maxhp * boost.hp); u.power *= boost.power; u.boss = true; if (u.don !== 'balle') u.donV /= 2; u.taille = boost.taille || 1.45; } if (team === 1 && dur) { u.hp = u.maxhp = Math.round(u.maxhp * dur.hp); u.power *= dur.power; } place(u); s.units.push(u);
       // Jusqu'à trois Renforts et trois Soutiens, appelés dans l'ordre du hangar
       const [ts, ps] = (aids[team][i] || []).map(v => [].concat(v ?? []).filter(Boolean));
@@ -94,7 +96,9 @@
       if (theme) for (const a of [u, ...u.tros]) a.theme = theme;
     }));
     decks.forEach((d, team) => accords(d).forEach(a => s.units.forEach(u => { if (u.team === team && !u.boss) a[4](u); })));
-    s.obj = drill ? null : objectif(s); return s;
+    // Entraînement libre : cadence choisie, cibles sans don tant qu'elles ne ripostent pas
+    if (essai) { while (s.lvl[0] < essai.cadence) gain(s, 0, 500 * s.lvl[0]); for (const u of s.units) if (u.team && essai.cible !== 'riposte') { u.don = null; cible(s, u); } }
+    s.obj = drill || essai ? null : objectif(s); return s;
   }
   function blocked(s, a, b) {
     const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy || 1;
@@ -298,7 +302,7 @@
     gain(s, u.team, dmg);
     if (e.hp <= 0 && !e.dead) {
       e.hp = 0; e.dead = RESPAWN; e.brkT = e.bstT = 0; e.lock = e.open = e.wind = 0; e.lockOn = e.target = null; u.kills++; if (!u.team) { if (src === 'op') s.tally.op++; if (full) s.tally.one++; } s.losses[e.team]++;
-      s.gauge[e.team] = Math.max(0, s.gauge[e.team] - e.cost); s.fx.push({ k: 'boom', x: e.x, y: e.y, e, u });
+      if (!s.essai) s.gauge[e.team] = Math.max(0, s.gauge[e.team] - e.cost); else if (e.team) e.dead = 2; s.fx.push({ k: 'boom', x: e.x, y: e.y, e, u });
       if (s.units.some(a => a.don === 'epaves')) s.sol.push({ k: 'epave', id: s.nsol = (s.nsol || 0) + 1, x: e.x, y: e.y, t: 14 });
       if (u.don === 'finit') addTp(u, 1); if (s.units.some(a => a.don === 'brancard' && a !== e && a.team === e.team)) s.sol.push({ k: 'blesse', id: s.nsol = (s.nsol || 0) + 1, u: e, team: e.team, x: e.x, y: e.y, t: RESPAWN });
       e.donC = 0; e.cache = e.capD = e.scan = e.nuit = e.sonne = 0; if (e.don === 'revenant') { e.dead = RESPAWN / 2; s.fx.push({ k: 'souffle', u: e, x: e.x, y: e.y, r: SOUFFLE }); for (const a of foes(s, e)) if (dist(a, e) < SOUFFLE) { s.fx.push({ k: 'coup', e: a, dmg: Math.round(e.donV) }); hurt(s, e, a, e.donV, 'souffle'); if (!a.dead) { a.open = Math.max(a.open, 5 * (1 - a.shut)); s.fx.push({ k: 'open', u: a }); } } }
@@ -366,6 +370,7 @@
   // Pilotage automatique : adversaire, et unités du joueur en mode Auto.
   function ai(s, u) {
     if (s.drill && u.team) return; // cible d'entraînement
+    if (s.essai && u.team && s.essai.cible !== 'riposte') { if (s.essai.cible === 'mobile') { const c = Math.sin(s.t * .45 + u.i * 2) > 0; u.ty = c ? 110 : H - 110; u.ta = c ? -Math.PI / 2 : Math.PI / 2; } return; }
     const sk = s.skill[u.team], tac = u.team ? 1 : s.tactic; u.think -= DT;
     // Ouverte et prise pour cible : se mettre à couvert le temps que ça passe
     const danger = u.open > 0 ? s.units.find(e => e.lockOn === u && e.team !== u.team && !e.dead && e.lock > 0.3) : null;
@@ -442,7 +447,7 @@
     if (Math.floor(s.t) !== Math.floor(s.t - DT)) for (const t of [0, 1]) if (s.autoSup[t]) autoSupport(s, t);
     for (const u of s.units) {
       for (const l of [u.tros, u.strs]) for (const q of l) q.cd = Math.max(0, q.cd - DT); u.open = Math.max(0, u.open - DT); u.brkT = Math.max(0, u.brkT - DT); u.bstT = Math.max(0, u.bstT - DT);
-      if (u.dead) { u.dead -= DT; if (u.dead <= 0) { u.dead = 0; u.hp = u.maxhp; u.seuil = 1; place(u); s.fx.push({ k: 'spawn', u }); } continue; }
+      if (u.dead) { u.dead -= DT; if (u.dead <= 0) { u.dead = 0; u.hp = u.maxhp; u.seuil = 1; place(u); if (s.essai && u.team && s.essai.cible !== 'riposte') cible(s, u); s.fx.push({ k: 'spawn', u }); } continue; }
       u.stanceCd = Math.max(0, u.stanceCd - DT); u.capT = Math.max(0, u.capT - DT); u.capD = Math.max(0, u.capD - DT); u.scan = Math.max(0, u.scan - DT); u.nuit = Math.max(0, u.nuit - DT);
       if (u.sonne > 0) { u.sonne -= DT; u.lock = 0; continue; }
       const vole = enCap(u, 'vol'), piege = s.sol.find(q => q.k === 'piege' && q.team !== u.team && dist(q, u) < q.r); if (enCap(u, 'trainee') && Math.hypot(u.x - u.capP.x, u.y - u.capP.y) > 34) { u.capP = { x: u.x, y: u.y }; auSol(s, u, { k: 'feu', v: u.m.cap.v, t: 6 }); }
@@ -481,10 +486,11 @@
       else { u.lock = Math.max(0, u.lock - 0.3 * DT); if (!u.lock) u.lockOn = null; }
       u.cool -= DT;
       if (s.duel) break; if (u.sonne > 0) continue;
-      if (u.target && u.cool <= 0 && !(s.drill && u.team)) shoot(s, u, u.target, u);
+      if (u.target && u.cool <= 0 && !(u.team && (s.drill || s.essai && s.essai.cible !== 'riposte'))) shoot(s, u, u.target, u);
     }
     if (!s.duel) for (const a of s.aids) if (!a.dead) stepAid(s, a);
     stepBut(s); if (s.over !== null) return;
+    if (s.essai) { for (const u of s.units) if (!u.team && !u.dead) addTp(u, .7 * DT); return; }
     const [a, b] = s.gauge;
     if (!a || !b) s.over = a ? 0 : b ? 1 : -1;
     else if (s.t >= s.time) s.over = s.goal === 'hold' ? 0 : s.goal === 'boss' || s.goal === 'convoi' ? 1 : s.obj && s.obj.p[0] !== s.obj.p[1] ? (s.obj.p[0] > s.obj.p[1] ? 0 : 1) : a === b ? -1 : a > b ? 0 : 1;
