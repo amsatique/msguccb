@@ -100,9 +100,12 @@
     if (essai) { while (s.lvl[0] < essai.cadence) gain(s, 0, 500 * s.lvl[0]); for (const u of s.units) if (u.team && essai.cible !== 'riposte') { u.don = null; cible(s, u); } }
     s.obj = drill || essai ? null : objectif(s); return s;
   }
+  // Projecteurs du port : pour cette équipe, plus d'obstacle ni de disparition (sauf sous terre)
+  const invisible = (s, u, e) => e.cache > 0 && (enCap(e, 'terrier') || !(s.status[u.team]?.phares > 0));
   function blocked(s, a, b) {
+    if (s.status[a.team]?.phares > 0) return false;
     const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy || 1;
-    return s.obs.some(o => { const k = clamp(((o.x - a.x) * dx + (o.y - a.y) * dy) / l2, 0, 1); return Math.hypot(a.x + k * dx - o.x, a.y + k * dy - o.y) < o.r - 3; });
+    return s.obs.some(o => { if (o.pour === a.team && a.team !== undefined) return false; const k = clamp(((o.x - a.x) * dx + (o.y - a.y) * dy) / l2, 0, 1); return Math.hypot(a.x + k * dx - o.x, a.y + k * dy - o.y) < o.r - 3; });
   }
   // Dons des pilotes. donT : attente avant de resservir ; donC : charge (secondes passées à remplir la condition) ou effet en cours
   const CHARGE = { affut: 1.5, embuscade: 2.5 }, pret = (u, k) => u.don === k && u.donC >= CHARGE[k];
@@ -186,7 +189,7 @@
   function strike(s, u) {
     if (s.duel || !canStrike(u)) return false;
     const e = u.lockOn; u.lock = garde(u); e.open = 0; if (!u.team) s.count.percee++;
-    if (e.cache > 0 || dist(u, e) > reach(u) * 1.15 || (!u.w.arc && u.don !== 'ricochet' && blocked(s, u, e))) { s.fx.push({ k: 'evade', u, e }); return true; }
+    if (invisible(s, u, e) || dist(u, e) > reach(u) * 1.15 || (!u.w.arc && u.don !== 'ricochet' && blocked(s, u, e))) { s.fx.push({ k: 'evade', u, e }); return true; }
     const dmg = s.rand() < clamp(0.95 + sure(u) - elude(e), 0.5, 0.99) ? u.burst * 0.5 * dmgMult(u, e) / might(u) : 0;
     if (dmg) { e.brk = BREAK[u.w.id]; e.brkT = BREAK_TIME; if (u.don === 'vol') { const v = Math.min(u.donV, e.tp); e.tp -= v; note(u, 'don', 'tp', addTp(u, v)); s.fx.push({ k: 'don', u, fort: true }); } }
     s.fx.push({ k: 'percee', u, e, dmg: Math.round(dmg) }); if (dmg) { if (!u.team) s.tally.percee++; hurt(s, u, e, dmg, undefined, parts(u, e, mur(s, u, e))); gain(s, u.team, dmg * 1.5); if (u.eq === 'coin' && !e.dead) { e.open = Math.max(e.open, u.eqV); note(u, 'eq', 'n'); s.fx.push({ k: 'esc', u: e, text: 'Coincée' }); } } return true;
@@ -295,21 +298,25 @@
     if (!canSupport(s, team, i)) return false;
     const q = s.sup[team][i], c = q.c, v = c.val * q.lv, us = s.units.filter(u => u.team === team), live = us.filter(u => !u.dead), foe = s.units.filter(u => u.team !== team && !u.dead);
     q.used = true; s.fx.push({ k: 'support', team, c });
-    if (c.effect === 'heal') live.forEach(u => { u.hp = Math.min(u.maxhp, u.hp + (u.boss ? 0.35 : 1) * v * u.maxhp); });
-    else if (c.effect === 'energy') live.forEach(u => addTp(u, v));
-    else if (c.effect === 'smoke') { s.status[1 - team].smoke = c.dur; foe.forEach(u => { u.lock = 0; }); }
-    else if (c.effect === 'slow') { s.status[1 - team].slow = c.dur; s.status[1 - team].slowBy = v; }
-    else if (c.effect === 'shield') { s.status[team].shield = c.dur; s.status[team].shieldBy = v; }
-    else if (c.effect === 'strike') foe.forEach(e => { s.fx.push({ k: 'strike', e, dmg: Math.round(v) }); hurt(s, live[0], e, v, undefined, APPUI); });
-    else if (c.effect === 'revive') us.forEach(u => { if (u.dead) u.dead = 0.01; });
-    else if (c.effect === 'open') foe.forEach(e => { e.open = Math.max(e.open, v); s.fx.push({ k: 'open', u: e }); });
+    const milieu = l => ({ x: l.reduce((n, u) => n + u.x, 0) / l.length, y: l.reduce((n, u) => n + u.y, 0) / l.length }), pose = o => s.sol.push({ id: s.nsol = (s.nsol || 0) + 1, u: live[0] || us[0], team, app: true, ...o });
+    if (c.effect === 'soin') { const u = [...live].sort((a, b) => a.hp / a.maxhp - b.hp / b.maxhp)[0]; u.hp = Math.min(u.maxhp, u.hp + (u.boss ? 0.35 : 1) * v * u.maxhp); u.open = u.brkT = u.sonne = u.nuit = u.scan = 0; s.fx.push({ k: 'esc', u, text: 'Réparée' }); }
+    else if (c.effect === 'energie') live.forEach(u => { const n = Math.hypot(u.tx - u.x, u.ty - u.y) < 8 ? v : 1; addTp(u, n); s.fx.push({ k: 'esc', u, text: n > 1 ? `+${Math.round(n)} points` : '+1 point' }); });
+    else if (c.effect === 'nuage') { const p = milieu(live); pose({ k: 'nuage', ...p, r: v, t: c.dur }); foe.forEach(e => { if (e.lockOn && dist(e.lockOn, p) < v) e.lock = 0; }); }
+    else if (c.effect === 'filet') { const p = milieu(foe); foe.forEach(e => { const d = dist(e, p); if (d > 60 && !e.boss) { const m = Math.min(v, d - 45); jette(s, e, e.x + (p.x - e.x) / d * m, e.y + (p.y - e.y) / d * m, true); } if (!e.boss) e.lock = 0; }); s.status[1 - team].slow = c.dur; s.status[1 - team].slowBy = 0.45; s.fx.push({ k: 'filet', ...p, l: foe }); }
+    else if (c.effect === 'murs') live.forEach(u => { const e = nearest(s, u); if (!e) return; const a = Math.atan2(e.y - u.y, e.x - u.x), d = R + c.val + 12, o = { x: clamp(u.x + Math.cos(a) * d, 50, W - 50), y: clamp(u.y + Math.sin(a) * d, 50, H - 50), r: c.val, mur: true, pour: team }; s.obs.push(o); pose({ k: 'mur', x: o.x, y: o.y, a, r: o.r, t: c.dur * q.lv, o }); });
+    else if (c.effect === 'barrage') foe.forEach(e => pose({ k: 'obus', x: e.x, y: e.y, r: 95, v, t: 1.6 }));
+    else if (c.effect === 'boulet') { const x = [...foe].sort((a, b) => foe.filter(e => Math.abs(e.x - b.x) < 60).length - foe.filter(e => Math.abs(e.x - a.x) < 60).length)[0].x; pose({ k: 'boulet', x: clamp(x, 60, W - 60), y: -220, r: 62, v, t: c.dur, pris: [] }); }
+    else if (c.effect === 'phares') s.status[team].phares = c.dur * q.lv;
+    else if (c.effect === 'dock') pose({ k: 'dock', ...milieu(live), r: 165, v, t: c.dur });
+    else if (c.effect === 'revive') us.forEach(u => { if (u.dead) { u.dead = 0.01; u.rappel = true; } });
+    else if (c.effect === 'open') foe.forEach(e => { e.open = Math.max(e.open, v); s.fx.push({ k: 'open', u: e }); }), live.forEach(u => { if (u.target) { u.lockOn = u.target; u.lock = Math.max(u.lock, 0.67); } });
     else if (c.effect === 'lock') live.forEach(u => { if (u.target) { u.lockOn = u.target; u.lock = 1; } });
     return true;
   }
   function autoSupport(s, team) {
     const us = s.units.filter(u => u.team === team), live = us.filter(u => !u.dead), hp = live.reduce((n, u) => n + u.hp / u.maxhp, 0) / (live.length || 1);
     s.sup[team].forEach((q, i) => {
-      const want = { heal: hp < 0.55, shield: hp < 0.7, revive: us.length - live.length >= 1, open: live.some(u => u.target && u.lock > .5), lock: live.some(u => u.target && (u.target.open > 0 || u.tp >= u.m.ops[0].tp)), smoke: s.units.some(e => e.team !== team && e.lock > 0.6) }[q.c.effect] ?? true;
+      const foe = foes(s, { team }), want = { soin: live.some(u => u.hp < u.maxhp * .45), energie: live.some(u => Math.hypot(u.tx - u.x, u.ty - u.y) < 8), nuage: foe.some(e => e.lock > .6), filet: foe.length > 1, murs: hp < .7, barrage: foe.length > 1, phares: live.some(u => foe.some(e => dist(u, e) < reach(u) && (e.cache > 0 || !u.w.arc && blocked(s, u, e)))), dock: hp < .7, revive: us.length - live.length >= 1, open: live.filter(u => u.target).length > 1, lock: live.some(u => u.target && (u.target.open > 0 || u.tp >= u.m.ops[0].tp)) }[q.c.effect] ?? true;
       if (want && s.rand() < 0.25 * s.skill[team]) support(s, team, i);
     });
   }
@@ -394,12 +401,17 @@
     else if (k === 'chantier') { u.donC = v > 0.35 ? 0 : u.donC + DT; if (u.donC > 0.8 && u.donT <= 0 && foes(s, u).some(e => dist(u, e) < 620)) { u.donT = 14; s.sol.push({ k: 'chantier', id: s.nsol = (s.nsol || 0) + 1, u, team: u.team, v: u.donV, x: u.x, y: u.y, t: 10 }); s.fx.push({ k: 'don', u, fort: true }); } }
     else if (k === 'rempart') u.donC = Math.max(0, u.donC - DT);
   }
+  // Coup d'un Appui : compté à part dans le bilan
+  const tape = (s, q, e) => { s.fx.push({ k: 'strike', e, dmg: Math.round(q.v), sol: true }); hurt(s, q.u, e, q.v, undefined, APPUI); };
   // Mines et épaves posées au sol
   function stepSol(s) {
     if (!s.sol.length) return;
     s.sol = s.sol.filter(q => {
-      if ((q.t -= DT) <= 0) { if (q.k === 'mur') s.obs = s.obs.filter(o => o !== q.o); if (q.k === 'obus') { s.fx.push({ k: 'chute', x: q.x, y: q.y, r: q.r }); for (const e of s.units) if (e.team !== q.team && !e.dead && dist(e, q) < q.r) coup(s, q.u, e, q.v); } return false; }
+      if ((q.t -= DT) <= 0) { if (q.k === 'mur') s.obs = s.obs.filter(o => o !== q.o); if (q.k === 'obus') { s.fx.push({ k: 'chute', x: q.x, y: q.y, r: q.r }); for (const e of s.units) if (e.team !== q.team && !e.dead && dist(e, q) < q.r) { if (q.app) tape(s, q, e); else coup(s, q.u, e, q.v); } } return false; }
       if (q.k === 'mur') return true;
+      if (q.k === 'nuage') { for (const a of s.units) if (a.team === q.team && !a.dead && !(a.tirT > 0.8) && dist(a, q) < q.r) a.cache = Math.max(a.cache, 0.1); return true; }
+      if (q.k === 'dock') { for (const a of s.units) if (a.team === q.team && !a.dead && dist(a, q) < q.r) a.hp = Math.min(a.maxhp, a.hp + (a.boss ? 0.35 : 1) * q.v * a.maxhp * DT); return true; }
+      if (q.k === 'boulet') { q.y += 330 * DT; for (const e of s.units) if (e.team !== q.team && !e.dead && !q.pris.includes(e) && dist(e, q) < q.r) { q.pris.push(e); tape(s, q, e); e.lock = 0; if (!e.dead) e.sonne = Math.max(e.sonne, e.boss ? 0.6 : 2); } return true; }
       if (q.k === 'obus' || q.k === 'chantier') return true;
       if (q.k === 'blesse') { const e = q.u; if (!e.dead) return false; const o = s.units.find(a => a.don === 'brancard' && a !== e && a.team === q.team && !a.dead && dist(a, q) < 56); if (!o) return true; place(e); Object.assign(e, { dead: 0, hp: Math.min(1, o.donV) * e.maxhp, x: q.x, y: q.y, tx: q.x, ty: q.y }); e.seuil = Math.ceil(e.hp / e.maxhp * 4) / 4; note(o, 'don', 'n'); note(o, 'don', 'pv', e.hp); s.fx.push({ k: 'spawn', u: e }, { k: 'don', u: o, fort: true }, { k: 'esc', u: e, text: 'Relevée' }); return false; }
       if (q.k === 'piege') return true;
@@ -474,8 +486,12 @@
     // Attaque : la plus abîmée des cibles proches ; sinon la plus proche
     const prey = s.units.find(a => a.team !== u.team && !a.dead && a.open > 1.5 && dist(u, a) < reach(u) * 1.3), e = prey && sk > 0.3 ? prey : st && styleCible(s, u, st) || (tac ? nearest(s, u) : foes(s, u).sort((a, b) => dist(u, a) + 260 * a.hp / a.maxhp - dist(u, b) - 260 * b.hp / b.maxhp)[0]); if (!e) return;
     u.ta = Math.atan2(e.y - u.y, e.x - u.x);
+    // Obus ou boulet qui arrive : une seule chance de le voir venir, selon l'adresse
+    const m = s.sol.find(q => q.team !== u.team && (q.k === 'obus' ? dist(q, u) < q.r + 12 : q.k === 'boulet' && q.y < u.y && Math.abs(q.x - u.x) < q.r + 12));
+    if (m && u.vuM !== m.id) { u.vuM = m.id; if (s.rand() < sk * 0.75) { const a = m.k === 'boulet' ? (u.x < m.x ? Math.PI : 0) : dist(m, u) > 5 ? Math.atan2(u.y - m.y, u.x - m.x) : u.a + Math.PI / 2; u.tx = clamp(m.x + Math.cos(a) * (m.r + 40), 40, W - 40); u.ty = clamp((m.k === 'boulet' ? u.y : m.y) + Math.sin(a) * (m.r + 40), 40, H - 40); u.think = 1.2; } }
     if (u.think > 0) return;
     u.think = 0.35 + (1 - sk) * 1.1 + s.rand() * 0.3;
+    const abri = s.sol.find(q => q.team === u.team && (q.k === 'dock' && u.hp < u.maxhp * 0.75 || q.k === 'nuage' && u.hp < u.maxhp * 0.45) && dist(q, u) < 380); if (abri && s.rand() < 0.3 + sk * 0.6) { const a = u.i * 2.1; u.think = 0.9; u.tx = abri.x + Math.cos(a) * 45; u.ty = abri.y + Math.sin(a) * 45; return manage(s, u, e, sk, tac); }
     if ((danger && !danger.w.arc || u.open > 0 && u.eq === 'volet') && s.obs.length && s.rand() < sk * (u.eq === 'volet' ? 0.9 : 0.5)) {
       const o = [...s.obs].sort((a, b) => dist(u, a) - dist(u, b))[0], q = danger || e, a = Math.atan2(o.y - q.y, o.x - q.x);
       u.tx = o.x + Math.cos(a) * (o.r + R + 6); u.ty = o.y + Math.sin(a) * (o.r + R + 6); u.think = 0.9; return;
@@ -516,7 +532,7 @@
   // Un tir, pour une machine ou un renfort (from : qui en tire l'énergie)
   function shoot(s, u, e, from) {
     u.cool = u.w.cd * (0.92 + s.rand() * 0.16) * (u.don === 'balle' ? 2 : 1) / (enCap(u, 'forcage') ? u.m.cap.v : 1) / (u.don === 'alarme' ? 1 + u.donV * (1 - u.hp / u.maxhp) : 1);
-    const chaud = u.eq === 'surpresseur' ? 1 + u.eqV * u.eqC : 1; if (chaud > 1) u.cool /= chaud;
+    u.tirT = 1.3; const chaud = u.eq === 'surpresseur' ? 1 + u.eqV * u.eqC : 1; if (chaud > 1) u.cool /= chaud;
     if (u.eq === 'surpresseur') { u.eqC += u.cool / 8; if (u.eqC >= 1) { u.eqC = 0; u.cool = 2.5; s.fx.push({ k: 'esc', u, text: 'Surchauffe' }); } }
     const volte = u.don === 'volte' && u.donC > 0; if (volte) { u.donC = 0; u.donT = 5; s.fx.push({ k: 'don', u, fort: true }); }
     let redresse = false; const aimed = volte || s.rand() < clamp(0.8 + sure(u) - elude(e), 0.3, 0.98), dodge = aimed && !volte && e.stance === 1 && s.rand() < DODGE && !(redresse = u.eq === 'plomb' && s.rand() < u.eqV), hit = aimed && !dodge, crit = hit && u.stance === 2 && s.rand() < CRIT; let pile = 1;
@@ -547,12 +563,12 @@
     // Duel en cours : tout le reste est figé
     if (s.duel) { const d = s.duel; if (!d.wait && (d.u.wind -= DT) <= 0) resolve(s); return; }
     s.t += DT;
-    for (const q of s.status) for (const k of ['smoke', 'slow', 'shield']) if (q[k] > 0) q[k] -= DT;
+    for (const q of s.status) for (const k of ['smoke', 'slow', 'shield', 'phares']) if (q[k] > 0) q[k] -= DT;
     if (Math.floor(s.t) !== Math.floor(s.t - DT)) for (const t of [0, 1]) if (s.autoSup[t]) autoSupport(s, t);
     for (const u of s.units) {
       for (const l of [u.tros, u.strs]) for (const q of l) q.cd = Math.max(0, q.cd - DT); u.open = Math.max(0, u.open - DT); u.brkT = Math.max(0, u.brkT - DT); u.bstT = Math.max(0, u.bstT - DT);
-      if (u.dead) { u.dead -= DT; if (u.dead <= 0) { u.dead = 0; u.hp = u.maxhp; u.seuil = 1; place(u); if (s.essai && u.team && s.essai.cible !== 'riposte') cible(s, u); s.fx.push({ k: 'spawn', u }); } continue; }
-      u.stanceCd = Math.max(0, u.stanceCd - DT); u.capT = Math.max(0, u.capT - DT); stepCap(s, u); if (s.over !== null) return; u.scan = Math.max(0, u.scan - DT); u.nuit = Math.max(0, u.nuit - DT);
+      if (u.dead) { u.dead -= DT; if (u.dead <= 0) { u.dead = 0; u.hp = u.maxhp; u.seuil = 1; place(u); if (u.rappel) { u.rappel = false; addTp(u, 3); const a = s.units.filter(a => a.team === u.team && a !== u && !a.dead).sort((a, b) => b.hp / b.maxhp - a.hp / a.maxhp)[0]; if (a) jette(s, u, a.x + (u.i - a.i) * 14, a.y + (u.i > a.i ? 60 : -60), true); } if (s.essai && u.team && s.essai.cible !== 'riposte') cible(s, u); s.fx.push({ k: 'spawn', u }); } continue; }
+      u.tirT = Math.max(0, (u.tirT || 0) - DT); u.stanceCd = Math.max(0, u.stanceCd - DT); u.capT = Math.max(0, u.capT - DT); stepCap(s, u); if (s.over !== null) return; u.scan = Math.max(0, u.scan - DT); u.nuit = Math.max(0, u.nuit - DT);
       if (u.sonne > 0) { u.sonne -= DT; u.lock = 0; continue; }
       const vole = enCap(u, 'vol') || enCap(u, 'terrier'), piege = s.sol.find(q => q.k === 'piege' && q.team !== u.team && dist(q, u) < q.r); if (enCap(u, 'trainee') && Math.hypot(u.x - u.capP.x, u.y - u.capP.y) > 34) { u.capP = { x: u.x, y: u.y }; auSol(s, u, { k: 'feu', v: u.m.cap.v, t: 6 }); }
       if (u.team === 1 || u.ctrl === 2) ai(s, u);
@@ -584,7 +600,7 @@
     for (const e of s.units) { const w = s.units.find(a => a.don === 'baillon' && a.team !== e.team && !a.dead && a.lockOn === e && a.lock > 0.5); e.tu = !!w; if (w) { const a = e.tp; e.tp = Math.max(0, e.tp - w.donV * (e.boss ? 0.4 : 1) * DT); note(w, 'don', 'ot', a - e.tp); note(w, 'don', 's', DT); } }
     for (const u of s.units) {
       if (u.dead) continue;
-      const vis = foes(s, u).filter(e => !e.cache && inZone(s, u, e));
+      const vis = foes(s, u).filter(e => !invisible(s, u, e) && inZone(s, u, e));
       u.target = vis.includes(u.lockOn) ? u.lockOn : vis.sort((a, b) => dist(u, a) - dist(u, b))[0] || null;
       { const t = vis.find(e => enCap(e, 'provoque') && dist(u, e) < 330); if (t && t !== u.lockOn) { u.lockOn = u.target = t; u.lock = 0; } else if (t) u.target = t; }
       if (u.target && u.target !== u.lockOn && (u.lock <= 0.05 || !u.lockOn || u.lockOn.dead)) { u.lockOn = u.target; u.lock = 0; }
@@ -625,6 +641,6 @@
     for (let j = 0; j < k; j++) for (let i = 0; i < n; i++) { const share = left / todo--, p = one(D.PILOTS, Math.min(100, share)), m = one(D.MACHINES, Math.min(left, Math.max(share, 240) - 30)); if (m) out[i][0].push(m); if (p) out[i][1].push(p); }
     return out;
   }
-  const api = { haute, DEPART, stepCap, canCap, useCap, enCap, GARDE, BROUILLE, SAUVE, BORD, ABRI, pret, CHARGE, dosTourne, ACCORDS, accords, BUTS, W, H, DT, R, GAUGE, WIND, STANCES, rng, create, step, inZone, reach, estimate, rupture, defend, canStrike, strike, readyStr, STR_TP, TP_MAX, IMPACT, OPEN, canAid, callAid, orderAid, nextAid, reachAt, aidCost, aidError, enemyAids, canSupport, support, on, setStance, slotCost, deckCost, deckError, enemyDeck, affinity, blocked, BREAK, BOOST_TIME, canOp, suited, MISFIT, TACTICS, autoLevel, autoSkill };
+  const api = { blocked, haute, DEPART, stepCap, canCap, useCap, enCap, GARDE, BROUILLE, SAUVE, BORD, ABRI, pret, CHARGE, dosTourne, ACCORDS, accords, BUTS, W, H, DT, R, GAUGE, WIND, STANCES, rng, create, step, inZone, reach, estimate, rupture, defend, canStrike, strike, readyStr, STR_TP, TP_MAX, IMPACT, OPEN, canAid, callAid, orderAid, nextAid, reachAt, aidCost, aidError, enemyAids, canSupport, support, on, setStance, slotCost, deckCost, deckError, enemyDeck, affinity, blocked, BREAK, BOOST_TIME, canOp, suited, MISFIT, TACTICS, autoLevel, autoSkill };
   if (typeof module !== 'undefined') module.exports = api; else root.Engine = api;
 })(typeof window !== 'undefined' ? window : globalThis);

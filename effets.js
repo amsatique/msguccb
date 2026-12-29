@@ -4,6 +4,7 @@
 import * as T from './vendor/three.module.js';
 const DOME = new T.SphereGeometry(1, 20, 12, 0, Math.PI * 2, 0, Math.PI * .62), DISQUE = new T.PlaneGeometry(2, 2); DISQUE.rotateX(-Math.PI / 2); DOME.userData.keep = DISQUE.userData.keep = true;
 const N = 6, TRACES = 64, M = new T.Matrix4(), Q = new T.Quaternion(), P = new T.Vector3(), Z = new T.Vector3(), Y = new T.Vector3(0, 1, 0), C = new T.Color();
+const V3 = (x, y, z) => new T.Vector3(x, y, z);
 const alea = n => (Math.random() - .5) * n;
 // Bulle de protection : bord lumineux, bandes qui montent, éclat quand elle encaisse (coup)
 const bulle = () => new T.ShaderMaterial({
@@ -56,9 +57,9 @@ const Effets = {
   // Appuis : l'effet passe sur chaque machine concernée
   appui({ team, c }) {
     const v = this.v, k = c.effect; for (const u of this.s.units) { if (u.dead) continue; const moi = u.team === team, p = P.set(u.x, 40, u.y).clone();
-      if (moi && k === 'heal') { this.monte(u, '#8dffb0', 14); v.onde(u.x, u.y, 80, '#8dffb0', .7); } else if (moi && k === 'energy') { this.monte(u, '#ffd23f', 12); v.ball(p, 46, '#ffd23f', .4); }
-      else if (moi && k === 'lock') { v.onde(u.x, u.y, 90, '#fff3cf', .35); } else if (!moi && k === 'smoke') v.puff(u.x, 40, u.y, 9, '#6d6a6e', { r: 24, r2: 80, a: .75, d: 1.8, sp: 50, haut: 14 });
-      else if (!moi && k === 'slow') { v.onde(u.x, u.y, 70, '#9fd4ee', .6); this.monte(u, '#9fd4ee', 6); } else if (!moi && k === 'open') v.ball(p, 60, '#ff8a4d', .4, 2); }
+      if (moi && k === 'dock') { this.monte(u, '#8dffb0', 8); } else if (moi && k === 'energie') { this.monte(u, '#ffd23f', 12); v.ball(p, 46, '#ffd23f', .4); }
+      else if (moi && k === 'lock') { v.onde(u.x, u.y, 90, '#fff3cf', .35); } else if (moi && k === 'phares') { v.ball(V3(u.x, 70, u.y), 70, '#fff3cf', .5); v.onde(u.x, u.y, 120, '#fff3cf', .6); }
+      else if (!moi && k === 'filet') { v.onde(u.x, u.y, 70, '#9fd4ee', .6); this.monte(u, '#9fd4ee', 6); } else if (!moi && k === 'open') v.ball(p, 60, '#ff8a4d', .4, 2); }
   },
   // Équipements et dons annoncés d'un mot au-dessus de la machine
   mot(t, u) {

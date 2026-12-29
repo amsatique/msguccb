@@ -1,7 +1,7 @@
 'use strict';
 // Données du jeu : tout l'univers (noms, machines, équipages) est original.
 // Affichée sur l'accueil ; même numéro que CACHE dans sw.js (un test le vérifie).
-const VERSION = { n: 57, date: '29/12/2026' };
+const VERSION = { n: 58, date: '29/12/2026' };
 // Machines qui ont un modèle 3D dans modeles/ ; à défaut, view3d.js les construit par code
 const MODELES = ['bricole', 'palan', 'chalumeau', 'pelle', 'cabestan', 'musaraigne', 'crecelle', 'longuevue', 'etambot', 'noctuelle', 'pilon', 'grandecrecelle', 'vieillereine', 'braisier', 'vigie', 'soute', 'gabier', 'semeuse', 'fanal', 'etrave', 'bourdon', 'mole', 'standard', 'rabot', 'scaphandre', 'cerfvolant', 'brise', 'faucheuse', 'horloge', 'echassier', 'bouee', 'alambic', 'comete', 'paravent', 'taupe', 'passerelle', 'aimant', 'psyche', 'ruche', 'ventouse', 'diapason', 'soufflet', 'metronome'];
 const RARITIES = [
@@ -381,20 +381,21 @@ const EQUIPS = [
   Q('reserve','Cœur de réserve',3,48,.35,'Une fois par combat, le coup qui devait détruire la machine la laisse debout, avec trois points tactiques.','Une seconde chance, une seule', v => `Repart avec ${p100e(v)} de coque`,'Bat encore. On ignore pour qui.'),
 ];
 // Appuis : un seul appel par combat, disponible à partir d'une cadence d'équipe.
-const S = (id, name, r, need, effect, val, dur, desc, text) => ({ id, type: 'appui', name, r, need, effect, val, dur, desc, text });
+const S = (id, name, r, need, effect, val, dur, desc, text, force) => ({ id, type: 'appui', name, r, need, effect, val, dur, desc, text, force });
+// Chaque Appui a sa règle et une seule utilisation. force : ce que montre la fiche, selon le niveau
 const SUPPORTS = [
-  S('depanneuse','Dépanneuse',0,2,'heal',.28,0,'Répare une part de la coque de l’équipe','Arrive toujours en retard, repart toujours en avance.'),
-  S('batterie','Chariot de batteries',0,2,'energy',2,0,'Donne des points tactiques à toute l’équipe','Ne pas renverser.'),
-  S('vapeur','Rideau de vapeur',1,2,'smoke',1,6,'Vide la visée adverse et la bloque','Une chaudière, une fuite, une idée.'),
-  S('filet','Filet de halage',1,3,'slow',.45,7,'Ralentit les machines adverses','Conçu pour les conteneurs. Marche aussi sur le reste.'),
-  S('blindage','Rempart mobile',1,3,'shield',.35,7,'Réduit les dégâts subis','Quatre plaques et beaucoup de courage.'),
-  S('barrage','Tir de barrage',2,3,'strike',190,0,'Frappe toutes les machines adverses','La batterie du quai 4 répond enfin.'),
-  S('remorqueur','Remorqueur d’urgence',2,4,'revive',1,0,'Ramène aussitôt vos machines détruites','Personne ne reste sur la ligne.'),
+  S('depanneuse','Dépanneuse',0,2,'soin',.33,0,'Répare votre machine la plus abîmée, referme son blindage et efface ce qui la gêne','Arrive toujours en retard, repart toujours en avance.', v => `${Math.round(v * 100)} % de la coque`),
+  S('batterie','Chariot de batteries',0,2,'energie',3,0,'Donne beaucoup de points aux machines à l’arrêt, un seul à celles qui bougent','Ne pas renverser.', v => `${v.toFixed(1).replace('.', ',').replace(',0', '')} points à l’arrêt, 1 en mouvement`),
+  S('vapeur','Rideau de vapeur',1,2,'nuage',185,9,'Pose un nuage sur votre équipe : on ne peut pas y être visé, sauf une demi-seconde après chaque tir','Une chaudière, une fuite, une idée.'),
+  S('filet','Filet de halage',1,3,'filet',150,4,'Tire les machines adverses les unes vers les autres, vide leur visée et les entrave','Conçu pour les conteneurs. Marche aussi sur le reste.'),
+  S('blindage','Rempart mobile',1,3,'murs',38,8,'Pose un mur devant chacune de vos machines : il arrête les tirs adverses et laisse passer les vôtres','Quatre plaques et beaucoup de courage.'),
+  S('barrage','Tir de barrage',2,3,'barrage',300,0,'Un obus tombe sur chaque machine adverse 1,6 s plus tard : qui bouge l’évite','La batterie du quai 4 répond enfin.', v => `${Math.round(v)} dégâts par obus`),
+  S('remorqueur','Remorqueur d’urgence',2,4,'revive',1,0,'Ramène aussitôt vos machines détruites, à côté de la plus solide des vôtres et avec 3 points chacune','Personne ne reste sur la ligne.'),
   S('signal','Grand Signal',3,4,'lock',1,0,'Remplit la visée des machines qui ont une cible','Toutes les cornes de brume, en même temps.'),
-  S('projecteurs','Projecteurs du port',0,2,'smoke',1,3.5,'Vide la visée adverse et la bloque un instant','Quarante lampes, un seul interrupteur.'),
-  S('grue','Grue de démolition',1,2,'strike',100,0,'Frappe toutes les machines adverses','Le boulet s’appelle Simone.'),
-  S('belier','Bélier de siège',2,3,'open',5,0,'Ouvre le blindage de toutes les machines adverses','Il n’a jamais frappé avant d’entrer.'),
-  S('dock','Dock-hôpital',3,4,'heal',.55,0,'Répare une grande part de la coque de l’équipe','On y entre en pièces, on en sort en marchant.'),
+  S('projecteurs','Projecteurs du port',0,2,'phares',.1,7,'Plus aucune cachette : vos tirs passent les obstacles, et les disparitions ne marchent plus','Quarante lampes, un seul interrupteur.'),
+  S('grue','Grue de démolition',1,2,'boulet',250,3,'Un boulet traverse le terrain de haut en bas, là où l’adversaire est le plus groupé, et assomme ce qu’il touche pendant 2 s','Le boulet s’appelle Simone.', v => `${Math.round(v)} dégâts`),
+  S('belier','Bélier de siège',2,2,'open',8,0,'Ouvre le blindage de toutes les machines adverses et remplit vos visées aux deux tiers','Il n’a jamais frappé avant d’entrer.', v => `${Math.round(v)} s`),
+  S('dock','Dock-hôpital',3,4,'dock',.035,12,'Pose une zone de réparation au milieu de votre équipe : restez-y pour en profiter','On y entre en pièces, on en sort en marchant.', v => `${(v * 100).toFixed(1).replace('.', ',')} % de la coque par seconde`),
 ];
 // Stratégies des équipages adverses : cartes préférées, et façon de jouer (voir « styleBut » dans engine.js)
 const STYLES = {

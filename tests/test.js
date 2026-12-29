@@ -17,7 +17,7 @@ for (const win of [false, true]) { const v = G.fresh(), k = [0, 0, 0, 0], x = E.
 // Radio : quatre répliques par pilote ; la musique coupée le reste après un import
 { const R = new Function(fs.readFileSync(path.join(__dirname, '../radio.js'), 'utf8').split('const Radio')[0] + 'return REPLIQUES')(); assert.deepEqual(Object.keys(R).sort(), D.PILOTS.map(p => p.id).sort()); assert(Object.values(R).every(l => l.length === 4 && l.every(q => q.length > 3 && q.length < 60))); assert.equal(G.sanitize({ ...G.fresh(), zik: false }).zik, false); assert.equal(G.sanitize({ ...G.fresh(), zik: undefined }).zik, true); }
 // Bélier de siège : ouvre toutes les machines adverses, jamais les siennes
-{ const b = E.create({ decks: [G.fresh().deck, E.enemyDeck(5, E.rng(3))], seed: 2, supports: [['belier', null], []] }); b.lvl[0] = 2; assert(!E.support(b, 0, 0)); b.lvl[0] = 3; assert(E.support(b, 0, 0)); assert(b.units.every(u => (u.open > 0) === !!u.team)); assert(!E.support(b, 0, 0)); }
+{ const b = E.create({ decks: [G.fresh().deck, E.enemyDeck(5, E.rng(3))], seed: 2, supports: [['belier', null], []] }); b.lvl[0] = 1; assert(!E.support(b, 0, 0)); b.lvl[0] = 2; assert(E.support(b, 0, 0)); assert(b.units.every(u => (u.open > 0) === !!u.team)); assert(!E.support(b, 0, 0)); }
 // Import hostile
 assert.equal(G.sanitize({ v: 2 }), null); assert(!('view' in G.sanitize({ v: 1, view: '2d' })));
 // Anciennes parties : rien n'est perdu, la Dépanneuse est ajoutée
@@ -35,8 +35,22 @@ for (const [, f] of html.matchAll(/(?:src|href)="([^"#]+)"/g)) { assert(sw.inclu
 for (const c of D.SUPPORTS) {
   const s = E.create({ decks: [G.fresh().deck, G.fresh().deck], supports: [[c.id], []] }), [a, b] = [s.units[0], s.units[3]];
   assert.equal(E.support(s, 0, 0), false, 'cadence ' + c.id); s.lvl[0] = 5; a.hp = 100; b.lock = 1; a.target = b; if (c.effect === 'revive') a.dead = 5;
-  const en = a.tp, hp = b.hp; assert(E.support(s, 0, 0), c.id); assert.equal(E.support(s, 0, 0), false);
-  assert({ heal: a.hp > 100, energy: a.tp > en, smoke: b.lock === 0 && E.on(s, 1, 'smoke'), slow: E.on(s, 1, 'slow'), shield: E.on(s, 0, 'shield'), strike: b.hp < hp, revive: a.dead < 1, lock: a.lock === 1, open: b.open > 0 && !a.open }[c.effect], c.id);
+  const en = a.tp; assert(E.support(s, 0, 0), c.id); assert.equal(E.support(s, 0, 0), false); const pose = k => s.sol.some(q => q.k === k && q.team === 0);
+  assert({ soin: a.hp > 100, energie: a.tp > en, nuage: pose('nuage'), filet: E.on(s, 1, 'slow'), murs: s.obs.filter(o => o.mur).length === 3, barrage: s.sol.filter(q => q.k === 'obus').length === 3, boulet: pose('boulet'), phares: E.on(s, 0, 'phares'), dock: pose('dock'), revive: a.dead < 1, lock: a.lock === 1, open: b.open > 0 && !a.open }[c.effect], c.id); assert(!c.force || c.force(c.val).length > 2);
+}
+// Règles des Appuis, une par une
+{
+  const banc = (id, f) => { const s = E.create({ decks: [G.fresh().deck, G.fresh().deck], supports: [[id], []], skill: [0, 0] }); s.lvl[0] = 5; s.units.forEach((u, i) => { u.ctrl = 0; u.hp = u.maxhp = 1e4; u.cool = 1e9; u.don = null; Object.assign(u, { x: u.team ? 900 : 200, y: 120 + 200 * u.i }); u.tx = u.x; u.ty = u.y; u.speed = 0; }); f?.(s, s.units); assert(E.support(s, 0, 0), id); return [s, ...s.units]; }, passe = (s, t) => { for (let i = 0; i < t * 30; i++) { E.step(s); s.fx.length = 0; } };
+  { const [, a, b] = banc('depanneuse', (s, u) => { u[1].hp = 2000; u[1].open = 4; u[0].hp = 6000; }); assert(b.hp > 5000 && !b.open && a.hp === 6000, 'la plus abîmée'); }
+  { const [, a, b] = banc('batterie', (s, u) => { u.forEach(q => (q.tp = 0)); u[1].tx += 200; }); assert(a.tp === 3 && b.tp === 1, 'à l’arrêt'); }
+  { const [s, a,, , e] = banc('vapeur', (s, u) => { u[0].x = u[0].tx = 220; u[0].y = u[0].ty = 320; }); const q = s.sol[0]; assert(Math.hypot(a.x - q.x, a.y - q.y) < q.r); passe(s, .2); assert(a.cache > 0, 'invisible'); a.tirT = 1.3; passe(s, .3); assert.equal(a.cache, 0, 'vue après un tir'); passe(s, 10); assert(!s.sol.length && !a.cache); void e; }
+  { const ecart = u => Math.abs(u[3].y - u[5].y); let d; const [, ...u] = banc('filet', (s, u) => { d = ecart(u); }); assert(ecart(u) < d - 100, 'regroupées'); }
+  { const [s, a] = banc('blindage'); assert(E.blocked(s, s.units[3], a) && !E.blocked(s, a, s.units[3]), 'mur à sens unique'); passe(s, 9); assert(!s.obs.some(o => o.mur), 'mur retiré'); assert(!E.blocked(s, a, { x: a.x, y: a.y + 1 })); }
+  { const [s,,,, e, f, g] = banc('barrage'); f.x = f.tx = 700; passe(s, 2); assert(e.hp < e.maxhp && f.hp === f.maxhp && g.hp < g.maxhp, 'qui bouge l’évite'); assert(s.appui[0].d > 0); }
+  { const [s,,,, e, f] = banc('grue', (s, u) => { u[4].x = u[4].tx = 700; }); passe(s, 3.3); assert(e.hp < e.maxhp && f.hp === f.maxhp, 'boulet'); assert(!s.sol.length); }
+  { const [s, a, , , e] = banc('projecteurs', (s, u) => { s.obs.push({ x: 550, y: 120, r: 60 }); u[3].cache = 5; }); assert(!E.blocked(s, a, e) && E.blocked(s, e, a), 'une seule équipe'); passe(s, 10); assert(E.blocked(s, a, e)); }
+  { const [s, , b] = banc('dock', (s, u) => { u[1].hp = 1000; u[0].y = u[0].ty = 30; u[0].hp = 1000; }); passe(s, 5); assert(b.hp > 2500 && s.units[0].hp === 1000, 'dans la zone seulement'); }
+  { const [s, a, b] = banc('remorqueur', (s, u) => { u[1].dead = 9; u[0].x = u[0].tx = 600; u[2].hp = 5000; }); passe(s, .2); assert(!b.dead && Math.hypot(a.x - b.x, a.y - b.y) < 90, 'à côté de la plus solide'); }
 }
 // Quatre postures en cercle, diagonales neutres, postures absentes refusées
 for (let i = 0; i < 4; i++) { assert(E.affinity(i, (i + 1) % 4) > 1 && E.affinity((i + 1) % 4, i) < 1); assert.equal(E.affinity(i, (i + 2) % 4), 1); assert.equal(E.affinity(i, i), 1); }
@@ -277,7 +291,7 @@ for (const c of ['fixe', 'mobile', 'riposte']) {
   const face = [['cabestan', 'ismene', null]], duo = (a, b = face) => { const s = E.create({ decks: [a, b], drill: true, seed: 3 }), u = s.units[0], e = s.units.find(q => q.team); s.obs = []; Object.assign(u, { x: 300, y: 300, tx: 300, ty: 300, a: 0, ta: 0 }); Object.assign(e, { x: 380, y: 300, tx: 380, ty: 300, hp: 1e6, maxhp: 1e6, a: Math.PI, ta: Math.PI }); return { s, u, e, va: n => { for (let i = 0; i < n * 60; i++) { E.step(s); s.fx.length = 0; } } }; };
   { const { u, e, va } = duo([['braisier', 'philippine', null]]); u.cool = 0; va(8); const v = u.donV; assert(u.deal > 0 && Math.abs(u.bil.don.d - u.deal * v / (1 + v)) < 1, 'part du don'); assert(Math.abs(e.bil.pris - u.deal) < 1e-6, 'infligés = encaissés'); }
   { const { s, u, e } = duo([['psyche', 'odile', null]]); e.don = null; u.tp = 10; assert(E.useCap(s, u)); assert.equal(u.bil.cap.n, 1); }
-  { const { s, u, e, va } = duo([['braisier', 'thibault', null]]); u.don = null; s.lvl[0] = 5; s.sup[0] = [{ c: D.SUPPORTS.find(c => c.effect === 'strike'), lv: 1, used: false }]; u.cool = 1e9; assert(E.support(s, 0, 0)); assert(s.appui[0].d > 0 && !u.deal && e.bil.pris === s.appui[0].d, 'appui compté à part'); }
+  { const { s, u, e, va } = duo([['braisier', 'thibault', null]]); u.don = null; s.lvl[0] = 5; s.sup[0] = [{ c: D.BY_ID.barrage, lv: 1, used: false }]; u.cool = 1e9; s.units.forEach(q => { q.ctrl = 0; q.speed = 0; q.cool = 1e9; }); assert(E.support(s, 0, 0)); for (let i = 0; i < 60; i++) E.step(s); assert(s.appui[0].d > 0 && !u.deal && e.bil.pris === s.appui[0].d, 'appui compté à part'); }
   for (let k = 0; k < 6; k++) { const r = E.rng(k), s = E.create({ decks: [E.enemyDeck(9, r), E.enemyDeck(9, r)], seed: k }); s.units.forEach(u => (u.ctrl = 2)); while (s.over === null) { E.step(s); s.fx.length = 0; } for (const t of [0, 1]) { const f = (l, g) => l.reduce((n, u) => n + g(u), 0), a = s.units.filter(u => u.team === t), b = s.units.filter(u => u.team !== t); assert(Math.abs(f(a, u => u.deal || 0) + s.appui[t].d - f(b, u => u.bil.pris)) < .01); assert.equal(f(b, u => u.bil.morts), s.losses[1 - t]); for (const u of a) for (const l of [u.bil.don, u.bil.cap, u.bil.aid]) assert(Object.values(l).every(Number.isFinite)); } }
 }
 // Équipements : chacun change une règle, et aucune règle n'existe en double
