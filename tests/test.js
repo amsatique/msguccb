@@ -212,8 +212,8 @@ D.PILOTS.forEach(p => assert(D.CRIS[p.id].length === 2, 'répliques ' + p.id));
 }
 // Capacités des machines d'as
 {
-  const as = D.MACHINES.filter(m => m.cap); assert.equal(as.length, 20); assert(as.every(m => m.duo && m.cap.name && m.cap.text && m.cap.tp > 0 && m.cap.cd > 0)); assert.equal(new Set(as.map(m => m.cap.k)).size, 20); assert.equal(new Set(as.map(m => m.cap.name)).size, 20);
-  const cap = (m, suite, ami) => { const s = E.create({ decks: [[[m, 'tiburce', null], ...(ami ? [['palan', 'gaspard', null]] : [])], [['cabestan', 'ismene', null], ['pelle', 'yelda', null]]], drill: true, seed: 5 }), u = s.units.filter(a => !a.team), e = s.units.filter(a => a.team), met = (a, x, y, dir = 0) => Object.assign(a, { x, y, tx: x, ty: y, a: dir, ta: dir }); s.units.forEach(a => { a.ctrl = 0; a.tp = 10; }); met(u[0], 300, 300); if (u[1]) met(u[1], 300, 500); met(e[0], 460, 300, Math.PI); met(e[1], 1100, 600, Math.PI); e.forEach(q => { q.lock = .8; q.lockOn = u[0]; }); const h = e[0].hp; assert(E.useCap(s, u[0]), 'capacité ' + m); assert(!E.useCap(s, u[0]) && u[0].tp < 10, 'recharge ' + m); suite({ s, u, e, h, met, va: t => { for (let i = 0; i < t * 30; i++) E.step(s); } }); };
+  const as = D.MACHINES.filter(m => m.cap && m.duo), neuves = D.MACHINES.filter(m => m.cap && !m.duo); assert.equal(as.length, 20); assert.equal(neuves.length, 10); assert.equal(new Set([...as, ...neuves].map(m => m.cap.k)).size, 30); assert(as.every(m => m.duo && m.cap.name && m.cap.text && m.cap.tp > 0 && m.cap.cd > 0)); assert.equal(new Set(as.map(m => m.cap.k)).size, 20); assert.equal(new Set(as.map(m => m.cap.name)).size, 20);
+  const cap = (m, suite, ami) => { const s = E.create({ decks: [[[m, 'tiburce', null], ...(ami ? [['palan', 'gaspard', null]] : [])], [['cabestan', 'ismene', null], ['pelle', 'yelda', null]]], drill: true, seed: 5 }), u = s.units.filter(a => !a.team), e = s.units.filter(a => a.team), met = (a, x, y, dir = 0) => Object.assign(a, { x, y, tx: x, ty: y, a: dir, ta: dir }); s.units.forEach(a => { a.ctrl = 0; a.tp = 10; }); met(u[0], 300, 300); if (u[1]) met(u[1], 300, 500); met(e[0], 460, 300, Math.PI); met(e[1], 1100, 600, Math.PI); e.forEach(q => { q.lock = .8; q.lockOn = u[0]; }); const h = e[0].hp; assert(E.useCap(s, u[0]), 'capacité ' + m); assert(!E.useCap(s, u[0]) && (!u[0].m.cap.tp || u[0].tp < 10), 'recharge ' + m); suite({ s, u, e, h, met, va: t => { for (let i = 0; i < t * 30; i++) E.step(s); } }); };
   cap('bricole_as', ({ u, e }) => assert(u[0].x > 500 && e[0].lock === 0));
   cap('palan_as', ({ s, e, va }) => { e[0].tx = 700; va(1); const v = e[0].x - 460; assert(v > 0 && v < e[0].speed * .6 && s.sol[0].k === 'piege'); });
   cap('chalumeau_as', ({ u, va }) => { u[0].tx = 600; va(1); assert.equal(Math.round(u[0].x), 300); va(5); assert(u[0].x > 320); });
@@ -234,6 +234,18 @@ D.PILOTS.forEach(p => assert(D.CRIS[p.id].length === 2, 'répliques ' + p.id));
   cap('etrave_as', ({ u, e, h }) => assert(e[0].hp < h && u[0].x > 520));
   { const s = E.create({ decks: [[['fanal_as', 'solene', null]], [['cabestan', 'ismene', null]]], drill: true }), r = E.reach(s.units[1]); s.units[0].tp = 5; assert(E.useCap(s, s.units[0]) && E.reach(s.units[1]) < r * .65, 'noir'); }
   cap('bourdon_as', ({ e, h }) => assert(e[0].x > 580 && e[0].hp < h));
+  // Machines bâties autour de leur capacité
+  const frappe = (s, u, e, dx) => { s.drill = false; s.rand = () => .5; Object.assign(u, { power: 1, target: e, cool: 0, a: dx }); const h = e.hp; for (let i = 0; i < 90 && e.hp === h; i++) E.step(s); return h - e.hp; };
+  { const essai = dir => { let p; cap('paravent', ({ s, u, e }) => { u[0].power = 0; u[0].a = u[0].ta = dir; p = frappe(s, e[0], u[0], Math.PI); }); return p; }, face = essai(0), dos = essai(Math.PI); assert(face > 0 && dos > face * 3, `paravent ${face} ${dos}`); }
+  cap('taupe', ({ s, u, e, h, va }) => { s.obs = [{ x: 380, y: 300, r: 40 }]; u[0].tx = 440; va(.2); assert(!e[0].target && e[0].lockOn !== u[0], 'introuvable'); va(1); assert(u[0].x > 380 && e[0].hp === h); va(2.2); assert(e[0].hp < h && !u[0].cache, 'sortie'); });
+  cap('passerelle', ({ s, u, e, va }) => { assert(E.blocked(s, u[0], e[0])); va(10.5); assert(!E.blocked(s, u[0], e[0]) && !s.sol.length); });
+  cap('aimant', ({ u, e }) => assert(e[0].x < 390 && e[1].x === 1100));
+  cap('psyche', ({ s, u, e }) => { u[0].power = 0; e[0].hp = e[0].maxhp; const p = frappe(s, e[0], u[0], Math.PI); assert(p > 0 && Math.abs(e[0].maxhp - e[0].hp - p * u[0].m.cap.v / (1 - u[0].m.cap.v)) < 1, 'miroir'); });
+  cap('ruche', ({ s, u, e, h, va }) => { u[0].power = 1; s.drill = true; u[0].cool = 99; s.obs = [{ x: 380, y: 300, r: 40 }]; va(2); assert(e[0].hp < h); });
+  cap('ventouse', ({ s, u, e, met }) => { met(e[0], 380, 300, Math.PI); u[0].hp = 300; e[0].power = 0; const p = frappe(s, u[0], e[0], 0); assert(p > 0 && u[0].hp > 300 + p * .5, 'aspire'); });
+  { const s = E.create({ decks: [[['diapason', 'anselme', null]], [['braisier', 'maud', null]]], drill: true }), [u, e] = s.units; Object.assign(e, { x: 400 }); u.tp = 10; assert(E.affinity(u.stance, e.stance) <= 1 && E.useCap(s, u) && E.affinity(u.stance, e.stance) > 1 && !E.setStance(e, 0), 'accorde'); }
+  cap('soufflet', ({ u }) => assert(u[0].hp < u[0].maxhp * .8 && u[1].tp > 10 - .01), true);
+  { const s = E.create({ decks: [[['metronome', 'tiburce', null]], [['cabestan', 'ismene', null]]], drill: true }), [u] = s.units; u.ctrl = 0; for (let i = 0; i < 180; i++) E.step(s); const x = u.x; u.tx = 500; for (let i = 0; i < 60; i++) E.step(s); u.hp = 50; u.tp = 10; assert(u.x > x + 50 && E.useCap(s, u)); assert(u.x === x && u.hp === u.maxhp, 'retour'); }
 }
 // Entraînement : la cible ne tire que si on le demande, revient vite, et rien ne met fin au combat
 for (const c of ['fixe', 'mobile', 'riposte']) {

@@ -73,7 +73,7 @@ const Battle = (() => {
       set(e.a, 'cls', `r${u.m.r}${sel === i ? ' sel' : ''}${u.dead ? ' dead' : ''}${e.mal ? ' menace' : ''}`); if (e.go.disabled === (can || u.ctrl > 1)) e.go.disabled = !(can || u.ctrl > 1);
       const o = u.m.ops[Math.max(0, f)], sa = Engine.canStrike(u), here = u.tro && !u.tro.dead, tr = here || Engine.canAid(s, u), ready = u.tros.filter(a => a.cd <= 0).length, mal = danger(u);
       const ia = u.ctrl > 1; set(e.go, 'cls', ia ? 'go pref' : f === 0 ? `go pret${u.lock > .95 ? ' plein' : ''}` : 'go'); set(e.go, 'text', ia ? `Priorité : ${prefName(u.m, u.pref)}` : o.name);
-      if (e.cp) { const ok = Engine.canCap(s, u), c = u.m.cap; set(e.cp, 'cls', `cp${ok ? ' ok' : ''}${u.capD > 0 ? ' en' : ''}`); if (e.cp.getAttribute('aria-disabled') !== String(!ok)) e.cp.setAttribute('aria-disabled', !ok); set(e.cp.lastChild, 'text', u.capD > 0 ? `Encore ${Math.ceil(u.capD)}\u00a0s` : u.capT > 0 ? `${Math.ceil(u.capT)}\u00a0s` : u.tp < c.tp || ok ? `${c.tp} point${c.tp > 1 ? 's' : ''}` : 'Trop loin'); }
+      if (e.cp) { const ok = Engine.canCap(s, u), c = u.m.cap; set(e.cp, 'cls', `cp${ok ? ' ok' : ''}${u.capD > 0 ? ' en' : ''}`); if (e.cp.getAttribute('aria-disabled') !== String(!ok)) e.cp.setAttribute('aria-disabled', !ok); set(e.cp.lastChild, 'text', u.capD > 0 ? `Encore ${Math.ceil(u.capD)}\u00a0s` : u.capT > 0 ? `${Math.ceil(u.capT)}\u00a0s` : u.tp < c.tp || ok ? (c.tp ? `${c.tp} point${c.tp > 1 ? 's' : ''}` : 'Gratuit') : 'Trop loin'); }
       if (e.sa.disabled === sa) e.sa.disabled = !sa;
       if (e.tr.disabled === tr) e.tr.disabled = !tr; set(e.tr, 'cls', here ? 'tr ici' : 'tr'); set(e.tr, 'text', !u.tro ? 'Sans renfort' : here ? `${u.tro.post ? 'Tient' : 'Suit'} · ${Math.ceil(u.tro.left)}\u00a0s` : !ready ? `Renfort ${Math.ceil(Math.min(...u.tros.map(a => a.cd)))}\u00a0s` : s.lvl[0] < (u.don === 'meute' ? 1 : 2) ? 'Cadence 2' : ready > 1 ? `Renfort ×\u00a0${ready}` : 'Renfort');
       const vise = u.open > 0 && s.units.some(q => q.team && !q.dead && q.lockOn === u && q.lock > .1), manque = Math.ceil(u.m.ops[0].tp - u.tp);
@@ -161,7 +161,7 @@ const Battle = (() => {
       else if (f.k === 'don') { if (!f.u.team) Sound.tap(); if (f.fort) parts.push({ x: f.u.x, y: f.u.y - 60, text: f.u.p.don.name, big: 1, t: 1.1, d: 1.1 }); }
       else if (f.k === 'coup') { Sound.tole(.8); shake = Math.max(shake, 5); parts.push({ x: f.e.x, y: f.e.y - 40, text: f.dmg, big: 1, t: 1, d: 1 }); }
       else if (f.k === 'cap') { Sound.card(1); parts.push({ x: f.u.x, y: f.u.y - 62, text: f.c.name, big: 1, t: 1.2, d: 1.2 }); if (f.c.k === 'secousse' || f.c.k === 'onde') { shake = 12; Sound.boom(); } }
-      else if (f.k === 'chute') { Sound.boom(); shake = 10; } else if (f.k === 'trait') Sound.wind(); else if (f.k === 'tourelle') Sound.shot('rivet');
+      else if (f.k === 'chute') { Sound.boom(); shake = 10; } else if (f.k === 'trait') Sound.wind(); else if (f.k === 'sortie') { Sound.boom(); shake = 10; } else if (f.k === 'dard') Sound.shot('rivet'); else if (f.k === 'tourelle') Sound.shot('rivet');
       else if (f.k === 'eclat') parts.push({ x: f.e.x, y: f.e.y - 30, text: f.dmg, t: .6, d: .6 });
       else if (f.k === 'mine') Sound.boom(); else if (f.k === 'souffle') { Sound.boom(); shake = 16; parts.push({ x: f.x, y: f.y - 70, text: 'Revenant', big: 2, t: 1.3, d: 1.3 }); }
       else if (f.k === 'epave') { Sound.card(f.u.team ? 0 : 1); parts.push({ x: f.x, y: f.y - 40, text: f.text || 'Récupération', big: 1, t: 1.2, d: 1.2 }); }
@@ -219,7 +219,7 @@ const Battle = (() => {
   }
   function auSol() {
     for (const q of s.sol) {
-      if (q.k === 'feu' || q.k === 'tourelle' || q.k === 'caisse') continue; if (q.k === 'piege' || q.k === 'obus') { const c = q.team ? '#ee8fbd' : COL[0]; rond(q.x, q.y, q.r, q.k === 'obus' ? '#ff6a4d' : c, q.k === 'obus' ? 5 : 3, 1, q.k === 'piege'); if (q.k === 'obus') rond(q.x, q.y, Math.max(6, q.r * (1 - q.t / 1.6)), '#ffd23f', 3); continue; }
+      if (q.k === 'feu' || q.k === 'tourelle' || q.k === 'caisse' || q.k === 'mur') continue; if (q.k === 'piege' || q.k === 'obus') { const c = q.team ? '#ee8fbd' : COL[0]; rond(q.x, q.y, q.r, q.k === 'obus' ? '#ff6a4d' : c, q.k === 'obus' ? 5 : 3, 1, q.k === 'piege'); if (q.k === 'obus') rond(q.x, q.y, Math.max(6, q.r * (1 - q.t / 1.6)), '#ffd23f', 3); continue; }
       if (q.k === 'chantier') { rond(q.x, q.y, Engine.ABRI, q.team ? '#ee8fbd' : COL[0], 4); continue; } if (q.k === 'blesse' && q.team) continue;
       const p = inView(q.x, q.y, 2), c = q.k === 'blesse' ? '#8dffb0' : q.k === 'epave' ? '#ffd23f' : q.team ? '#ee8fbd' : COL[0]; if (q.k === 'epave' && q.t < 3 && !calm.matches && q.t * 5 % 1 < .4) continue; rond(q.x, q.y, q.k === 'mine' ? 17 : 26, c, 3);
       g.fillStyle = c; g.strokeStyle = Art.INK; g.lineWidth = 3; g.beginPath(); if (q.k === 'mine') { const r = 6 * k + 2; g.moveTo(p.x, p.y - r); g.lineTo(p.x + r, p.y); g.lineTo(p.x, p.y + r); g.lineTo(p.x - r, p.y); } else { const r = 7 * k + 3; g.rect(p.x - r, p.y - r * .35, r * 2, r * .7); g.rect(p.x - r * .35, p.y - r, r * .7, r * 2); } g.closePath(); g.stroke(); g.fill();

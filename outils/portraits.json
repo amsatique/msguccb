@@ -1,267 +1,317 @@
 {
-"bricole": [
-"leve",
-"ville",
-"stocky yellow robot with a boxy backpack, holding a huge multi-barrel rotary cannon"
-],
-"palan": [
-"course",
-"port",
-"blue and grey robot with a small yellow crane on its back, holding a long twin-barrel harpoon cannon"
-],
-"chalumeau": [
-"leve2",
-"neige",
-"heavy red robot with two yellow gas tanks on its back, holding a heavy plasma torch cannon with red-hot nozzles"
-],
-"pelle": [
-"poing",
-"fosse",
-"bulky dark green robot with a huge cannon tube on its shoulder and an excavator-claw chest, empty mechanical fists"
-],
-"cabestan": [
-"course2",
-"orage",
-"rounded navy blue robot with brass trim and a big cable drum on its back, holding a huge multi-barrel rotary cannon"
-],
-"musaraigne": [
-"leve",
-"pluie",
-"slim white robot with small ears and rocket pods, holding a heavy plasma torch cannon with red-hot nozzles"
-],
-"crecelle": [
-"face",
-"desert",
-"ochre yellow robot with a flat round hat, holding a huge multi-barrel rotary cannon"
-],
-"longuevue": [
-"course",
-"fosse",
-"slim green robot with cream thighs and a small radar dish, holding a long twin-barrel harpoon cannon"
-],
-"etambot": [
-"leve2",
-"anneau",
-"stout red robot with a ship propeller on its head, holding a heavy plasma torch cannon with red-hot nozzles"
-],
-"noctuelle": [
-"course",
-"vide",
-"slim grey robot with large dark blue blade wings, holding a long twin-barrel harpoon cannon"
-],
-"pilon": [
-"poing2",
-"orage",
-"massive bright red robot with two black piston cannons on its back, empty mechanical fists"
-],
-"grandecrecelle": [
-"face",
-"hangar",
-"heavy olive yellow robot with drum magazines on its shoulders, holding a huge multi-barrel rotary cannon"
-],
-"vieillereine": [
-"leve",
-"soleil",
-"regal crimson robot with a crown shaped like a ship wheel and long armoured skirt plates, holding a long twin-barrel harpoon cannon"
-],
-"braisier": [
-"face",
-"ville",
-"black robot with copper trim, a glowing furnace in its chest and tall chimneys on its back, holding a heavy plasma torch cannon with red-hot nozzles"
-],
-"vigie": [
-"course2",
-"desert",
-"slim beige robot with a satellite dish on its shoulder, holding a huge multi-barrel rotary cannon"
-],
-"soute": [
-"poing",
-"anneau",
-"red and grey robot carrying a huge red cargo container on its back, empty mechanical fists"
-],
-"gabier": [
-"leve2",
-"pluie",
-"purple and white robot, holding a heavy plasma torch cannon with red-hot nozzles"
-],
-"semeuse": [
-"leve",
-"aube",
-"khaki yellow robot with a rack of rocket tubes on its back, holding a huge multi-barrel rotary cannon"
-],
-"fanal": [
-"course",
-"neige",
-"white robot with navy blue back pack and tall fins, holding a long twin-barrel harpoon cannon"
-],
-"etrave": [
-"face",
-"orage",
-"sleek pale blue-grey robot with tall pointed shoulder fins, holding a heavy plasma torch cannon with red-hot nozzles"
-],
-"bourdon": [
-"poing2",
-"aube",
-"dark green and brown robot, with artillery mortars on its shoulders, empty mechanical fists"
-],
-"mole": [
-"poing",
-"forge",
-"colossal black and red robot with cream trim, with artillery mortars on its shoulders, empty mechanical fists"
-],
-"bricole_as": [
-"course2",
-"aube",
-"stocky turquoise robot with white racing stripes and with a boxy backpack, holding a huge multi-barrel rotary cannon"
-],
-"palan_as": [
-"leve",
-"fosse",
-"brown and grey robot with ochre painted rings on the limbs and with a small blue crane on its back, holding a long twin-barrel harpoon cannon"
-],
-"chalumeau_as": [
-"face",
-"pluie",
-"heavy midnight blue robot with pale yellow splinter camouflage and with two violet gas tanks on its back, holding a heavy plasma torch cannon with red-hot nozzles"
-],
-"cabestan_as": [
-"leve2",
-"desert",
-"rounded reddish brown robot with cream painted rings on the limbs and with a big cable drum on its back, holding a huge multi-barrel rotary cannon"
-],
-"longuevue_as": [
-"face",
-"port",
-"slim violet robot with cream chevrons and with a small radar dish, holding a long twin-barrel harpoon cannon"
-],
-"musaraigne_as": [
-"course",
-"soleil",
-"slim white and pale ice-blue robot with bright red splinter camouflage and with small ears and rocket pods, holding a heavy plasma torch cannon with red-hot nozzles"
-],
-"noctuelle_as": [
-"leve",
-"aube",
-"slim warm brown and cream robot with orange racing stripes and with large dark brown blade wings, holding a long twin-barrel harpoon cannon"
-],
-"crecelle_as": [
-"leve2",
-"vide",
-"royal blue robot with one half of the body painted white and with a flat round hat, holding a huge multi-barrel rotary cannon"
-],
-"pelle_as": [
-"poing2",
-"port",
-"bulky dark purple robot with golden yellow chevrons and with a huge cannon tube on its shoulder and an excavator-claw chest, empty mechanical fists"
-],
-"etambot_as": [
-"course2",
-"neige",
-"stout teal robot with yellow racing stripes and with a ship propeller on its head, holding a heavy plasma torch cannon with red-hot nozzles"
-],
-"pilon_as": [
-"poing",
-"neige",
-"massive emerald green robot with cream painted rings on the limbs and with two piston cannons on its back, empty mechanical fists"
-],
-"grandecrecelle_as": [
-"course",
-"ville",
-"heavy violet robot with bright orange splinter camouflage and with drum magazines on its shoulders, holding a huge multi-barrel rotary cannon"
-],
-"vieillereine_as": [
-"face",
-"orage",
-"regal bright green robot with one half of the body painted gold and with a crown shaped like a ship wheel and long armoured skirt plates, holding a long twin-barrel harpoon cannon"
-],
-"braisier_as": [
-"leve2",
-"hangar",
-"black robot with electric blue chevrons and with a glowing pale blue furnace in its chest and tall chimneys on its back, holding a heavy plasma torch cannon with red-hot nozzles"
-],
-"vigie_as": [
-"leve",
-"pluie",
-"slim beige robot with teal chevrons and a satellite dish on its shoulder, holding a huge multi-barrel rotary cannon"
-],
-"soute_as": [
-"poing2",
-"desert",
-"robot painted half white half teal, carrying a huge cargo container on its back, empty mechanical fists"
-],
-"gabier_as": [
-"course2",
-"hangar",
-"dark robot with pink splinter camouflage, holding a heavy plasma torch cannon with red-hot nozzles"
-],
-"etrave_as": [
-"leve2",
-"orage",
-"sleek robot with red racing stripes and tall pointed shoulder fins, holding a heavy plasma torch cannon with red-hot nozzles"
-],
-"fanal_as": [
-"face",
-"soleil",
-"white robot with black splinter camouflage and tall fins, holding a long twin-barrel harpoon cannon"
-],
-"bourdon_as": [
-"poing",
-"aube",
-"heavy robot with bronze painted rings, with artillery mortars on its shoulders, empty mechanical fists"
-],
-"standard": [
-"leve",
-"hangar",
-"gigantic ivory and teal green robot with tall lattice radio masts and copper cable reels on its shoulders and a dark telephone switchboard panel on its chest, holding a long twin-barrel harpoon cannon"
-],
-"rabot": [
- "poing",
- "fosse",
- "stocky orange red bulldozer-like robot with a plough-shaped armoured chest and two exhaust stacks on its back, holding a heavy plasma torch cannon with red-hot nozzles"
-],
-"scaphandre": [
- "leve",
- "port",
- "rounded petrol blue and copper deep-sea diving robot with a spherical porthole helmet head and two ballast tanks on its back, holding a long twin-barrel harpoon cannon"
-],
-"cerfvolant": [
- "leve2",
- "soleil",
- "very slim sky blue and white robot with red accents, two long thin back fins and pointed crest, holding a huge single-barrel artillery cannon"
-],
-"brise": [
- "leve",
- "neige",
- "broad red and white icebreaker robot with ship prow shaped chest and shoulders and two ribbed heater stacks on its back, holding a heavy plasma torch cannon with red-hot nozzles"
-],
-"faucheuse": [
- "poing",
- "aube",
- "lean dark green and yellow robot with two huge folded harvester blades rising above its shoulders and a round turbine in its chest, holding a huge multi-barrel rotary cannon"
-],
-"horloge": [
- "leve2",
- "hangar",
- "majestic midnight blue and brass robot with a big brass gear halo behind its head and a large round armoured clock dial on its chest, holding a huge multi-barrel rotary cannon"
-],
-"echassier": [
- "leve2",
- "desert",
- "tall long-legged sand beige and rust brown robot with a small beaked head, a round winch drum on its chest and two crane arms on its back, holding a long twin-barrel harpoon cannon"
-],
-"bouee": [
- "poing",
- "vide",
- "stout warning yellow robot with a navy blue belly plate, a red warning lamp on its low dome head and big rounded shoulders, holding a huge single-barrel artillery cannon"
-],
-"alambic": [
- "leve",
- "forge",
- "broad deep violet robot with two glowing amber furnace windows on its chest and tall copper pressure columns on its back, holding a heavy plasma torch cannon with red-hot nozzles"
-],
-"comete": [
- "leve2",
- "soleil",
- "regal ivory and night blue robot with a smooth teardrop helmet with one vertical glowing slit, a round sapphire lens on its chest, two golden crescent sails behind its shoulders and long armoured coat-tails, holding a huge multi-barrel rotary cannon"
-]
+ "bricole": [
+  "leve",
+  "ville",
+  "stocky yellow robot with a boxy backpack, holding a huge multi-barrel rotary cannon"
+ ],
+ "palan": [
+  "course",
+  "port",
+  "blue and grey robot with a small yellow crane on its back, holding a long twin-barrel harpoon cannon"
+ ],
+ "chalumeau": [
+  "leve2",
+  "neige",
+  "heavy red robot with two yellow gas tanks on its back, holding a heavy plasma torch cannon with red-hot nozzles"
+ ],
+ "pelle": [
+  "poing",
+  "fosse",
+  "bulky dark green robot with a huge cannon tube on its shoulder and an excavator-claw chest, empty mechanical fists"
+ ],
+ "cabestan": [
+  "course2",
+  "orage",
+  "rounded navy blue robot with brass trim and a big cable drum on its back, holding a huge multi-barrel rotary cannon"
+ ],
+ "musaraigne": [
+  "leve",
+  "pluie",
+  "slim white robot with small ears and rocket pods, holding a heavy plasma torch cannon with red-hot nozzles"
+ ],
+ "crecelle": [
+  "face",
+  "desert",
+  "ochre yellow robot with a flat round hat, holding a huge multi-barrel rotary cannon"
+ ],
+ "longuevue": [
+  "course",
+  "fosse",
+  "slim green robot with cream thighs and a small radar dish, holding a long twin-barrel harpoon cannon"
+ ],
+ "etambot": [
+  "leve2",
+  "anneau",
+  "stout red robot with a ship propeller on its head, holding a heavy plasma torch cannon with red-hot nozzles"
+ ],
+ "noctuelle": [
+  "course",
+  "vide",
+  "slim grey robot with large dark blue blade wings, holding a long twin-barrel harpoon cannon"
+ ],
+ "pilon": [
+  "poing2",
+  "orage",
+  "massive bright red robot with two black piston cannons on its back, empty mechanical fists"
+ ],
+ "grandecrecelle": [
+  "face",
+  "hangar",
+  "heavy olive yellow robot with drum magazines on its shoulders, holding a huge multi-barrel rotary cannon"
+ ],
+ "vieillereine": [
+  "leve",
+  "soleil",
+  "regal crimson robot with a crown shaped like a ship wheel and long armoured skirt plates, holding a long twin-barrel harpoon cannon"
+ ],
+ "braisier": [
+  "face",
+  "ville",
+  "black robot with copper trim, a glowing furnace in its chest and tall chimneys on its back, holding a heavy plasma torch cannon with red-hot nozzles"
+ ],
+ "vigie": [
+  "course2",
+  "desert",
+  "slim beige robot with a satellite dish on its shoulder, holding a huge multi-barrel rotary cannon"
+ ],
+ "soute": [
+  "poing",
+  "anneau",
+  "red and grey robot carrying a huge red cargo container on its back, empty mechanical fists"
+ ],
+ "gabier": [
+  "leve2",
+  "pluie",
+  "purple and white robot, holding a heavy plasma torch cannon with red-hot nozzles"
+ ],
+ "semeuse": [
+  "leve",
+  "aube",
+  "khaki yellow robot with a rack of rocket tubes on its back, holding a huge multi-barrel rotary cannon"
+ ],
+ "fanal": [
+  "course",
+  "neige",
+  "white robot with navy blue back pack and tall fins, holding a long twin-barrel harpoon cannon"
+ ],
+ "etrave": [
+  "face",
+  "orage",
+  "sleek pale blue-grey robot with tall pointed shoulder fins, holding a heavy plasma torch cannon with red-hot nozzles"
+ ],
+ "bourdon": [
+  "poing2",
+  "aube",
+  "dark green and brown robot, with artillery mortars on its shoulders, empty mechanical fists"
+ ],
+ "mole": [
+  "poing",
+  "forge",
+  "colossal black and red robot with cream trim, with artillery mortars on its shoulders, empty mechanical fists"
+ ],
+ "bricole_as": [
+  "course2",
+  "aube",
+  "stocky turquoise robot with white racing stripes and with a boxy backpack, holding a huge multi-barrel rotary cannon"
+ ],
+ "palan_as": [
+  "leve",
+  "fosse",
+  "brown and grey robot with ochre painted rings on the limbs and with a small blue crane on its back, holding a long twin-barrel harpoon cannon"
+ ],
+ "chalumeau_as": [
+  "face",
+  "pluie",
+  "heavy midnight blue robot with pale yellow splinter camouflage and with two violet gas tanks on its back, holding a heavy plasma torch cannon with red-hot nozzles"
+ ],
+ "cabestan_as": [
+  "leve2",
+  "desert",
+  "rounded reddish brown robot with cream painted rings on the limbs and with a big cable drum on its back, holding a huge multi-barrel rotary cannon"
+ ],
+ "longuevue_as": [
+  "face",
+  "port",
+  "slim violet robot with cream chevrons and with a small radar dish, holding a long twin-barrel harpoon cannon"
+ ],
+ "musaraigne_as": [
+  "course",
+  "soleil",
+  "slim white and pale ice-blue robot with bright red splinter camouflage and with small ears and rocket pods, holding a heavy plasma torch cannon with red-hot nozzles"
+ ],
+ "noctuelle_as": [
+  "leve",
+  "aube",
+  "slim warm brown and cream robot with orange racing stripes and with large dark brown blade wings, holding a long twin-barrel harpoon cannon"
+ ],
+ "crecelle_as": [
+  "leve2",
+  "vide",
+  "royal blue robot with one half of the body painted white and with a flat round hat, holding a huge multi-barrel rotary cannon"
+ ],
+ "pelle_as": [
+  "poing2",
+  "port",
+  "bulky dark purple robot with golden yellow chevrons and with a huge cannon tube on its shoulder and an excavator-claw chest, empty mechanical fists"
+ ],
+ "etambot_as": [
+  "course2",
+  "neige",
+  "stout teal robot with yellow racing stripes and with a ship propeller on its head, holding a heavy plasma torch cannon with red-hot nozzles"
+ ],
+ "pilon_as": [
+  "poing",
+  "neige",
+  "massive emerald green robot with cream painted rings on the limbs and with two piston cannons on its back, empty mechanical fists"
+ ],
+ "grandecrecelle_as": [
+  "course",
+  "ville",
+  "heavy violet robot with bright orange splinter camouflage and with drum magazines on its shoulders, holding a huge multi-barrel rotary cannon"
+ ],
+ "vieillereine_as": [
+  "face",
+  "orage",
+  "regal bright green robot with one half of the body painted gold and with a crown shaped like a ship wheel and long armoured skirt plates, holding a long twin-barrel harpoon cannon"
+ ],
+ "braisier_as": [
+  "leve2",
+  "hangar",
+  "black robot with electric blue chevrons and with a glowing pale blue furnace in its chest and tall chimneys on its back, holding a heavy plasma torch cannon with red-hot nozzles"
+ ],
+ "vigie_as": [
+  "leve",
+  "pluie",
+  "slim beige robot with teal chevrons and a satellite dish on its shoulder, holding a huge multi-barrel rotary cannon"
+ ],
+ "soute_as": [
+  "poing2",
+  "desert",
+  "robot painted half white half teal, carrying a huge cargo container on its back, empty mechanical fists"
+ ],
+ "gabier_as": [
+  "course2",
+  "hangar",
+  "dark robot with pink splinter camouflage, holding a heavy plasma torch cannon with red-hot nozzles"
+ ],
+ "etrave_as": [
+  "leve2",
+  "orage",
+  "sleek robot with red racing stripes and tall pointed shoulder fins, holding a heavy plasma torch cannon with red-hot nozzles"
+ ],
+ "fanal_as": [
+  "face",
+  "soleil",
+  "white robot with black splinter camouflage and tall fins, holding a long twin-barrel harpoon cannon"
+ ],
+ "bourdon_as": [
+  "poing",
+  "aube",
+  "heavy robot with bronze painted rings, with artillery mortars on its shoulders, empty mechanical fists"
+ ],
+ "standard": [
+  "leve",
+  "hangar",
+  "gigantic ivory and teal green robot with tall lattice radio masts and copper cable reels on its shoulders and a dark telephone switchboard panel on its chest, holding a long twin-barrel harpoon cannon"
+ ],
+ "rabot": [
+  "poing",
+  "fosse",
+  "stocky orange red bulldozer-like robot with a plough-shaped armoured chest and two exhaust stacks on its back, holding a heavy plasma torch cannon with red-hot nozzles"
+ ],
+ "scaphandre": [
+  "leve",
+  "port",
+  "rounded petrol blue and copper deep-sea diving robot with a spherical porthole helmet head and two ballast tanks on its back, holding a long twin-barrel harpoon cannon"
+ ],
+ "cerfvolant": [
+  "leve2",
+  "soleil",
+  "very slim sky blue and white robot with red accents, two long thin back fins and pointed crest, holding a huge single-barrel artillery cannon"
+ ],
+ "brise": [
+  "leve",
+  "neige",
+  "broad red and white icebreaker robot with ship prow shaped chest and shoulders and two ribbed heater stacks on its back, holding a heavy plasma torch cannon with red-hot nozzles"
+ ],
+ "faucheuse": [
+  "poing",
+  "aube",
+  "lean dark green and yellow robot with two huge folded harvester blades rising above its shoulders and a round turbine in its chest, holding a huge multi-barrel rotary cannon"
+ ],
+ "horloge": [
+  "leve2",
+  "hangar",
+  "majestic midnight blue and brass robot with a big brass gear halo behind its head and a large round armoured clock dial on its chest, holding a huge multi-barrel rotary cannon"
+ ],
+ "echassier": [
+  "leve2",
+  "desert",
+  "tall long-legged sand beige and rust brown robot with a small beaked head, a round winch drum on its chest and two crane arms on its back, holding a long twin-barrel harpoon cannon"
+ ],
+ "bouee": [
+  "poing",
+  "vide",
+  "stout warning yellow robot with a navy blue belly plate, a red warning lamp on its low dome head and big rounded shoulders, holding a huge single-barrel artillery cannon"
+ ],
+ "alambic": [
+  "leve",
+  "forge",
+  "broad deep violet robot with two glowing amber furnace windows on its chest and tall copper pressure columns on its back, holding a heavy plasma torch cannon with red-hot nozzles"
+ ],
+ "comete": [
+  "leve2",
+  "soleil",
+  "regal ivory and night blue robot with a smooth teardrop helmet with one vertical glowing slit, a round sapphire lens on its chest, two golden crescent sails behind its shoulders and long armoured coat-tails, holding a huge multi-barrel rotary cannon"
+ ],
+ "paravent": [
+  "leve",
+  "port",
+  "dark green military robot with white upper arms and two tall green armour shutters on its back, holding a huge multi-barrel rotary cannon"
+ ],
+ "taupe": [
+  "poing",
+  "fosse",
+  "bulky rust-red robot with two giant earth drills on its back, holding a heavy plasma torch cannon with red-hot nozzles"
+ ],
+ "passerelle": [
+  "leve",
+  "ville",
+  "grey and orange construction robot with a steel bridge gantry on its back, holding a huge wide mortar cannon"
+ ],
+ "aimant": [
+  "course2",
+  "forge",
+  "massive crimson robot with copper coils on its back and a copper horseshoe magnet on its chest, holding a huge wide mortar cannon"
+ ],
+ "psyche": [
+  "leve2",
+  "aube",
+  "slender silver robot with a blue crystal on its chest and tall turquoise fins on its back, holding a long twin-barrel harpoon cannon"
+ ],
+ "ruche": [
+  "course2",
+  "desert",
+  "bulky yellow robot with a honeycomb chest plate, thin antennae and two round drone pods on its back, holding a huge multi-barrel rotary cannon"
+ ],
+ "ventouse": [
+  "leve2",
+  "pluie",
+  "black and red robot with three red round lenses on its chest and thick black hoses on its back, holding a heavy plasma torch cannon with red-hot nozzles"
+ ],
+ "diapason": [
+  "face",
+  "neige",
+  "royal blue and white robot with golden trims, loudspeakers on its chest and shoulders and two tall steel rods on its back, holding a huge wide mortar cannon"
+ ],
+ "soufflet": [
+  "leve",
+  "forge",
+  "massive dark copper robot with a riveted dome helmet, glowing orange furnace grille on its chest and two short chimneys, holding a heavy plasma torch cannon with red-hot nozzles"
+ ],
+ "metronome": [
+  "leve2",
+  "orage",
+  "elegant black and gold robot with ivory arms and thighs, a pointed crest and a glowing golden pendulum window on its chest, holding a long twin-barrel harpoon cannon"
+ ]
 }

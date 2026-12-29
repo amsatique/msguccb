@@ -42,7 +42,7 @@
       power: m.power * lv(m.id) * mod('power') * (m.duo === p.id ? 1.08 : 1), rmod: mod('range'), theme: null,
       aim: p.aim - (fit ? 0 : 0.06), dodge: p.dodge, armor: 1, lockRate: mod('lock') * (m.duo === p.id ? 1.1 : 1) / 4.2, duo: m.duo === p.id,
       tpRate: mod('energy'), burst: m.burst * lv(m.id),
-      don: p.don.k, donV: p.don.v * lv(p.id), donT: 0, donC: 0, donE: null, marque: 0, uni: 0, brouille: 0, mur: false, cache: 0, capT: 0, capD: 0, scan: 0, nuit: 0, sonne: 0,
+      don: p.don.k, donV: p.don.v * lv(p.id), donT: 0, donC: 0, donE: null, marque: 0, uni: 0, brouille: 0, mur: false, cache: 0, capT: 0, capD: 0, pas: [], pasT: 0, dard: 0, scan: 0, nuit: 0, sonne: 0,
       ctrl: 1, pref: -1, stance, stanceCd: 0, brk: null, brkT: 0, bst: null, bstT: 0, windOp: 0, esc: null, cool: 0.5, lock: 0, lockOn: null, open: 0, seuil: 1, tro: null, tros: [], strs: [], post: false, cd: 0, tal: false, tp: TP_START + mod('start') - 1, breach: mod('breach'), shut: mod('shut') - 1, call: mod('call'), wind: 0, windOn: null, dead: 0, target: null, think: 0, kills: 0 };
   }
   function place(u) {
@@ -202,7 +202,8 @@
   function canCap(s, u) {
     const c = u.m.cap; if (!c || u.dead || u.aid || s.duel || s.over !== null || u.capT > 0 || u.capD > 0 || u.tp < c.tp || u.sonne > 0) return false;
     if (AVEC_CIBLE[c.k]) { const e = capCible(s, u); return !!e && dist(u, e) < AVEC_CIBLE[c.k]; }
-    return c.k !== 'relais' || s.units.some(a => a.team === u.team && a !== u && !a.dead);
+    if (c.k === 'souffle' && u.hp < u.maxhp * (c.v + 0.08)) return false; if (c.k === 'retour' && u.pas.length < 2) return false;
+    return !['relais', 'souffle'].includes(c.k) || s.units.some(a => a.team === u.team && a !== u && !a.dead);
   }
   // Déplacement immédiat, hors des obstacles et du bord
   function jette(s, u, x, y, suit) { for (const o of s.obs) { const l = Math.hypot(x - o.x, y - o.y) || 1, m = o.r + R + 2; if (l < m) { x = o.x + (x - o.x) / l * m; y = o.y + (y - o.y) / l * m; } } u.x = clamp(x, R, W - R); u.y = clamp(y, R, H - R); if (suit) { u.tx = u.x; u.ty = u.y; } }
@@ -211,7 +212,7 @@
   const coup = (s, u, e, d) => { d *= u.power * e.armor * (e.stance === 3 ? GUARD : 1) / 1.3; s.fx.push({ k: 'coup', u, e, dmg: Math.round(d) }); hurt(s, u, e, d, 'cap'); };
   function useCap(s, u) {
     if (!canCap(s, u)) return false; const c = u.m.cap, k = c.k, e = capCible(s, u), l = foes(s, u), de = { x: u.x, y: u.y }; u.tp -= c.tp; u.capT = c.cd; if (!u.team) s.count.cap = (s.count.cap || 0) + 1;
-    if (['forcage', 'provoque', 'vol', 'tournante', 'trainee'].includes(k)) { u.capD = c.dur; u.capP = de; }
+    if (['forcage', 'provoque', 'vol', 'tournante', 'trainee', 'paravent', 'terrier', 'miroir', 'essaim', 'aspire'].includes(k)) { u.capD = c.dur; u.capP = de; }
     if (k === 'bond' || k === 'charge') {
       const but = Math.hypot(u.tx - u.x, u.ty - u.y), a = but > 30 ? Math.atan2(u.ty - u.y, u.tx - u.x) : k === 'charge' && e ? Math.atan2(e.y - u.y, e.x - u.x) : u.a, d = k === 'bond' ? c.v : 290; jette(s, u, u.x + Math.cos(a) * d, u.y + Math.sin(a) * d, but < d + 30);
       for (const q of l) if (loin(q, de, u) < 62) { if (k === 'charge') coup(s, u, q, c.v); if (!q.dead) q.lock = 0; }
@@ -228,12 +229,27 @@
     else if (k === 'grappin') { if (!e.boss) { const a = Math.atan2(e.y - u.y, e.x - u.x); jette(s, e, u.x + Math.cos(a) * c.v, u.y + Math.sin(a) * c.v, true); } e.lock = 0; s.fx.push({ k: 'trait', u, x: e.x, y: e.y }); }
     else if (k === 'noir') l.forEach(q => { q.nuit = c.dur; q.nuitV = c.v * (q.boss ? 0.5 : 1); });
     else if (k === 'onde') l.forEach(q => { const d = dist(q, u); if (d < 240) { const a = Math.atan2(q.y - u.y, q.x - u.x); if (!q.boss) jette(s, q, q.x + Math.cos(a) * c.dur, q.y + Math.sin(a) * c.dur, true); q.lock *= 0.4; coup(s, u, q, c.v); } });
+    else if (k === 'terrier') { u.lock = 0; l.forEach(q => { if (q.lockOn === u) { q.lock = 0; q.lockOn = null; } }); }
+    else if (k === 'mur') { const d = R + c.v + 10, o = { x: clamp(u.x + Math.cos(u.a) * d, 60, W - 60), y: clamp(u.y + Math.sin(u.a) * d, 60, H - 60), r: c.v, mur: true }; s.obs.push(o); auSol(s, u, { k: 'mur', x: o.x, y: o.y, a: u.a, r: c.v, t: c.dur, o }); }
+    else if (k === 'aimant') l.forEach(q => { const d = dist(q, u); if (d < 330 && d > 85 && !q.boss) { const a = Math.atan2(u.y - q.y, u.x - q.x), m = Math.min(c.v, d - 85); jette(s, q, q.x + Math.cos(a) * m, q.y + Math.sin(a) * m, true); } if (d < 330) q.lock *= 0.5; });
+    else if (k === 'accorde') l.forEach(q => { if (dist(q, u) > c.v) return; const st = pire(u, q); q.stanceCd = 0; setStance(q, st); q.stanceCd = c.dur * (q.boss ? 0.5 : 1); s.fx.push({ k: 'esc', u: q, text: 'Au pas' }); });
+    else if (k === 'souffle') { u.hp -= c.v * u.maxhp; s.units.forEach(a => { if (a.team === u.team && a !== u && !a.dead) { addTp(a, c.dur); s.fx.push({ k: 'esc', u: a, text: '+2 points' }); } }); }
+    else if (k === 'retour') { const p = u.pas[0]; u.x = u.tx = p.x; u.y = u.ty = p.y; u.hp = Math.max(u.hp, p.hp); u.pas = []; l.forEach(q => { if (q.lockOn === u) q.lock *= 0.3; }); }
     s.fx.push({ k: 'cap', u, c, de }); return true;
   }
+  // Effets qui durent : essaim, sortie de terre, mémoire du Métronome
+  function stepCap(s, u) {
+    const c = u.m.cap; if (!c || u.aid) return; if (c.k === 'retour' && (u.pasT -= DT) <= 0) { u.pasT = 0.5; u.pas.push({ x: u.x, y: u.y, hp: u.hp }); if (u.pas.length > c.v * 2) u.pas.shift(); }
+    if (u.capD <= 0) return; u.capD = Math.max(0, u.capD - DT);
+    if (c.k === 'essaim' && (u.dard -= DT) <= 0) { u.dard = 0.5; const e = nearest(s, u); if (e && dist(u, e) < 400) { s.fx.push({ k: 'dard', u, e }); coup(s, u, e, c.v); } }
+    if (c.k === 'terrier') { u.cache = 0.1; u.lock = 0; if (!u.capD) { u.cache = 0; for (const o of s.obs) if (dist(u, o) < o.r + R) jette(s, u, u.x, u.y); s.fx.push({ k: 'sortie', u, x: u.x, y: u.y, r: 130 }); for (const q of foes(s, u)) if (dist(q, u) < 130) { coup(s, u, q, c.v); q.lock = 0; } } }
+  }
+  // Posture la plus faible de l'adversaire face à celle de la machine
+  const pire = (u, q) => [0, 1, 2, 3].filter(i => q.m.modes[i]).sort((a, b) => affinity(u.stance, b) - affinity(u.stance, a))[0];
   // Quand l'IA s'en sert : seulement si l'effet a des chances de porter
   function capUtile(s, u, e) {
     const k = u.m.cap.k, d = dist(u, e), pres = r => foes(s, u).filter(q => dist(q, u) < r).length, amis = s.units.filter(a => a.team === u.team && !a.dead);
-    return { bond: () => d > reach(u) * 1.2 && d > 260, piege: () => d < 420, forcage: () => !!u.target && u.hp > u.maxhp * 0.35, provoque: () => pres(330) > 1 && u.hp > u.maxhp * 0.4, perce: () => foes(s, u).some(q => loin(q, u, { x: u.x + Math.cos(u.a) * 700, y: u.y + Math.sin(u.a) * 700 }) < 26), saut: () => d > 130 && u.hp > u.maxhp * 0.3, vol: () => !u.target || blocked(s, u, e), ralliement: () => amis.filter(a => a.target && a.lock < 0.6).length > 1, obus: () => d < 460, caisse: () => amis.some(a => a.hp < a.maxhp * 0.65), secousse: () => pres(200) > 0, tournante: () => pres(reach(u)) > 1, relais: () => amis.some(a => a !== u && a.hp < a.maxhp * 0.4) && u.hp > u.maxhp * 0.5, trainee: () => d < 240, balise: () => amis.filter(a => a.target).length > 1, tourelle: () => d < 330, grappin: () => d > 150 && u.hp > u.maxhp * 0.35, charge: () => d < 270, noir: () => pres(480) > 1, onde: () => pres(190) > 0 }[k]();
+    return { bond: () => d > reach(u) * 1.2 && d > 260, piege: () => d < 420, forcage: () => !!u.target && u.hp > u.maxhp * 0.35, provoque: () => pres(330) > 1 && u.hp > u.maxhp * 0.4, perce: () => foes(s, u).some(q => loin(q, u, { x: u.x + Math.cos(u.a) * 700, y: u.y + Math.sin(u.a) * 700 }) < 26), saut: () => d > 130 && u.hp > u.maxhp * 0.3, vol: () => !u.target || blocked(s, u, e), ralliement: () => amis.filter(a => a.target && a.lock < 0.6).length > 1, obus: () => d < 460, caisse: () => amis.some(a => a.hp < a.maxhp * 0.65), secousse: () => pres(200) > 0, tournante: () => pres(reach(u)) > 1, relais: () => amis.some(a => a !== u && a.hp < a.maxhp * 0.4) && u.hp > u.maxhp * 0.5, trainee: () => d < 240, balise: () => amis.filter(a => a.target).length > 1, tourelle: () => d < 330, grappin: () => d > 150 && u.hp > u.maxhp * 0.35, charge: () => d < 270, paravent: () => !!e.target && e.target === u && dosTourne(e, u) < 1, terrier: () => (d > 190 && d < 420) || u.open > 0, mur: () => !!e.target && e.target === u && !e.w.arc && u.w.arc && d > 150, aimant: () => pres(330) > 1 || (pres(330) > 0 && d > 200), miroir: () => foes(s, u).some(q => q.target === u), essaim: () => d < 380, aspire: () => !!u.target && u.hp < u.maxhp * 0.75, accorde: () => foes(s, u).some(q => dist(q, u) < 400 && affinity(u.stance, pire(u, q)) > affinity(u.stance, q.stance)), souffle: () => u.hp > u.maxhp * 0.6 && amis.some(a => a !== u && a.tp < 5), retour: () => u.pas[0].hp - u.hp > u.maxhp * 0.25, noir: () => pres(480) > 1, onde: () => pres(190) > 0 }[k]();
   }
   const nextAid = u => u.tros.find(a => a.cd <= 0);
   const canAid = (s, u) => !!u.tro && !u.dead && !!u.tro.dead && !!nextAid(u) && s.lvl[u.team] >= (u.don === 'meute' ? 1 : 2) && s.over === null;
@@ -292,12 +308,16 @@
     // Rempart : la machine protectrice prend sa part, réduite d'un tiers
     if (src !== 'lien' && e.don !== 'rempart') { const g = s.units.find(a => a.don === 'rempart' && a.team === e.team && !a.dead && dist(a, e) < GARDE); if (g) { const v = Math.min(0.7, g.donV); hurt(s, u, g, dmg * v * 0.67, 'lien'); dmg *= 1 - v; g.donC = 0.4; } }
     if (on(s, e.team, 'shield')) dmg *= 1 - s.status[e.team].shieldBy;
+    if (enCap(e, 'terrier')) return;
     if (enCap(e, 'provoque')) dmg *= 1 - e.m.cap.v;
+    if (enCap(e, 'paravent') && dosTourne(u, e) < 1.1) { dmg *= 1 - e.m.cap.v; s.fx.push({ k: 'pare', u: e }); }
+    if (enCap(e, 'miroir') && src !== 'reflet' && src !== 'lien') { const v = dmg * e.m.cap.v; dmg -= v; if (!u.dead) { const q = u.owner || u; s.fx.push({ k: 'coup', e: q, dmg: Math.round(v) }); hurt(s, e, q, v, 'reflet'); } }
     if (e.uni) dmg *= 1 - Math.min(0.5, e.uni);
     { const q = s.sol.find(q => q.k === 'chantier' && q.team === e.team && dist(q, e) < ABRI); if (q) dmg *= 1 - Math.min(0.6, q.v); }
     if (e.don === 'repos') e.donC = 0;
     if (u.don === 'finit' && !e.boss && e.hp - dmg > 0 && e.hp - dmg < u.donV * e.maxhp) { dmg = e.hp; s.fx.push({ k: 'don', u, fort: true }); }
     if (e.hp - dmg <= 0 && !e.boss) { const g = s.units.find(a => a.don === 'sauve' && a !== e && a.team === e.team && !a.dead && a.donT <= 0 && dist(a, e) < SAUVE); if (g) { g.donT = 25; const reste = Math.min(1, g.donV) * e.maxhp; e.hp = Math.max(e.hp, reste); dmg = e.hp - reste; s.fx.push({ k: 'don', u: g, fort: true }, { k: 'esc', u: e, text: 'Sauvée' }); } }
+    if (enCap(u, 'aspire') && src !== 'reflet') u.hp = Math.min(u.maxhp, u.hp + (u.boss ? 0.35 : 1) * u.m.cap.v * Math.min(dmg, e.hp));
     u.deal = (u.deal || 0) + Math.min(dmg, e.hp); e.hp -= dmg;
     gain(s, u.team, dmg);
     if (e.hp <= 0 && !e.dead) {
@@ -305,7 +325,7 @@
       if (!s.essai) s.gauge[e.team] = Math.max(0, s.gauge[e.team] - e.cost); else if (e.team) e.dead = 2; s.fx.push({ k: 'boom', x: e.x, y: e.y, e, u });
       if (s.units.some(a => a.don === 'epaves')) s.sol.push({ k: 'epave', id: s.nsol = (s.nsol || 0) + 1, x: e.x, y: e.y, t: 14 });
       if (u.don === 'finit') addTp(u, 1); if (s.units.some(a => a.don === 'brancard' && a !== e && a.team === e.team)) s.sol.push({ k: 'blesse', id: s.nsol = (s.nsol || 0) + 1, u: e, team: e.team, x: e.x, y: e.y, t: RESPAWN });
-      e.donC = 0; e.cache = e.capD = e.scan = e.nuit = e.sonne = 0; if (e.don === 'revenant') { e.dead = RESPAWN / 2; s.fx.push({ k: 'souffle', u: e, x: e.x, y: e.y, r: SOUFFLE }); for (const a of foes(s, e)) if (dist(a, e) < SOUFFLE) { s.fx.push({ k: 'coup', e: a, dmg: Math.round(e.donV) }); hurt(s, e, a, e.donV, 'souffle'); if (!a.dead) { a.open = Math.max(a.open, 5 * (1 - a.shut)); s.fx.push({ k: 'open', u: a }); } } }
+      e.donC = 0; e.pas = []; e.cache = e.capD = e.scan = e.nuit = e.sonne = 0; if (e.don === 'revenant') { e.dead = RESPAWN / 2; s.fx.push({ k: 'souffle', u: e, x: e.x, y: e.y, r: SOUFFLE }); for (const a of foes(s, e)) if (dist(a, e) < SOUFFLE) { s.fx.push({ k: 'coup', e: a, dmg: Math.round(e.donV) }); hurt(s, e, a, e.donV, 'souffle'); if (!a.dead) { a.open = Math.max(a.open, 5 * (1 - a.shut)); s.fx.push({ k: 'open', u: a }); } } }
     } else expose(s, e);
   }
   // Dons : ce qui se passe à chaque pas. v : distance parcourue pendant ce pas
@@ -329,7 +349,8 @@
   function stepSol(s) {
     if (!s.sol.length) return;
     s.sol = s.sol.filter(q => {
-      if ((q.t -= DT) <= 0) { if (q.k === 'obus') { s.fx.push({ k: 'chute', x: q.x, y: q.y, r: q.r }); for (const e of s.units) if (e.team !== q.team && !e.dead && dist(e, q) < q.r) coup(s, q.u, e, q.v); } return false; }
+      if ((q.t -= DT) <= 0) { if (q.k === 'mur') s.obs = s.obs.filter(o => o !== q.o); if (q.k === 'obus') { s.fx.push({ k: 'chute', x: q.x, y: q.y, r: q.r }); for (const e of s.units) if (e.team !== q.team && !e.dead && dist(e, q) < q.r) coup(s, q.u, e, q.v); } return false; }
+      if (q.k === 'mur') return true;
       if (q.k === 'obus' || q.k === 'chantier') return true;
       if (q.k === 'blesse') { const e = q.u; if (!e.dead) return false; const o = s.units.find(a => a.don === 'brancard' && a !== e && a.team === q.team && !a.dead && dist(a, q) < 56); if (!o) return true; place(e); Object.assign(e, { dead: 0, hp: Math.min(1, o.donV) * e.maxhp, x: q.x, y: q.y, tx: q.x, ty: q.y }); e.seuil = Math.ceil(e.hp / e.maxhp * 4) / 4; s.fx.push({ k: 'spawn', u: e }, { k: 'don', u: o, fort: true }, { k: 'esc', u: e, text: 'Relevée' }); return false; }
       if (q.k === 'piege') return true;
@@ -448,9 +469,9 @@
     for (const u of s.units) {
       for (const l of [u.tros, u.strs]) for (const q of l) q.cd = Math.max(0, q.cd - DT); u.open = Math.max(0, u.open - DT); u.brkT = Math.max(0, u.brkT - DT); u.bstT = Math.max(0, u.bstT - DT);
       if (u.dead) { u.dead -= DT; if (u.dead <= 0) { u.dead = 0; u.hp = u.maxhp; u.seuil = 1; place(u); if (s.essai && u.team && s.essai.cible !== 'riposte') cible(s, u); s.fx.push({ k: 'spawn', u }); } continue; }
-      u.stanceCd = Math.max(0, u.stanceCd - DT); u.capT = Math.max(0, u.capT - DT); u.capD = Math.max(0, u.capD - DT); u.scan = Math.max(0, u.scan - DT); u.nuit = Math.max(0, u.nuit - DT);
+      u.stanceCd = Math.max(0, u.stanceCd - DT); u.capT = Math.max(0, u.capT - DT); stepCap(s, u); if (s.over !== null) return; u.scan = Math.max(0, u.scan - DT); u.nuit = Math.max(0, u.nuit - DT);
       if (u.sonne > 0) { u.sonne -= DT; u.lock = 0; continue; }
-      const vole = enCap(u, 'vol'), piege = s.sol.find(q => q.k === 'piege' && q.team !== u.team && dist(q, u) < q.r); if (enCap(u, 'trainee') && Math.hypot(u.x - u.capP.x, u.y - u.capP.y) > 34) { u.capP = { x: u.x, y: u.y }; auSol(s, u, { k: 'feu', v: u.m.cap.v, t: 6 }); }
+      const vole = enCap(u, 'vol') || enCap(u, 'terrier'), piege = s.sol.find(q => q.k === 'piege' && q.team !== u.team && dist(q, u) < q.r); if (enCap(u, 'trainee') && Math.hypot(u.x - u.capP.x, u.y - u.capP.y) > 34) { u.capP = { x: u.x, y: u.y }; auSol(s, u, { k: 'feu', v: u.m.cap.v, t: 6 }); }
       if (u.team === 1 || u.ctrl === 2) ai(s, u);
       else if (u.ctrl === 3) { const e = u.lockOn && !u.lockOn.dead ? u.lockOn : nearest(s, u); if (e) { u.ta = Math.atan2(e.y - u.y, e.x - u.x); if ((u.think -= DT) <= 0) { const sk = s.skill[0]; u.think = 0.35 + (1 - sk) * 1.1 + s.rand() * 0.3; manage(s, u, e, sk, s.tactic); if (s.duel) return; } } }
       else if (u.ctrl === 1) { const e = nearest(s, u); if (e) u.ta = Math.atan2(e.y - u.y, e.x - u.x); if (u.target && canAid(s, u) && s.rand() < 0.02 * s.skill[u.team]) callAid(s, u); }
@@ -486,7 +507,7 @@
       else { u.lock = Math.max(0, u.lock - 0.3 * DT); if (!u.lock) u.lockOn = null; }
       u.cool -= DT;
       if (s.duel) break; if (u.sonne > 0) continue;
-      if (u.target && u.cool <= 0 && !(u.team && (s.drill || s.essai && s.essai.cible !== 'riposte'))) shoot(s, u, u.target, u);
+      if (u.target && u.cool <= 0 && !enCap(u, 'terrier') && !(u.team && (s.drill || s.essai && s.essai.cible !== 'riposte'))) shoot(s, u, u.target, u);
     }
     if (!s.duel) for (const a of s.aids) if (!a.dead) stepAid(s, a);
     stepBut(s); if (s.over !== null) return;
@@ -516,6 +537,6 @@
     for (let j = 0; j < k; j++) for (let i = 0; i < n; i++) { const share = left / todo--, p = one(D.PILOTS, Math.min(100, share)), m = one(D.MACHINES, Math.min(left, Math.max(share, 240) - 30)); if (m) out[i][0].push(m); if (p) out[i][1].push(p); }
     return out;
   }
-  const api = { canCap, useCap, enCap, GARDE, BROUILLE, SAUVE, BORD, ABRI, pret, CHARGE, dosTourne, ACCORDS, accords, BUTS, W, H, DT, R, GAUGE, WIND, STANCES, rng, create, step, inZone, reach, estimate, rupture, defend, canStrike, strike, readyStr, STR_TP, TP_MAX, IMPACT, OPEN, canAid, callAid, orderAid, nextAid, reachAt, aidCost, aidError, enemyAids, canSupport, support, on, setStance, slotCost, deckCost, deckError, enemyDeck, affinity, blocked, BREAK, BOOST_TIME, canOp, suited, MISFIT, TACTICS, autoLevel, autoSkill };
+  const api = { stepCap, canCap, useCap, enCap, GARDE, BROUILLE, SAUVE, BORD, ABRI, pret, CHARGE, dosTourne, ACCORDS, accords, BUTS, W, H, DT, R, GAUGE, WIND, STANCES, rng, create, step, inZone, reach, estimate, rupture, defend, canStrike, strike, readyStr, STR_TP, TP_MAX, IMPACT, OPEN, canAid, callAid, orderAid, nextAid, reachAt, aidCost, aidError, enemyAids, canSupport, support, on, setStance, slotCost, deckCost, deckError, enemyDeck, affinity, blocked, BREAK, BOOST_TIME, canOp, suited, MISFIT, TACTICS, autoLevel, autoSkill };
   if (typeof module !== 'undefined') module.exports = api; else root.Engine = api;
 })(typeof window !== 'undefined' ? window : globalThis);
