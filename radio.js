@@ -55,19 +55,34 @@ const REPLIQUES = {
   sidonie: ['Ne me cherchez pas.', 'Il n’a rien vu.', 'Je suis restée trop longtemps.', 'L’ombre me suffira.'],
   solene: ['Quarante et une, bientôt.', 'Comptée.', 'Bien visé.', 'Impossible.'],
 };
+// Moments tirés du nom d'un équipement qui vient de servir
+const EQUIP_DIT = { 'Plaque arrachée': 'plaque', 'Blindage tombé': 'double', 'Cœur de réserve': 'reserve', 'Surchauffe': 'surpresseur', 'Refermée': 'volet', 'Glisse': 'graisse' };
 const Radio = (() => {
-  const box = document.getElementById('radio'); let actif = false, libre = 0, minuteur = 0, dites = null, etat = null;
-  const cache = () => { clearTimeout(minuteur); box.hidden = true; };
-  function parle(u, i, pause) {
-    const l = REPLIQUES[u?.p?.id], n = performance.now(); if (!l || n < libre || dites.has(u.team + u.p.id + i)) return; dites.add(u.team + u.p.id + i); libre = n + pause;
-    clearTimeout(minuteur); box.className = u.team ? 'foe' : ''; box.innerHTML = `${Art.card(u.p)}<div><small>${u.p.name}</small><q>${l[i]}</q></div>`; box.hidden = false; Sound.radio(); minuteur = setTimeout(cache, 2800);
+  const box = document.getElementById('radio'); let actif = false, libre = 0, minuteur = 0, dites = null, etat = null, tueur = null, suite = [];
+  const cache = () => { clearTimeout(minuteur); box.hidden = true; }, plus = (ms, f) => suite.push(setTimeout(() => { if (actif) f(); }, ms));
+  function dire(p, foe, texte, cle, pause) {
+    const n = performance.now(); if (!texte || n < libre || dites.has(cle)) return false; dites.add(cle); libre = n + pause;
+    clearTimeout(minuteur); box.className = foe ? 'foe' : ''; box.innerHTML = `${Art.card(p)}<div><small>${p.name}</small><q>${texte}</q></div>`; box.hidden = false; Sound.radio(); minuteur = setTimeout(cache, 2800); return true;
+  }
+  const parle = (u, i, pause) => u?.p && dire(u.p, u.team, REPLIQUES[u.p.id]?.[i], u.team + u.p.id + i, pause);
+  const moment = (u, k, pause = 5000) => { const l = Recits.MOMENTS[k]; return dire(u.p, u.team, l[Math.random() * l.length | 0], 'm' + k, pause); };
+  function entree(s) {
+    const q = Recits.lien(s.units), l = s.units.filter(u => !u.team);
+    if (q && dire(q[0].p, q[0].team, q[2], 'lien', 2600)) plus(2900, () => { libre = 0; dire(q[1].p, q[1].team, q[3], 'lien2', 4500); }); else if (!q) parle(l[Math.random() * l.length | 0], 0, 4500);
   }
   return {
-    debut(s, muette) { cache(); actif = !muette; etat = s; dites = new Set(); libre = 0; if (!actif) return; setTimeout(() => { if (actif && etat === s) { const l = s.units.filter(u => !u.team); parle(l[Math.random() * l.length | 0], 0, 4500); } }, 1500); },
+    // mot : [capitaine adverse, ce qu'il lance avant le combat]
+    debut(s, muette, mot) { this.tait(); actif = !muette; etat = s; dites = new Set(); tueur = new Map(); libre = 0; if (!actif) return; if (mot) plus(900, () => dire(BY_ID[mot[0]], 1, mot[1], 'chef', 3000)); plus(mot ? 4200 : 1500, () => entree(s)); },
     dit(f) {
       if (!actif) return; if (f.k === 'wind') return cache(); // la grande bannière de Rupture prend la place
-      if (f.k === 'boom') { libre = 0; const vante = f.u && f.u.team !== f.e.team && (f.e.team || Math.random() < .4); if (vante) parle(f.u, 1, 5000); else if (!f.e.team) parle(f.e, 3, 5000); } else if (f.k === 'open' && !f.u.team) parle(f.u, 2, 6000);
+      if (f.k === 'esc' && !f.u.team && EQUIP_DIT[f.text]) moment(f.u, EQUIP_DIT[f.text], 4000);
+      else if (f.k === 'boom') {
+        libre = 0; const s = etat, moi = s.units.filter(u => !u.team), debout = moi.filter(u => !u.dead), nous = f.u && !f.u.team && f.e.team; if (!f.e.team) tueur.set(f.e, f.u);
+        if (nous) { if (tueur.get(f.u) === f.e) { tueur.delete(f.u); if (moment(f.u, 'revanche')) return; } if (f.u.kills === 3 && moment(f.u, 'serie')) return; if (s.gauge[1] > 0 && s.gauge[1] < s.max[1] * .25 && moment(f.u, 'fin')) return; }
+        else if (!f.e.team) { if (moi.length > 1 && debout.length === 1 && moment(debout[0], 'dernier')) return; if (debout.length && s.gauge[0] > 0 && s.gauge[0] < s.max[0] * .25 && moment(debout[0], 'jauge')) return; }
+        const vante = f.u && f.u.team !== f.e.team && (f.e.team || Math.random() < .4); if (vante) parle(f.u, 1, 5000); else if (!f.e.team) parle(f.e, 3, 5000);
+      } else if (f.k === 'open' && !f.u.team) parle(f.u, 2, 6000);
     },
-    tait() { actif = false; etat = null; cache(); },
+    tait() { actif = false; etat = null; suite.forEach(clearTimeout); suite = []; cache(); },
   };
 })();

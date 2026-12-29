@@ -127,3 +127,6 @@ select{font:inherit;color:var(--text);background:var(--ink);border:2px solid var
 #hud.essai .g,#hud.essai time{display:none}#mesure{flex:1;font-variant-numeric:tabular-nums}
 @media(max-width:600px){.essai4{grid-template-columns:1fr 1fr}}
 .foes .style{margin-top:3px}.foes .style b{font-size:inherit;color:var(--text)}
+.foes .chef{width:64px;height:64px;flex:none;overflow:hidden;border-radius:6px}.foes .chef img,.foes .chef svg{width:100%;height:100%;object-fit:cover;object-position:50% 20%}.foes button{display:grid;grid-template-columns:64px 1fr auto auto;gap:6px 16px}.foes .dit{grid-column:1/-1}.foes q{display:block;font-style:italic;font-size:.95rem}q{quotes:'« ' ' »'}
+.adieu{display:flex;gap:14px;align-items:center;margin:12px 0;padding:8px;background:var(--ink);border-left:5px solid var(--foe);border-radius:6px}.adieu img,.adieu svg{width:84px;height:63px;object-fit:cover;border-radius:4px;flex:none}.adieu small{display:block;color:var(--dim)}.adieu q{font-size:1.15rem;font-style:italic}
+.bilan .journal{color:var(--text);font-style:italic;font-size:1.1rem;padding-left:12px;border-left:3px solid var(--me)}

@@ -3,6 +3,7 @@
 // les rivaux sont fictifs et joués par l'IA, aucun serveur n'est consulté.
 (function (root) {
   const D = typeof module !== 'undefined' ? require('./data.js') : { STYLES, CARDS, BY_ID, WEAPONS, MAPS, SUPPORTS };
+  const EQ = (typeof module !== 'undefined' ? require('./recits.js') : Recits).EQUIPAGES;
   const E = typeof module !== 'undefined' ? require('./engine.js') : Engine;
   const START = 2026 * 12 + 11; // décembre 2026 = saison 1
   const THEMES = [['Marée basse', 'harpon'], ['Nuit des chalumeaux', 'torche'], ['Grand rivetage', 'rivet'], ['Pluie de lest', 'mortier']];
@@ -31,9 +32,9 @@
     const l = rivals(n, date), near = [...l].sort((a, b) => Math.abs(a.pts - pts) - Math.abs(b.pts - pts)).slice(0, 5), r = E.rng(n * 7919 + day(date) * 13 + round), base = 1 + Math.min(9, pts / 115);
     for (let i = near.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [near[i], near[j]] = [near[j], near[i]]; }
     return [['Prudent', -1.2, 22, 12], ['Équilibré', 0, 32, 14], ['Risqué', 1.6, 46, 16]].map(([label, d, win, lose], k) => {
-      const rank = Math.max(1, Math.min(10, Math.round(base + d))), seed = Math.floor(r() * 2 ** 31), q = E.rng(seed), deck = E.enemyDeck(rank, q, style(near[k].i)), aid = E.enemyAids(rank, q, deck);
+      const rank = Math.max(1, Math.min(10, Math.round(base + d))), seed = Math.floor(r() * 2 ** 31), q = E.rng(seed), deck = E.enemyDeck(rank, q, style(near[k].i), EQ[near[k].i].chef), aid = E.enemyAids(rank, q, deck);
       const lv = 1 + Math.floor(rank / 3), levels = Object.fromEntries([...deck.flat(), ...aid.flat(2)].filter(Boolean).map(id => [id, lv]));
-      return { ...near[k], style: style(near[k].i), label, rank, win, lose, seed, deck, aid, levels, map: Math.floor(q() * D.MAPS.length), skill: Math.min(1, .12 + rank * .088), sup: rank < 3 ? [] : D.SUPPORTS.filter(c => c.r <= rank / 3).sort((a, b) => (a.id < b.id ? -1 : 1)).filter((_, j, a) => (j + seed) % a.length < (rank < 6 ? 1 : 2)).map(c => c.id) };
+      return { ...near[k], style: style(near[k].i), chef: EQ[near[k].i].chef, label, rank, win, lose, seed, deck, aid, levels, map: Math.floor(q() * D.MAPS.length), skill: Math.min(1, .12 + rank * .088), sup: rank < 3 ? [] : D.SUPPORTS.filter(c => c.r <= rank / 3).sort((a, b) => (a.id < b.id ? -1 : 1)).filter((_, j, a) => (j + seed) % a.length < (rank < 6 ? 1 : 2)).map(c => c.id) };
     });
   }
   // Une défaite ne fait jamais redescendre de classe

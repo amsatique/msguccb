@@ -314,4 +314,14 @@ for (const c of ['fixe', 'mobile', 'riposte']) {
   const loin = style => { let d = 0, n = 0; for (let k = 0; k < 4; k++) { const s = E.create({ decks: [[['cabestan', 'ismene', null], ['pilon', 'anselme', null], ['palan', 'maud', null]], [['bricole', 'hermance', null], ['crecelle', 'yelda', null], ['vigie', 'perle', null]]], seed: k, style, skill: [1, 1] }); s.units.forEach(u => { u.don = null; if (!u.team) u.ctrl = 0; }); for (let i = 0; i < 900 && s.over === null; i++) { E.step(s); s.fx.length = 0; if (i > 200) for (const u of s.units.slice(3)) if (!u.dead) { d += Math.min(900, ...s.units.slice(0, 3).filter(q => !q.dead).map(q => Math.hypot(q.x - u.x, q.y - u.y))); n++; } } } return d / n; };
   const a = loin('abordage'), b = loin(null), c = loin('siege'), d = loin('embuscade'); assert(a < b - 25 && b < c - 25 && c < d - 100, `abordage ${a}, sans ${b}, siège ${c}, embuscade ${d}`);
 }
+// Récits : capitaines, dialogues et journal
+{
+  const R = require('../recits.js'), S = require('../season.js'), day = new Date(2027, 1, 14); assert.equal(R.EQUIPAGES.length, S.rivals(0, day).length); assert.equal(new Set(R.EQUIPAGES.map(e => e.chef)).size, 15, 'un capitaine chacun');
+  for (const e of R.EQUIPAGES) assert(D.BY_ID[e.chef]?.type === 'pilote' && e.devise && e.mots.length === 5 && e.mots.every(m => m.length < 80), e.chef);
+  for (const [a, b, m, x, y] of R.LIENS) assert(D.BY_ID[a]?.type === 'pilote' && D.BY_ID[b]?.type === 'pilote' && a !== b && [1, 2, 3].includes(m) && x.length < 80 && y.length < 80, a + b);
+  assert.equal(R.pique(0, null), R.EQUIPAGES[0].mots[0]); assert.equal(R.pique(0, [1, 0, 1]), R.EQUIPAGES[0].mots[1]); assert.equal(R.pique(0, [1, 1, 2]), R.EQUIPAGES[0].mots[2]);
+  let vus = 0; for (let j = 0; j < 30; j++) for (const o of S.opponents(2, day, j * 60, j)) { assert.equal(E.deckError(o.deck), null); if (o.deck[0][1] === o.chef) vus++; } assert(vus > 60, 'capitaines à bord ' + vus);
+  const lignes = new Set(); for (let k = 0; k < 30; k++) { const r = E.rng(k + 5), s = play({ decks: [E.enemyDeck(8, r), E.enemyDeck(8, r)], seed: k }), t = R.journal(s, k); assert(t && !/%|undefined|NaN/.test(t), t); lignes.add(t); } assert(lignes.size > 10, 'journal varié ' + lignes.size);
+  assert.deepEqual(G.sanitize({ ...G.fresh(), memo: [null, [1, 'x', 9]] }).memo, [null, [1, 0, 2]]);
+}
 console.log('Tests OK');

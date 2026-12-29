@@ -605,13 +605,13 @@
   }
   // Deck adverse légal selon le grade (1 à 10).
   // style : une carte sur deux à trois sur quatre (« part ») vient des préférées de cette stratégie
-  function enemyDeck(rank, rand, style) {
+  function enemyDeck(rank, rand, style, chef) {
     const maxR = rank < 2 ? 0 : rank < 4 ? 1 : rank < 7 ? 2 : 3, cap = Math.min(D.COST_LIMIT, 720 + rank * 32);
     const pref = style && D.STYLES[style], gout = pref && new Set([...pref.pilotes, ...pref.machines, ...pref.equips]), pool = l => l.filter(c => c.r <= maxR), pick = l => l[Math.floor(rand() * l.length)];
-    let best = null;
+    let best = null; if (chef && D.BY_ID[chef].r > maxR) chef = null; // le capitaine monte à bord dès que le grade le permet
     for (let k = 0; k < 300; k++) {
-      const used = new Set(), one = l => { const q = pool(l).filter(c => !used.has(c.id)), g = gout && rand() < (pref.part || 0.75) ? q.filter(c => gout.has(c.id)) : [], c = pick(g.length ? g : q); used.add(c.id); return c.id; };
-      const d = [0, 1, 2].map(() => [one(D.MACHINES), one(D.PILOTS), rand() < rank / 8 ? one(D.EQUIPS) : null]);
+      const used = new Set(chef ? [chef] : []), one = l => { const q = pool(l).filter(c => !used.has(c.id)), g = gout && rand() < (pref.part || 0.75) ? q.filter(c => gout.has(c.id)) : [], c = pick(g.length ? g : q); used.add(c.id); return c.id; };
+      const d = [0, 1, 2].map(i => [one(D.MACHINES), !i && chef || one(D.PILOTS), rand() < rank / 8 ? one(D.EQUIPS) : null]);
       if (deckCost(d) <= cap && (!best || deckCost(d) > deckCost(best))) { best = d; if (deckCost(d) > cap - 50) break; }
     }
     return best || [['bricole', 'odile', null], ['palan', 'tiburce', null], ['chalumeau', 'yelda', null]];

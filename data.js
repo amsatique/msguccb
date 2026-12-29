@@ -1,7 +1,7 @@
 'use strict';
 // Données du jeu : tout l'univers (noms, machines, équipages) est original.
 // Affichée sur l'accueil ; même numéro que CACHE dans sw.js (un test le vérifie).
-const VERSION = { n: 54, date: '29/12/2026' };
+const VERSION = { n: 55, date: '29/12/2026' };
 // Machines qui ont un modèle 3D dans modeles/ ; à défaut, view3d.js les construit par code
 const MODELES = ['bricole', 'palan', 'chalumeau', 'pelle', 'cabestan', 'musaraigne', 'crecelle', 'longuevue', 'etambot', 'noctuelle', 'pilon', 'grandecrecelle', 'vieillereine', 'braisier', 'vigie', 'soute', 'gabier', 'semeuse', 'fanal', 'etrave', 'bourdon', 'mole', 'standard', 'rabot', 'scaphandre', 'cerfvolant', 'brise', 'faucheuse', 'horloge', 'echassier', 'bouee', 'alambic', 'comete', 'paravent', 'taupe', 'passerelle', 'aimant', 'psyche', 'ruche', 'ventouse', 'diapason', 'soufflet', 'metronome'];
 const RARITIES = [
@@ -398,7 +398,7 @@ const SUPPORTS = [
 ];
 // Stratégies des équipages adverses : cartes préférées, et façon de jouer (voir « styleBut » dans engine.js)
 const STYLES = {
-  embuscade: { name: 'Embuscade', dit: 'Attend à l’abri que vous approchiez.', contre: 'Prenez l’avantage : elle devra sortir.', pilotes: ['firmin', 'gaspard', 'casimir', 'sidonie', 'colombe', 'ivo', 'sorel'], machines: ['cabestan', 'palan', 'taupe', 'fanal', 'fanal_as', 'palan_as', 'bouee', 'semeuse', 'noctuelle'], equips: ['lunette', 'volet', 'oeil', 'plaque'] },
+  embuscade: { name: 'Embuscade', dit: 'Attend à l’abri que vous approchiez.', contre: 'Prenez l’avantage, elle devra sortir.', pilotes: ['firmin', 'gaspard', 'casimir', 'sidonie', 'colombe', 'ivo', 'sorel'], machines: ['cabestan', 'palan', 'taupe', 'fanal', 'fanal_as', 'palan_as', 'bouee', 'semeuse', 'noctuelle'], equips: ['lunette', 'volet', 'oeil', 'plaque'] },
   siege: { part: 0.6, name: 'Siège', dit: 'Tire de loin et recule quand on s’approche.', contre: 'Foncez avec des machines rapides.', pilotes: ['anatole', 'leopold', 'anselme', 'wilfrid', 'wanda', 'philippine', 'solene', 'gontran'], machines: ['palan', 'longuevue', 'soute', 'passerelle', 'bourdon', 'longuevue_as', 'pelle_as', 'soute_as', 'fanal', 'standard', 'cerfvolant', 'echassier', 'bourdon_as'], equips: ['ressort', 'lunette', 'oeil', 'jonction'] },
   meute: { name: 'Meute', dit: 'Les trois machines s’acharnent sur la même cible.', contre: 'Mettez la machine visée à l’abri, frappez avec les autres.', pilotes: ['achille', 'maud', 'wanda', 'blandine', 'nadja', 'mahaut', 'solene'], machines: ['bricole', 'vigie', 'crecelle', 'grandecrecelle', 'faucheuse', 'comete', 'crecelle_as', 'vigie_as', 'bricole_as', 'ruche', 'gabier'], equips: ['coin', 'cor', 'plomb', 'surpresseur'] },
   pillards: { name: 'Pillards', dit: 'Volent vos points et gardent les leurs pour de grosses Ruptures.', contre: 'Dépensez vos points sans attendre.', pilotes: ['perle', 'ombeline', 'agathe', 'zelie', 'basile', 'gontran', 'constantin'], machines: ['noctuelle', 'scaphandre', 'echassier', 'brise', 'braisier', 'soufflet', 'noctuelle_as', 'braisier_as', 'vieillereine', 'musaraigne'], equips: ['condensateur', 'gyro', 'jonction', 'reserve'] },
