@@ -171,7 +171,7 @@ const GR = require('../grade.js');
   const o = G.fresh(); o.rank = 7; delete o.exp; delete o.top; const m = G.sanitize(JSON.parse(JSON.stringify(o))); assert.deepEqual([m.rank, m.top, m.exp], [7, 7, 40]);
   const s = play({ decks: [G.fresh().deck, E.enemyDeck(2, E.rng(3))], seed: 4 }), q = GR.score(s); assert(q.total > 0 && q.total === q.lines.reduce((t, x) => t + x[1], 0) && q.lines.every(x => Number.isInteger(x[1])) && s.tally.first >= 0);
 }
-const { MISSIONS, CHAPTERS, PER, Campaign } = require('../campaign.js'); assert.equal(MISSIONS.length, CHAPTERS.length * PER); assert.equal(G.sanitize({ v: 1, stars: Array(45).fill(7) }).stars.length, MISSIONS.length);
+const { MISSIONS, CHAPTERS, PER, Campaign } = require('../campaign.js'); assert.equal(MISSIONS.length, CHAPTERS.length * PER); assert.equal(G.sanitize({ v: 1, stars: Array(55).fill(7) }).stars.length, MISSIONS.length);
 // Chaque machine d'as a sa mise en scène de Rupture, et aucune n'est identique
 { const as = D.MACHINES.filter(m => m.duo).map(m => m.id); assert.deepEqual(Object.keys(D.SIGNE).sort(), as.sort()); assert.equal(new Set(Object.values(D.SIGNE).map(q => q[0] + q[2])).size, as.length); assert.equal(new Set(Object.values(D.SIGNE).map(q => q[1])).size, as.length); }
 // Difficile : plus dur que la mission d'origine, étoiles gardées à part et seulement pour les missions réussies
@@ -189,7 +189,7 @@ assert(sw.includes(`'rupture-${D.VERSION.n}'`), 'VERSION (data.js) et CACHE (sw.
 for (const m of D.MACHINES) assert(fs.existsSync(`${dir}/machines/${m.id}.webp`) && sw.includes(`'${m.id}'`), 'illustration ' + m.id);
 for (const c of [...D.EQUIPS, ...D.SUPPORTS]) assert(fs.existsSync(`${dir}/cartes/${c.id}.webp`) && sw.includes(`'${c.id}'`), 'carte ' + c.id);
 for (const id of ['ar-rivet', 'ar-harpon', 'ar-torche', 'ar-mortier', 'ob-convoi', 'ob-ravitaillement']) for (const e of ['.bin', '.webp', '-n.webp']) assert(fs.existsSync(`${dir}/objets/${id}${e}`) && sw.includes(`'${id}'`), id + e);
-for (let i = 1; i <= 40; i++) assert(fs.existsSync(`${dir}/missions/${String(i).padStart(2, '0')}.webp`), 'affiche ' + i);
+for (let i = 1; i <= 50; i++) assert(fs.existsSync(`${dir}/missions/${String(i).padStart(2, '0')}.webp`), 'affiche ' + i);
 for (const id of D.MODELES) { assert(D.BY_ID[id], id); assert(sw.includes(`'${id}'`), id + ' absent de sw.js'); for (const e of ['.bin', '.webp', '-n.webp', '-b.bin', '-b.webp', '-b-n.webp']) assert(fs.existsSync(`${dir}/modeles/${id}${e}`), id + e); }
 D.PILOTS.forEach(p => assert(D.CRIS[p.id].length === 2, 'répliques ' + p.id));
 // Équipes gardées : bascule, relecture, et force qui suit niveau et équipement
@@ -256,7 +256,7 @@ D.PILOTS.forEach(p => assert(D.CRIS[p.id].length === 2, 'répliques ' + p.id));
 }
 // Capacités des machines d'as
 {
-  const as = D.MACHINES.filter(m => m.cap && m.duo), neuves = D.MACHINES.filter(m => m.cap && !m.duo); assert.equal(as.length, 20); assert.equal(neuves.length, 10); assert.equal(new Set([...as, ...neuves].map(m => m.cap.k)).size, 30); assert(as.every(m => m.duo && m.cap.name && m.cap.text && m.cap.tp > 0 && m.cap.cd > 0)); assert.equal(new Set(as.map(m => m.cap.k)).size, 20); assert.equal(new Set(as.map(m => m.cap.name)).size, 20);
+  const as = D.MACHINES.filter(m => m.cap && m.duo), neuves = D.MACHINES.filter(m => m.cap && !m.duo); assert.equal(as.length, 20); assert.equal(neuves.length, 11); assert.equal(new Set([...as, ...neuves].map(m => m.cap.k)).size, 31); assert(as.every(m => m.duo && m.cap.name && m.cap.text && m.cap.tp > 0 && m.cap.cd > 0)); assert.equal(new Set(as.map(m => m.cap.k)).size, 20); assert.equal(new Set(as.map(m => m.cap.name)).size, 20);
   const cap = (m, suite, ami) => { const s = E.create({ decks: [[[m, 'tiburce', null], ...(ami ? [['palan', 'gaspard', null]] : [])], [['cabestan', 'ismene', null], ['pelle', 'yelda', null]]], drill: true, seed: 5 }), u = s.units.filter(a => !a.team), e = s.units.filter(a => a.team), met = (a, x, y, dir = 0) => Object.assign(a, { x, y, tx: x, ty: y, a: dir, ta: dir }); s.units.forEach(a => { a.ctrl = 0; a.tp = 10; }); met(u[0], 300, 300); if (u[1]) met(u[1], 300, 500); met(e[0], 460, 300, Math.PI); met(e[1], 1100, 600, Math.PI); e.forEach(q => { q.lock = .8; q.lockOn = u[0]; }); const h = e[0].hp; assert(E.useCap(s, u[0]), 'capacité ' + m); assert(!E.useCap(s, u[0]) && (!u[0].m.cap.tp || u[0].tp < 10), 'recharge ' + m); suite({ s, u, e, h, met, va: t => { for (let i = 0; i < t * 30; i++) E.step(s); } }); };
   cap('bricole_as', ({ u, e }) => assert(u[0].x > 500 && e[0].lock === 0));
   cap('palan_as', ({ s, e, va }) => { e[0].tx = 700; va(1); const v = e[0].x - 460; assert(v > 0 && v < e[0].speed * .6 && s.sol[0].k === 'piege'); });
@@ -289,6 +289,8 @@ D.PILOTS.forEach(p => assert(D.CRIS[p.id].length === 2, 'répliques ' + p.id));
   cap('ventouse', ({ s, u, e, met }) => { met(e[0], 380, 300, Math.PI); u[0].hp = 300; e[0].power = 0; const p = frappe(s, u[0], e[0], 0); assert(p > 0 && u[0].hp > 300 + p * .5, 'aspire'); });
   { const s = E.create({ decks: [[['diapason', 'anselme', null]], [['braisier', 'maud', null]]], drill: true }), [u, e] = s.units; Object.assign(e, { x: 400 }); u.tp = 10; assert(E.affinity(u.stance, e.stance) <= 1 && E.useCap(s, u) && E.affinity(u.stance, e.stance) > 1 && !E.setStance(e, 0), 'accorde'); }
   cap('soufflet', ({ u }) => assert(u[0].hp < u[0].maxhp * .8 && u[1].tp > 10 - .01), true);
+  // Mise en demeure : les points gardés se paient, les points dépensés non
+  { const mk = tp => { const s = E.create({ decks: [[['huissier', 'tiburce', null]], [['cabestan', 'ismene', null]]], drill: true }), [u, e] = s.units; u.ctrl = 0; Object.assign(u, { x: 300, y: 100, tx: 300, ty: 100, tp: 5, power: u.power }); Object.assign(e, { x: 500, y: 100, tx: 500, ty: 100, tp, lock: 0 }); assert(E.useCap(s, u)); assert(e.du > 0, 'facturée'); u.x = u.tx = 60; e.x = e.tx = 1100; u.y = u.ty = 600; for (let k = 0; k < 30 * 5 + 2 && e.du; k++) { e.tp = tp; E.step(s); } assert(!e.du, 'échue'); return e.maxhp - e.hp; }; const riche = mk(8), pauvre = mk(0); assert(riche > 150, `huit points gardés coûtent ${riche}`); assert.equal(pauvre, 0, 'rien à saisir'); }
   { const s = E.create({ decks: [[['metronome', 'tiburce', null]], [['cabestan', 'ismene', null]]], drill: true }), [u] = s.units; u.ctrl = 0; for (let i = 0; i < 180; i++) E.step(s); const x = u.x; u.tx = 500; for (let i = 0; i < 60; i++) E.step(s); u.hp = 50; u.tp = 10; assert(u.x > x + 50 && E.useCap(s, u)); assert(u.x === x && u.hp === u.maxhp, 'retour'); }
 }
 // Entraînement : la cible ne tire que si on le demande, revient vite, et rien ne met fin au combat

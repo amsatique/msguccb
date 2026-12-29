@@ -29,7 +29,7 @@ les dessins et les sons sont originaux.
 
 ## Cartes
 
-143 cartes (63 machines dont 20 versions d’as, 52 pilotes, 16 équipements, 12 appuis), quatre raretés : Série 62 %, Renforcée 26 %, Prototype 9 %, Relique 3 %. Prototype ou mieux garanti en
+144 cartes (64 machines dont 20 versions d’as, 52 pilotes, 16 équipements, 12 appuis), quatre raretés : Série 62 %, Renforcée 26 %, Prototype 9 %, Relique 3 %. Prototype ou mieux garanti en
 10 caisses, Relique en 50. Chaque combat, perdu ou gagné, donne aussi une carte de n'importe quelle rareté (`Gacha.sortie`), distribuée face cachée. La ferraille se gagne en jouant, aucun achat n'existe. Un doublon améliore la carte (niveau 5 max).
 
 Trois caisses aux mêmes chances : vedettes de saison, toutes cartes, machines seules. Jetons et bons s'échangent au comptoir contre
@@ -45,7 +45,7 @@ Deux appuis par deck, sans coût : les dégâts infligés font monter la cadence
 
 ## Campagne
 
-Quatre chapitres de dix missions (`campaign.js`) : vider la jauge, tenir le temps, détruire une machine renforcée, ou un contre un. Trois étoiles chacune ; à partir du chapitre 2, la troisième demande souvent un défi (Percées, défenses, Ruptures, Renforts).
+Cinq chapitres de dix missions (`campaign.js`) : vider la jauge, tenir le temps, détruire une machine renforcée, ou un contre un. Trois étoiles chacune ; à partir du chapitre 2, la troisième demande souvent un défi (Percées, défenses, Ruptures, Renforts).
 
 Un chapitre terminé s'ouvre en difficile : adversaires renforcés (`DUR`, réglé mission par mission avec `node tests/reglage.js`), étoiles à part payées en jetons, bon Relique pour trente étoiles.
 

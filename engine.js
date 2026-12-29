@@ -41,7 +41,7 @@
       power: m.power * lv(m.id) * (m.duo === p.id ? 1.08 : 1), rmod: 1, eq: e ? e.id : null, eqV: e ? e.v * lv(e.id) : 0, eqT: 0, eqC: 0, bouc: 0, sauf: false, theme: null,
       aim: p.aim - (fit ? 0 : 0.06), dodge: p.dodge, armor: 1, lockRate: (m.duo === p.id ? 1.1 : 1) / 4.2, duo: m.duo === p.id,
       tpRate: 1, burst: m.burst * lv(m.id),
-      don: p.don.k, donV: p.don.v * lv(p.id), donT: 0, donC: 0, donE: null, visites: [], tu: false, marque: 0, uni: 0, brouille: 0, mur: false, cache: 0, capT: 0, capD: 0, pas: [], pasT: 0, dard: 0, scan: 0, nuit: 0, sonne: 0,
+      don: p.don.k, donV: p.don.v * lv(p.id), donT: 0, donC: 0, donE: null, visites: [], tu: false, marque: 0, uni: 0, brouille: 0, mur: false, cache: 0, capT: 0, capD: 0, pas: [], pasT: 0, dard: 0, scan: 0, nuit: 0, sonne: 0, du: 0,
       ctrl: 1, pref: -1, stance, stanceCd: 0, brk: null, brkT: 0, bst: null, bstT: 0, windOp: 0, esc: null, cool: 0.5, lock: 0, lockOn: null, open: 0, seuil: 1, tro: null, tros: [], strs: [], post: false, cd: 0, tal: false, tp: TP_START, wind: 0, windOn: null, dead: 0, target: null, think: 0, kills: 0, bil: { pris: 0, morts: 0, don: {}, cap: {}, eq: {}, aid: {} } };
   }
   function place(u) {
@@ -219,7 +219,7 @@
     return out;
   }
   // Capacités des machines d'as (CAPS dans data.js) : payées en points, puis en recharge
-  const capCible = (s, u) => (u.lockOn && !u.lockOn.dead ? u.lockOn : nearest(s, u)), AVEC_CIBLE = { piege: 520, saut: 460, obus: 520, grappin: 380 };
+  const capCible = (s, u) => (u.lockOn && !u.lockOn.dead ? u.lockOn : nearest(s, u)), AVEC_CIBLE = { piege: 520, saut: 460, obus: 520, grappin: 380, facture: 480 };
   function canCap(s, u) {
     const c = u.m.cap; if (!c || u.dead || u.tu || u.aid || s.duel || s.over !== null || u.capT > 0 || u.capD > 0 || u.tp < c.tp || u.sonne > 0) return false;
     if (AVEC_CIBLE[c.k]) { const e = capCible(s, u); return !!e && dist(u, e) < AVEC_CIBLE[c.k]; }
@@ -256,6 +256,7 @@
     else if (k === 'mur') { const d = R + c.v + 10, o = { x: clamp(u.x + Math.cos(u.a) * d, 60, W - 60), y: clamp(u.y + Math.sin(u.a) * d, 60, H - 60), r: c.v, mur: true }; s.obs.push(o); auSol(s, u, { k: 'mur', x: o.x, y: o.y, a: u.a, r: c.v, t: c.dur, o }); }
     else if (k === 'aimant') l.forEach(q => { const d = dist(q, u); if (d < 330 && d > 85 && !q.boss) { const a = Math.atan2(u.y - q.y, u.x - q.x), m = Math.min(c.v, d - 85); jette(s, q, q.x + Math.cos(a) * m, q.y + Math.sin(a) * m, true); } if (d < 330) q.lock *= 0.5; });
     else if (k === 'accorde') l.forEach(q => { if (dist(q, u) > c.v) return; const st = pire(u, q); q.stanceCd = 0; setStance(q, st); q.stanceCd = c.dur * (q.boss ? 0.5 : 1); s.fx.push({ k: 'esc', u: q, text: 'Au pas' }); });
+    else if (k === 'facture') { e.du = c.dur; e.duV = c.v; e.duU = u; s.fx.push({ k: 'trait', u, x: e.x, y: e.y }); s.fx.push({ k: 'esc', u: e, text: 'À payer' }); }
     else if (k === 'souffle') { u.hp -= c.v * u.maxhp; s.units.forEach(a => { if (a.team === u.team && a !== u && !a.dead) { note(u, 'cap', 'tp', addTp(a, c.dur)); s.fx.push({ k: 'esc', u: a, text: '+2 points' }); } }); }
     else if (k === 'retour') { const p = u.pas[0]; u.x = u.tx = p.x; u.y = u.ty = p.y; note(u, 'cap', 'pv', Math.max(0, p.hp - u.hp)); u.hp = Math.max(u.hp, p.hp); u.pas = []; l.forEach(q => { if (q.lockOn === u) q.lock *= 0.3; }); }
     peage(s, u); s.fx.push({ k: 'cap', u, c, de }); return true;
@@ -272,7 +273,7 @@
   // Quand l'IA s'en sert : seulement si l'effet a des chances de porter
   function capUtile(s, u, e) {
     const k = u.m.cap.k, d = dist(u, e), pres = r => foes(s, u).filter(q => dist(q, u) < r).length, amis = s.units.filter(a => a.team === u.team && !a.dead);
-    return { bond: () => d > reach(u) * 1.2 && d > 260, piege: () => d < 420, forcage: () => !!u.target && u.hp > u.maxhp * 0.35, provoque: () => pres(330) > 1 && u.hp > u.maxhp * 0.4, perce: () => foes(s, u).some(q => loin(q, u, { x: u.x + Math.cos(u.a) * 700, y: u.y + Math.sin(u.a) * 700 }) < 26), saut: () => d > 130 && u.hp > u.maxhp * 0.3, vol: () => !u.target || blocked(s, u, e), ralliement: () => amis.filter(a => a.target && a.lock < 0.6).length > 1, obus: () => d < 460, caisse: () => amis.some(a => a.hp < a.maxhp * 0.65), secousse: () => pres(200) > 0, tournante: () => pres(reach(u)) > 1, relais: () => amis.some(a => a !== u && a.hp < a.maxhp * 0.4) && u.hp > u.maxhp * 0.5, trainee: () => d < 240, balise: () => amis.filter(a => a.target).length > 1, tourelle: () => d < 330, grappin: () => d > 150 && u.hp > u.maxhp * 0.35, charge: () => d < 270, paravent: () => !!e.target && e.target === u && dosTourne(e, u) < 1, terrier: () => (d > 190 && d < 420) || u.open > 0, mur: () => !!e.target && e.target === u && !e.w.arc && u.w.arc && d > 150, aimant: () => pres(330) > 1 || (pres(330) > 0 && d > 200), miroir: () => foes(s, u).some(q => q.target === u), essaim: () => d < 380, aspire: () => !!u.target && u.hp < u.maxhp * 0.75, accorde: () => foes(s, u).some(q => dist(q, u) < 400 && affinity(u.stance, pire(u, q)) > affinity(u.stance, q.stance)), souffle: () => u.hp > u.maxhp * 0.6 && amis.some(a => a !== u && a.tp < 5), retour: () => u.pas[0].hp - u.hp > u.maxhp * 0.25, noir: () => pres(480) > 1, onde: () => pres(190) > 0 }[k]();
+    return { bond: () => d > reach(u) * 1.2 && d > 260, piege: () => d < 420, forcage: () => !!u.target && u.hp > u.maxhp * 0.35, provoque: () => pres(330) > 1 && u.hp > u.maxhp * 0.4, perce: () => foes(s, u).some(q => loin(q, u, { x: u.x + Math.cos(u.a) * 700, y: u.y + Math.sin(u.a) * 700 }) < 26), saut: () => d > 130 && u.hp > u.maxhp * 0.3, vol: () => !u.target || blocked(s, u, e), ralliement: () => amis.filter(a => a.target && a.lock < 0.6).length > 1, obus: () => d < 460, caisse: () => amis.some(a => a.hp < a.maxhp * 0.65), secousse: () => pres(200) > 0, tournante: () => pres(reach(u)) > 1, relais: () => amis.some(a => a !== u && a.hp < a.maxhp * 0.4) && u.hp > u.maxhp * 0.5, trainee: () => d < 240, balise: () => amis.filter(a => a.target).length > 1, tourelle: () => d < 330, grappin: () => d > 150 && u.hp > u.maxhp * 0.35, charge: () => d < 270, paravent: () => !!e.target && e.target === u && dosTourne(e, u) < 1, terrier: () => (d > 190 && d < 420) || u.open > 0, mur: () => !!e.target && e.target === u && !e.w.arc && u.w.arc && d > 150, aimant: () => pres(330) > 1 || (pres(330) > 0 && d > 200), miroir: () => foes(s, u).some(q => q.target === u), essaim: () => d < 380, aspire: () => !!u.target && u.hp < u.maxhp * 0.75, accorde: () => foes(s, u).some(q => dist(q, u) < 400 && affinity(u.stance, pire(u, q)) > affinity(u.stance, q.stance)), souffle: () => u.hp > u.maxhp * 0.6 && amis.some(a => a !== u && a.tp < 5), retour: () => u.pas[0].hp - u.hp > u.maxhp * 0.25, noir: () => pres(480) > 1, facture: () => d < 480 && e.tp >= 3, onde: () => pres(190) > 0 }[k]();
   }
   const nextAid = u => u.tros.find(a => a.cd <= 0);
   const canAid = (s, u) => !!u.tro && !u.dead && !!u.tro.dead && !!nextAid(u) && s.lvl[u.team] >= (u.don === 'meute' ? 1 : 2) && s.over === null;
@@ -299,7 +300,7 @@
     const q = s.sup[team][i], c = q.c, v = c.val * q.lv, us = s.units.filter(u => u.team === team), live = us.filter(u => !u.dead), foe = s.units.filter(u => u.team !== team && !u.dead);
     q.used = true; s.fx.push({ k: 'support', team, c });
     const milieu = l => ({ x: l.reduce((n, u) => n + u.x, 0) / l.length, y: l.reduce((n, u) => n + u.y, 0) / l.length }), pose = o => s.sol.push({ id: s.nsol = (s.nsol || 0) + 1, u: live[0] || us[0], team, app: true, ...o });
-    if (c.effect === 'soin') { const u = [...live].sort((a, b) => a.hp / a.maxhp - b.hp / b.maxhp)[0]; u.hp = Math.min(u.maxhp, u.hp + (u.boss ? 0.35 : 1) * v * u.maxhp); u.open = u.brkT = u.sonne = u.nuit = u.scan = 0; s.fx.push({ k: 'esc', u, text: 'Réparée' }); }
+    if (c.effect === 'soin') { const u = [...live].sort((a, b) => a.hp / a.maxhp - b.hp / b.maxhp)[0]; u.hp = Math.min(u.maxhp, u.hp + (u.boss ? 0.35 : 1) * v * u.maxhp); u.open = u.brkT = u.sonne = u.nuit = u.scan = u.du = 0; s.fx.push({ k: 'esc', u, text: 'Réparée' }); }
     else if (c.effect === 'energie') live.forEach(u => { const n = Math.hypot(u.tx - u.x, u.ty - u.y) < 8 ? v : 1; addTp(u, n); s.fx.push({ k: 'esc', u, text: n > 1 ? `+${Math.round(n)} points` : '+1 point' }); });
     else if (c.effect === 'nuage') { const p = milieu(live); pose({ k: 'nuage', ...p, r: v, t: c.dur }); foe.forEach(e => { if (e.lockOn && dist(e.lockOn, p) < v) e.lock = 0; }); }
     else if (c.effect === 'filet') { const p = milieu(foe); foe.forEach(e => { const d = dist(e, p); if (d > 60 && !e.boss) { const m = Math.min(v, d - 45); jette(s, e, e.x + (p.x - e.x) / d * m, e.y + (p.y - e.y) / d * m, true); } if (!e.boss) e.lock = 0; }); s.status[1 - team].slow = c.dur; s.status[1 - team].slowBy = 0.45; s.fx.push({ k: 'filet', ...p, l: foe }); }
@@ -362,7 +363,7 @@
       if (!s.essai) s.gauge[e.team] = Math.max(0, s.gauge[e.team] - e.cost); else if (e.team) e.dead = 2; s.fx.push({ k: 'boom', x: e.x, y: e.y, e, u });
       if (s.units.some(a => a.don === 'epaves')) s.sol.push({ k: 'epave', id: s.nsol = (s.nsol || 0) + 1, x: e.x, y: e.y, t: 14 });
       if (u.don === 'finit') note(u, 'don', 'tp', addTp(u, 1)); if (s.units.some(a => a.don === 'brancard' && a !== e && a.team === e.team)) s.sol.push({ k: 'blesse', id: s.nsol = (s.nsol || 0) + 1, u: e, team: e.team, x: e.x, y: e.y, t: RESPAWN });
-      e.donC = 0; e.pas = []; e.cache = e.capD = e.scan = e.nuit = e.sonne = 0; if (e.don === 'revenant') { e.dead = RESPAWN / 2; note(e, 'don', 'n'); s.fx.push({ k: 'souffle', u: e, x: e.x, y: e.y, r: SOUFFLE }); for (const a of foes(s, e)) if (dist(a, e) < SOUFFLE) { s.fx.push({ k: 'coup', e: a, dmg: Math.round(e.donV) }); hurt(s, e, a, e.donV, 'souffle'); if (!a.dead) { a.open = Math.max(a.open, 5); s.fx.push({ k: 'open', u: a }); } } }
+      e.donC = 0; e.pas = []; e.cache = e.capD = e.scan = e.nuit = e.sonne = e.du = 0; if (e.don === 'revenant') { e.dead = RESPAWN / 2; note(e, 'don', 'n'); s.fx.push({ k: 'souffle', u: e, x: e.x, y: e.y, r: SOUFFLE }); for (const a of foes(s, e)) if (dist(a, e) < SOUFFLE) { s.fx.push({ k: 'coup', e: a, dmg: Math.round(e.donV) }); hurt(s, e, a, e.donV, 'souffle'); if (!a.dead) { a.open = Math.max(a.open, 5); s.fx.push({ k: 'open', u: a }); } } }
     } else expose(s, e);
   }
   // Équipements : ce qui se passe à chaque pas. eqT : durée restante ; eqC : chaleur, secondes de course ou plaque en place
@@ -539,10 +540,10 @@
     const ops = u.m.ops, up = ops.findIndex(o => o.boost), big = ops.findIndex(o => o.x > 1), known = big > 0 && s.lvl[u.team] >= ops[big].need;
     if (u.m.cap && canCap(s, u) && capUtile(s, u, e) && s.rand() < sk * 0.55) { useCap(s, u); if (s.over !== null) return; }
     if (u.don === 'tapis' && u.tp < u.m.ops[0].tp + 1 && !canStrike(u)) return; // il garde ses points pour tout miser d'un coup
-    const pille = s.style[u.team] === 'pillards' && u.tp < 3.5 && !(known && canOp(s, u, big)); // ils gardent leurs points pour une Rupture majeure ou bien soutenue
+    const pille = s.style[u.team] === 'pillards' && !u.du && u.tp < 3.5 && !(known && canOp(s, u, big)); // ils gardent leurs points pour une Rupture majeure ou bien soutenue
     if (canStrike(u)) { if (u.ctrl !== 3 && s.rand() < 0.4 + sk * 0.55) strike(s, u); return; }
     // Manœuvre prioritaire choisie par le joueur : les points lui sont réservés tant qu'elle est débloquée
-    const pref = ops[u.pref], first = !u.team && pref && s.lvl[0] >= pref.need, locked = u.lock > [0.55, 0.75, 0.9][tac];
+    const pref = ops[u.pref], first = !u.team && pref && s.lvl[0] >= pref.need, locked = u.lock > (u.du > 0 ? 0.4 : [0.55, 0.75, 0.9][tac]); // facturée, elle dépense plus tôt
     if (first && pref.boost && canOp(s, u, u.pref) && dist(u, e) < reach(u) * 1.3) { rupture(s, u, u.pref); return; }
     if (first && !pref.boost) { if (canOp(s, u, u.pref) && locked && s.rand() < 0.3 + sk * 0.5) launch(s, u, u.pref, sk); return; }
     if (up > 0 && canOp(s, u, up) && u.tp >= ops[0].tp + 1 && dist(u, e) < reach(u) * 1.3 && s.rand() < sk * 0.2) rupture(s, u, up);
@@ -594,6 +595,8 @@
       for (const l of [u.tros, u.strs]) for (const q of l) q.cd = Math.max(0, q.cd - DT); u.open = Math.max(0, u.open - DT); u.brkT = Math.max(0, u.brkT - DT); u.bstT = Math.max(0, u.bstT - DT);
       if (u.dead) { u.dead -= DT; if (u.dead <= 0) { u.dead = 0; u.hp = u.maxhp; u.seuil = 1; place(u); if (u.rappel) { u.rappel = false; addTp(u, 3); const a = s.units.filter(a => a.team === u.team && a !== u && !a.dead).sort((a, b) => b.hp / b.maxhp - a.hp / a.maxhp)[0]; if (a) jette(s, u, a.x + (u.i - a.i) * 14, a.y + (u.i > a.i ? 60 : -60), true); } if (s.essai && u.team && s.essai.cible !== 'riposte') cible(s, u); s.fx.push({ k: 'spawn', u }); } continue; }
       u.tirT = Math.max(0, (u.tirT || 0) - DT); u.stanceCd = Math.max(0, u.stanceCd - DT); u.capT = Math.max(0, u.capT - DT); stepCap(s, u); if (s.over !== null) return; u.scan = Math.max(0, u.scan - DT); u.nuit = Math.max(0, u.nuit - DT);
+      // Mise en demeure échue : les points gardés se paient en coque
+      if (u.du > 0 && (u.du -= DT) <= 0) { u.du = 0; const n = Math.floor(u.tp); if (n < 1) s.fx.push({ k: 'esc', u, text: 'Rien à saisir' }); else { s.fx.push({ k: 'esc', u, text: `${n} point${n > 1 ? 's' : ''} : payé` }); coup(s, u.duU, u, u.duV * n); if (s.over !== null) return; if (u.dead) continue; } }
       if (u.sonne > 0) { u.sonne -= DT; u.lock = 0; continue; }
       const vole = enCap(u, 'vol') || enCap(u, 'terrier'), piege = s.sol.find(q => q.k === 'piege' && q.team !== u.team && dist(q, u) < q.r); if (enCap(u, 'trainee') && Math.hypot(u.x - u.capP.x, u.y - u.capP.y) > 34) { u.capP = { x: u.x, y: u.y }; auSol(s, u, { k: 'feu', v: u.m.cap.v, t: 6 }); }
       if (u.team === 1 || u.ctrl === 2) ai(s, u);

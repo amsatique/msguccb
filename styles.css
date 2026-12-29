@@ -119,6 +119,7 @@ dialog{margin:auto;width:min(1000px,94vw);max-height:92dvh;overflow:auto;backgro
 .fente:has(.flip+.flip) .flip{width:64%}
 #radio{position:absolute;left:12px;top:12px;max-width:min(400px,46%);display:flex;align-items:center;gap:12px;padding:6px 16px 6px 6px;background:#0e1513e6;border-left:5px solid var(--me);border-radius:6px;pointer-events:none;animation:radio .18s ease-out}#radio[hidden]{display:none}#radio img{width:76px;height:57px;object-fit:cover;border-radius:4px;flex:none}#radio small{color:var(--dim);display:block}#radio q{quotes:none;font-weight:700;line-height:1.25}#radio.foe{border-color:var(--foe)}
 @keyframes radio{from{transform:translateX(-24px);opacity:0}}
+@media (orientation:portrait){#radio{top:62px}}
 .act .cp{display:block;flex:1.25 1 0;padding:2px 6px;line-height:1.1;opacity:.55}.act .cp b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:.76rem;line-height:1.05;overflow:hidden}.act .cp small{font-size:.72rem}.act .cp.ok{opacity:1;border-color:#8dffb0}.act .cp.en{opacity:1;background:#8dffb0;color:#13201c}
 select{font:inherit;color:var(--text);background:var(--ink);border:2px solid var(--dim);border-radius:8px;padding:8px 10px;min-height:44px;width:100%;min-width:0}
 .filtres{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 18px}.filtres label{font-size:.92rem;color:var(--dim);min-width:0}

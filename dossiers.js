@@ -100,6 +100,7 @@
     diapason: ['Tous les verres du port ont une ébréchure au même endroit.', 'Il cherche une note depuis sa construction. Parfois, au milieu d’un combat, il s’en approche.'],
     soufflet: ['Quand la Grande Forge a fermé, il a continué à souffler. Les feux ont tenu un mois de plus.', 'Posez la main dessus. Il ralentit pour se caler sur votre souffle.'],
     metronome: ['Il a fait recommencer un défilé six fois. À la septième, les fanfares marchaient au pas, et en larmes.', 'Il s’est trompé une fois, d’un demi-temps. Il a repris depuis le début, c’est-à-dire depuis sa construction.'],
+    huissier: ['Il frappe trois coups, attend poliment, puis entre par le mur.', 'Le coffre est vide. Il ne l’a dit à personne, et personne n’a osé demander.'],
 
     bricole_as: ['Nadja a tout retiré : la benne, les phares, le siège du passager. Puis le passager.', 'La notice de soupe est toujours à bord. Il faut bien garder un peu de poids à l’avant.'],
     palan_as: ['Sorel l’a mis d’aplomb. C’est depuis le reste du quai qui penche.', 'Un boulon porte la mention « à revoir ». Il date du jour de son renvoi. Il ne l’a jamais revu.'],
