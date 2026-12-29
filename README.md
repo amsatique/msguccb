@@ -15,6 +15,7 @@ les dessins et les sons sont originaux.
 - Les dégâts font monter la cadence : points tactiques pour l'équipe, appuis débloqués, dons des pilotes renforcés.
 - Une machine détruite retire son coût à la jauge de son camp (1 500), puis revient. Trois minutes au plus.
 - **Dons** : chaque pilote change une règle au lieu de donner un bonus (mines, épaves à ramasser, attaque dans le dos, tir à l'affût, câble qui tire la cible, Rupture à crédit, alliés relevés…). Aucun don n'existe en double. Voir `DONS` dans `data.js`, `stepDon` et `donMult` dans `engine.js`.
+- **Capacités** : chacune des vingt machines d'as a un bouton à elle (bond, tourelle, grappin, obus, envol…), payé en points tactiques puis en recharge. Les autres machines n'en ont pas. Voir `CAPS` dans `data.js`, `useCap` et `capUtile` (IA) dans `engine.js`.
 - Quatre pilotages par unité, réglés au hangar : manuel, visée auto, semi-auto (le joueur déplace et perce, l'IA gère le reste), tout auto. En semi et tout auto, une manœuvre peut être prioritaire.
 - Une Rupture majeure perd 20 % si le pilote ne préfère pas l'arme de la machine.
 

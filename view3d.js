@@ -167,7 +167,7 @@ const View3D = {
     this.E = E; this.s = s; this.cv = cv; this.shade(true); this.t = this.nuit = 0; this.ciel = null; this.film = false; this.cine = this.gros = null; this.load = []; if (this.best === undefined) { try { const q = JSON.parse(localStorage.getItem('rupture-3d')); if (q && q.n === VERSION.n) { this.best = clamp(+q.best || 0, 0, 1.5); } } catch { /* réglage absent */ } } this.pr = this.best || Math.min(1.5, devicePixelRatio || 1); if (this.banc) this.pr = this.banc;
     const kind = s.map.theme, q = THEME[kind], sc = this.sc = new T.Scene(); sc.background = new T.Color(q.sky); sc.fog = new T.Fog(q.sky, 1700, 3600); this.sun = lights(sc, q); sc.add(ground(kind), decor(s, kind, q));
     this.cam = new T.PerspectiveCamera(30, 1, 20, 9000); this.home = V(); this.look = V(600, 0, 320); this.fx = []; this.u = new Map();
-    this.pose_but(s);
+    this.pose_but(s); this.poses = new Map();
     for (const u of [...s.units, ...s.aids]) {
       const v = mech(u.m, u.team, this.fin ?? '-b', '#' + u.i + u.team); v.phase = u.i; v.gros = u.taille || 1; v.choc = 0; v.px = u.x; v.py = u.y; v.recoil = v.wind = v.walk = 0; if (u.boss) v.root.scale.multiplyScalar(u.taille); pose(v, 0, 0, 0, 0); v.top = extent(v).top;
       v.zone = new T.Mesh(area(u.w), flat(TEAM[u.team], .15)); v.zone.rotation.x = Math.PI / 2; v.pivot = new T.Group(); v.pivot.add(v.zone); v.pivot.position.y = 1.5 + u.i * .3 + u.team; sc.add(v.pivot, v.root);
@@ -235,6 +235,10 @@ const View3D = {
     else if (f.k === 'percee') { const a = this.muzzle(f.u), b = hit(f.e); for (let i = 0; i < 3; i++) { const p = b.clone().add(V((i - 1) * 16, (i % 2) * 18, (1 - i) * 12)); this.bolt(a, p, 4, i % 2 ? '#fffaf0' : TEAM[f.u.team], .22 + i * .07).full = true; } if (f.dmg) { this.explose(b, .5); this.u.get(f.e).choc = .8; } this.u.get(f.u).recoil = 1; }
     else if (f.k === 'parry' || f.k === 'boost') this.ball(V(f.u.x, 40, f.u.y), 74, TEAM[f.u.team], .6);
     else if (f.k === 'ravit') { this.ball(V(f.x, 30, f.y), 60, '#8dffb0', .5); this.onde(f.x, f.y, 70, '#8dffb0', .5); }
+    else if (f.k === 'cap') { const c = f.c.k, p = V(f.u.x, 34, f.u.y), h = SIGNE[f.u.m.id]?.[1] || TEAM[f.u.team]; this.onde(f.u.x, f.u.y, { secousse: 210, onde: 240, provoque: 330 }[c] || 90, h, .7); if (['bond', 'charge', 'saut', 'relais'].includes(c)) { this.bolt(V(f.de.x, 30, f.de.y), p, 6, h, .35).full = true; this.puff(f.de.x, 8, f.de.y, 8, this.sol, { r: 14, r2: 44, a: .5, d: .8, sp: 60 }); } else this.ball(p, 60, h, .4); if (c === 'secousse' || c === 'charge' || c === 'onde') this.puff(f.u.x, 6, f.u.y, 12, this.sol, { r: 18, r2: 60, a: .5, d: 1, sp: 130, haut: 10 }); }
+    else if (f.k === 'trait') { const a = this.muzzle(f.u); this.bolt(a, V(f.x, 34, f.y), 7, SIGNE[f.u.m.id]?.[1] || '#fff', .45).full = true; }
+    else if (f.k === 'chute') { this.bolt(V(f.x - 40, 520, f.y - 60), V(f.x, 10, f.y), 8, '#fff3cf', .3).full = true; this.explose(V(f.x, 20, f.y), 1.3); this.onde(f.x, f.y, f.r, '#ff6a1f', .6); }
+    else if (f.k === 'tourelle') { const b = hit(f.e); this.bolt(V(f.x, 30, f.y), b, 1.6, '#ffb24d', .13); this.ball(V(f.x, 30, f.y), 9, '#ffc46a', .07, 2); this.touche(b, 'rivet'); }
     else if (f.k === 'epave') { this.ball(V(f.x, 30, f.y), 60, '#ffd23f', .5); this.onde(f.x, f.y, 70, '#ffd23f', .5); }
     else if (f.k === 'don' && f.fort) this.onde(f.u.x, f.u.y, 80, '#ffd23f', .5);
     else if (f.k === 'mine') this.explose(V(f.x, 16, f.y), .7);
@@ -306,6 +310,17 @@ const View3D = {
     if (o.k === 'convoi') { b.camion = piece('ob-convoi', 118); g.add(b.camion); b.route = new T.Mesh(new T.PlaneGeometry(980, 7), flat('#fff', .35)); b.route.rotation.x = -Math.PI / 2; b.route.position.set(600, 1.4, o.y); this.sc.add(b.route); }
     if (o.k === 'ravit') { b.pool = [0, 1].map(() => { const m = piece('ob-ravitaillement', 46), h = new T.Mesh(new T.RingGeometry(34, 42, 48), flat('#8dffb0', .9)); h.rotation.x = -Math.PI / 2; h.position.y = 1.8; const q = new T.Group(); q.add(m, h); q.userData = { m, h }; q.visible = false; g.add(q); return q; }); }
   },
+  // Tourelles, caisses et sol en feu posés par les capacités
+  bouge_sol(s, dt) {
+    const l = this.poses ??= new Map(), vus = new Set();
+    for (const q of s.sol) {
+      if (q.k === 'feu') { if (dt && Math.random() < dt * 11) this.puff(q.x + (Math.random() - .5) * 34, 5, q.y + (Math.random() - .5) * 34, 1, Math.random() < .5 ? '#ffb04a' : '#e2662c', { r: 7, r2: 17, a: .75, d: .5, sp: 8, haut: 34 }); continue; }
+      const f = q.k === 'tourelle' ? ['ar-rivet', 58] : q.k === 'caisse' ? ['ob-ravitaillement', 40] : null; if (!f) continue; vus.add(q.id); let g = l.get(q.id);
+      if (!g) { g = new T.Group(); const m = piece(...f); if (q.k === 'tourelle') { m.position.y = 26; const p = new T.Mesh(new T.CylinderGeometry(7, 13, 24, 8), own(new T.MeshLambertMaterial({ color: '#4d5257' }))); p.position.y = 12; g.add(p); } const h = new T.Mesh(new T.RingGeometry(22, 27, 32), flat(TEAM[q.team], .9)); h.rotation.x = -Math.PI / 2; h.position.y = 2; g.add(m, h); g.position.set(q.x, 0, q.y); this.sc.add(g); l.set(q.id, g); }
+      if (q.k === 'tourelle') g.rotation.y = -q.a;
+    }
+    for (const [id, g] of l) if (!vus.has(id)) { this.sc.remove(g); g.children.forEach(m => { if (m.isMesh) drop(m); }); l.delete(id); }
+  },
   bouge_but(s, dt) {
     const o = s.obj, b = this.but; if (!b) return; const c = o.who === 0 ? TEAM[0] : o.who === 1 ? TEAM[1] : '#f2ead6';
     if (b.bord) { b.g.position.set(o.x, 0, o.y); b.bord.material.color.set(c); b.fond.material.color.set(c); b.fond.material.opacity = .13 + (o.who === 0 || o.who === 1 ? .07 * Math.sin(this.t * 5) : 0); }
@@ -313,7 +328,7 @@ const View3D = {
     if (b.pool) b.pool.forEach((q, i) => { const l = o.l.find(l => l.id % 2 === i); q.visible = !!l; if (!l) return; if (q.userData.id !== l.id) { q.userData.id = l.id; q.userData.t = 0; } const u = q.userData; u.t += dt; const k = Math.min(1, u.t / .7); if (k === 1 && !u.sol) { u.sol = 1; this.puff(l.x, 5, l.y, 8, this.sol, { r: 12, r2: 40, a: .45, d: .9, sp: 60, haut: 8 }); } else if (k < 1) u.sol = 0; q.position.set(l.x, 0, l.y); u.m.position.y = (1 - k) * (1 - k) * 420; u.h.scale.setScalar(1 + .12 * Math.sin(this.t * 4)); });
   },
   render(sel, dt, shake, live) {
-    const s = this.s, c = this.cam; this.t += dt; this.bouge_but(s, dt);
+    const s = this.s, c = this.cam; this.t += dt; this.bouge_but(s, dt); this.bouge_sol(s, dt);
     // Fanal noir : la lumière tombe avant le tir, puis revient d'un coup
     if (this.nuit) { this.nuit = Math.max(0, this.nuit - dt); const k = this.nuit > .24 ? .1 : 1 - .9 * this.nuit / .24; this.sun.intensity = 2.5 * k; this.sc.children[0].intensity = 1.5 * k; const q = this.ciel ??= this.sc.background.clone(); this.sc.background.copy(q).multiplyScalar(k); this.sc.fog.color.copy(this.sc.background); if (!this.nuit) this.ciel = null; }
     // Sous 54 images/s de moyenne sur 45 images : définition réduite.
@@ -325,7 +340,7 @@ const View3D = {
       if (!on) { v.px = u.x; v.py = u.y; this.wreck(v, u, dt); continue; }
       if (v.chute !== undefined) { v.chute = undefined; v.root.rotation.z = 0; } this.wear(v, u, live ? dt : 0);
       const m = Math.hypot(u.x - v.px, u.y - v.py); v.px = u.x; v.py = u.y; if (live && dt) { v.phase += Math.min(m, 20) * .09; const n = Math.floor(v.phase / Math.PI + .5); if (v.pasN !== undefined && n !== v.pasN && v.walk > .3) this.pas(v, u, n); v.pasN = n; v.walk += (clamp(m / dt / 45, 0, 1) - v.walk) * Math.min(1, dt * 9); } v.recoil = Math.max(0, v.recoil - dt * 7); v.choc = Math.max(0, v.choc - dt * 2.2); v.wind += ((u.wind ? 1 : 0) - v.wind) * Math.min(1, dt * 7);
-      v.root.position.set(u.x, 0, u.y); v.root.rotation.y = -u.a; const F = v.fente; if (F) { if ((F.t += dt) >= F.d) v.fente = null; else { const ez = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, q = F.saut ? +(F.t > .2 && F.t < F.d - .15) : ez(F.t / .26) * (1 - ez((F.t - F.d + .24) / .24)); v.root.position.x += (F.x - u.x) * q; v.root.position.z += (F.z - u.y) * q; if (F.saut && q) v.root.rotation.y += Math.PI; } }
+      v.haut = (v.haut || 0) + ((u.capD > 0 && u.m.cap.k === 'vol' ? 46 : 0) - (v.haut || 0)) * Math.min(1, dt * 5); v.root.position.set(u.x, v.haut, u.y); v.root.rotation.y = -u.a; const F = v.fente; if (F) { if ((F.t += dt) >= F.d) v.fente = null; else { const ez = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, q = F.saut ? +(F.t > .2 && F.t < F.d - .15) : ez(F.t / .26) * (1 - ez((F.t - F.d + .24) / .24)); v.root.position.x += (F.x - u.x) * q; v.root.position.z += (F.z - u.y) * q; if (F.saut && q) v.root.rotation.y += Math.PI; } }
       pose(v, this.t + u.i, v.fente && !v.fente.saut ? 1 : v.walk, v.recoil, v.wind); v.ring.position.set(u.x, 4, u.y);
       const k = this.E.reach(u) / 1000; v.pivot.position.x = u.x; v.pivot.position.z = u.y; v.pivot.rotation.y = -u.a; v.zone.geometry = area(u.w); v.zone.scale.set(k, u.w.shape === 'lane' ? 1 : k, 1); v.zone.material.opacity = u.team ? (u.wind ? .42 : u.target ? .14 : .05) : u.i === sel ? .3 : .12;
       if (v.mark) { v.mark.position.set(u.tx, 0, u.ty); v.mark.rotation.y = -u.ta; v.mark.children[0].material.opacity = u.i === sel ? .95 : .45; const h = this.handle(u); v.knob.position.set(h.x, 6, h.y); }

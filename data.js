@@ -1,7 +1,7 @@
 'use strict';
 // Données du jeu : tout l'univers (noms, machines, équipages) est original.
 // Affichée sur l'accueil ; même numéro que CACHE dans sw.js (un test le vérifie).
-const VERSION = { n: 47, date: '29/12/2026' };
+const VERSION = { n: 48, date: '29/12/2026' };
 // Machines qui ont un modèle 3D dans modeles/ ; à défaut, view3d.js les construit par code
 const MODELES = ['bricole', 'palan', 'chalumeau', 'pelle', 'cabestan', 'musaraigne', 'crecelle', 'longuevue', 'etambot', 'noctuelle', 'pilon', 'grandecrecelle', 'vieillereine', 'braisier', 'vigie', 'soute', 'gabier', 'semeuse', 'fanal', 'etrave', 'bourdon', 'mole', 'standard', 'rabot', 'scaphandre', 'cerfvolant', 'brise', 'faucheuse', 'horloge', 'echassier', 'bouee', 'alambic', 'comete'];
 const RARITIES = [
@@ -90,22 +90,45 @@ MACHINES.push(
   AS('chalumeau','maud','chalumeau_as','Chalumeau de minuit',2,290,830,110,3.1,1.24,'Heure supplémentaire',345,50,3.9,215,'Il travaille encore quand le quai est fermé.'),
   AS('cabestan','ruben','cabestan_as','Cabestan bavard',2,310,1120,70,2.0,1.16,'Longue réponse',340,55,2.2,100,'Sa radio grésille même débranchée.'),
   AS('longuevue','celeste','longuevue_as','Longue-Vue d’Ondoyer',2,315,860,86,2.4,1.30,'Coup unique',375,60,2.4,300,'Une seule munition à bord. Elle suffit.'),
-  AS('musaraigne','ivo','musaraigne_as','Musaraigne Sans-Port',3,365,900,134,3.7,1.38,'Sortie de secours',430,60,1.7,60,'Immatriculée nulle part, vue partout.'),
+  AS('musaraigne','ivo','musaraigne_as','Musaraigne Sans-Port',3,365,970,134,3.7,1.44,'Sortie de secours',430,60,1.7,60,'Immatriculée nulle part, vue partout.'),
   AS('noctuelle','zephyrin','noctuelle_as','Noctuelle d’aube',3,380,930,124,3.4,1.38,'Premier rayon',455,65,2.2,30,'Ses ailes ont gardé la couleur du dernier matin.'),
-  AS('crecelle','brume','crecelle_as','Crécelle de la Commandante',3,385,990,102,2.9,1.38,'Trente ans de cordée',440,60,3.4,240,'Elle fait moins de bruit. C’est bien plus inquiétant.'),
+  AS('crecelle','brume','crecelle_as','Crécelle de la Commandante',3,385,1120,102,2.9,1.47,'Trente ans de cordée',440,60,3.4,240,'Elle fait moins de bruit. C’est bien plus inquiétant.'),
   AS('pelle','anselme','pelle_as','Pelle du dimanche',2,290,830,78,2.1,1.22,'Dernier sermon',345,55,2.7,250,'Elle ne sort qu’après l’office. Les absents sont notés.'),
-  AS('etambot','yelda','etambot_as','Étambot express',2,300,1000,84,2.4,1.18,'Livraison contre signature',345,55,3.2,165,'Yelda a retiré tout ce qui ne servait pas à arriver.'),
+  AS('etambot','yelda','etambot_as','Étambot express',2,300,900,84,2.4,1.10,'Livraison contre signature',345,55,3.2,165,'Yelda a retiré tout ce qui ne servait pas à arriver.'),
   AS('pilon','tiburce','pilon_as','Marteau aux mille nœuds',3,375,1110,72,2.1,1.28,'Compte à rebours',445,65,2.5,140,'Tiburce a noué chaque câble lui-même. Il connaît leur nombre.'),
   AS('grandecrecelle','ismene','grandecrecelle_as','Double-Crécelle débridée',3,375,960,108,3.0,1.38,'Bouton d’arrêt absent',435,60,3.8,290,'Ismène a démonté le limiteur. Elle cherche encore où il allait.'),
-  AS('vieillereine','odile','vieillereine_as','Vieille-Reine des quais',3,385,1220,80,2.4,1.38,'Quai dégagé',445,65,2.0,110,'Odile l’a repeinte en une nuit, sans réveiller personne.'),
-  AS('braisier','hermance','braisier_as','Braisier d’essai',3,385,1020,104,3.0,1.38,'Hors tolérance',445,60,3.3,205,'Le plan disait impossible. Hermance a corrigé le plan.'),
+  AS('vieillereine','odile','vieillereine_as','Vieille-Reine des quais',3,385,1070,80,2.4,1.26,'Quai dégagé',445,65,2.0,110,'Odile l’a repeinte en une nuit, sans réveiller personne.'),
+  AS('braisier','hermance','braisier_as','Braisier d’essai',3,385,1070,104,3.0,1.42,'Hors tolérance',445,60,3.3,205,'Le plan disait impossible. Hermance a corrigé le plan.'),
   AS('vigie','gaspard','vigie_as','Vigie longues ondes',2,290,840,112,3.1,1.24,'Appel général',335,50,1.3,95,'Gaspard entend les autres arriver avant qu’ils partent.'),
   AS('soute','octave','soute_as','Soute aux grands cœurs',2,305,980,74,2.1,1.20,'Tout doit partir',345,55,2.9,160,'Octave a peint la caisse. Le contenu est une surprise.'),
-  AS('gabier','perle','gabier_as','Gabier de contrebande',2,295,820,128,3.5,1.24,'Double fond',345,50,2.0,330,'Trois compartiments cachés. Perle en avoue deux.'),
-  AS('etrave','isaure','etrave_as','Étrave amirale',3,380,1060,112,3.1,1.38,'Droit devant',440,60,4.2,45,'Isaure a perdu un œil et deux navires. Jamais un cap.'),
+  AS('gabier','perle','gabier_as','Gabier de contrebande',2,295,790,128,3.5,1.20,'Double fond',345,50,2.0,330,'Trois compartiments cachés. Perle en avoue deux.'),
+  AS('etrave','isaure','etrave_as','Étrave amirale',3,380,1100,112,3.1,1.43,'Droit devant',440,60,4.2,45,'Isaure a perdu un œil et deux navires. Jamais un cap.'),
   AS('fanal','solene','fanal_as','Fanal noir',3,385,1040,106,3.0,1.38,'Heure sans lune',450,65,3.0,265,'On ne voit sa lumière qu’une fois.'),
   AS('bourdon','leopold','bourdon_as','Bourdon de cathédrale',3,380,1140,72,2.1,1.36,'Volée de bronze',445,65,3.7,200,'Quarante ans de plans, une seule cloche.'),
 );
+// Capacités des machines d'as, déclenchées par le joueur : [effet, nom, points tactiques, recharge en s, valeur, durée, ce qu'elle fait]
+const CAPS = {
+  bricole_as: ['bond', 'Dérapage', 1, 9, 230, 0, 'Bondit vers sa destination. Les adversaires frôlés perdent leur visée'],
+  palan_as: ['piege', 'Cordeau', 1, 14, .55, 9, 'Tend des câbles au sol autour de la cible : tout adversaire y avance au ralenti'],
+  chalumeau_as: ['forcage', 'Heures supplémentaires', 1, 15, 2.2, 5, 'Tire deux fois plus vite, mais ne peut plus se déplacer'],
+  cabestan_as: ['provoque', 'Prise de parole', 1, 16, .35, 6, 'Force les adversaires proches à la viser, et encaisse mieux'],
+  longuevue_as: ['perce', 'Tir traversant', 2, 14, 150, 0, 'Un trait qui traverse obstacles et machines, droit devant'],
+  musaraigne_as: ['saut', 'Porte dérobée', 2, 13, 80, 0, 'Réapparaît aussitôt derrière sa cible'],
+  noctuelle_as: ['vol', 'Envol', 1, 14, .25, 6, 'Passe au-dessus des obstacles, plus vite et plus difficile à toucher'],
+  crecelle_as: ['ralliement', 'Ralliement', 2, 18, .45, 0, 'Remplit une part de la visée de toute l’équipe'],
+  pelle_as: ['obus', 'Sermon tombé du ciel', 1, 12, 170, 1.6, 'Un obus tombe sur la cible après un court délai : la zone s’affiche au sol'],
+  etambot_as: ['caisse', 'Colis', 1, 13, .24, 20, 'Dépose une caisse qui répare la première machine alliée abîmée à la ramasser'],
+  pilon_as: ['secousse', 'Coup de masse', 2, 16, 210, 2, 'Assomme les adversaires proches : ni mouvement, ni visée'],
+  grandecrecelle_as: ['tournante', 'Tambours tournants', 1, 15, 1, 6, 'Tire tout autour d’elle, même dans son dos'],
+  vieillereine_as: ['relais', 'Relève', 2, 18, .18, 0, 'Échange sa place avec l’allié le plus abîmé et le répare'],
+  braisier_as: ['trainee', 'Traînée', 1, 14, 34, 5, 'Laisse derrière lui un sol en feu'],
+  vigie_as: ['balise', 'Longues ondes', 2, 18, .20, 7, 'Désigne tous les adversaires : ils subissent plus de dégâts'],
+  soute_as: ['tourelle', 'Cadeau surprise', 1, 18, 17, 13, 'Pose une tourelle qui tire toute seule'],
+  gabier_as: ['grappin', 'Grappin', 1, 11, 95, 0, 'Arrache sa cible à sa place et la ramène au contact'],
+  etrave_as: ['charge', 'Éperonnage', 2, 12, 135, 0, 'Charge à travers les adversaires et les blesse au passage'],
+  fanal_as: ['noir', 'Extinction', 2, 18, .42, 6, 'Raccourcit la portée de tous les adversaires'],
+  bourdon_as: ['onde', 'Coup de cloche', 1, 13, 70, 150, 'Repousse au loin les adversaires proches et les blesse'],
+};
 // Manœuvres : la Rupture de base, un réglage qui renforce la machine elle-même, une Rupture majeure.
 // need : cadence d'équipe exigée ; x : dégâts ; acc : précision
 // Rupture propre à chaque machine d'as : [mise en scène, couleur, nombre]. Voir View3D.signe
@@ -123,6 +146,7 @@ const BOOSTS = {
 const BOOST = { bricole: 'armor', palan: 'lock', chalumeau: 'speed', pelle: 'power', cabestan: 'armor', noctuelle: 'speed', pilon: 'power', grandecrecelle: 'power', vieillereine: 'armor', braisier: 'power', bricole_as: 'speed', palan_as: 'lock', chalumeau_as: 'power', cabestan_as: 'armor', longuevue_as: 'lock', musaraigne_as: 'speed', noctuelle_as: 'lock', crecelle_as: 'power', pelle_as: 'armor', etambot_as: 'speed', pilon_as: 'lock', grandecrecelle_as: 'speed', vieillereine_as: 'power', braisier_as: 'lock', vigie: 'lock', soute: 'armor', semeuse: 'armor', fanal: 'lock', etrave: 'speed', bourdon: 'power', mole: 'armor', standard: 'lock', echassier: 'speed', bouee: 'armor', alambic: 'power', comete: 'speed', rabot: 'armor', scaphandre: 'armor', cerfvolant: 'speed', brise: 'power', faucheuse: 'speed', horloge: 'power', vigie_as: 'speed', soute_as: 'power', gabier_as: 'lock', etrave_as: 'power', fanal_as: 'speed', bourdon_as: 'armor' };
 const MAJOR = { alambic: 'Part des anges', comete: 'Soixante-seize ans', musaraigne: 'Terrier sans fond', crecelle: 'Tambour vidé', longuevue: 'Point de fuite', etambot: 'Tuyère ouverte', noctuelle: 'Nuit tranchée', pilon: 'Pont effondré', grandecrecelle: 'Grand vacarme', vieillereine: 'Toutes amarres larguées', braisier: 'Gueule du four', bricole_as: 'Dernier virage', palan_as: 'Angle parfait', chalumeau_as: 'Nuit blanche', cabestan_as: 'Dernier mot', longuevue_as: 'Seconde munition', musaraigne_as: 'Porte dérobée', noctuelle_as: 'Plein soleil', crecelle_as: 'Ordre de la Commandante', pelle_as: 'Cloches à la volée', etambot_as: 'Colis piégé', pilon_as: 'Millième nœud', grandecrecelle_as: 'Roulement sans fin', vieillereine_as: 'Relève de l’équipe', braisier_as: 'Prototype numéro neuf', soute: 'Rupture de stock', gabier: 'Corde coupée', semeuse: 'Récolte', fanal: 'Nuit sans phare', etrave: 'Brise-ligne', bourdon: 'Douzième coup', mole: 'Marée noire', standard: 'Fin de communication', scaphandre: 'Pression maximale', cerfvolant: 'Ciel dégagé', brise: 'Banquise ouverte', faucheuse: 'Champ rasé', horloge: 'Dernière minute', vigie_as: 'Silence radio', soute_as: 'Caisse ouverte', gabier_as: 'Troisième compartiment', etrave_as: 'Pavillon noir', fanal_as: 'Dernière lueur', bourdon_as: 'Clocher abattu' };
 MACHINES.forEach(m => {
+  { const c = CAPS[m.id]; m.cap = c ? { k: c[0], name: c[1], tp: c[2], cd: c[3], v: c[4], dur: c[5], text: c[6] } : null; }
   m.ops = [{ label: 'Frappe', name: m.rupture, tp: Math.round(m.energy / 20) + 1, need: 1, x: 1, acc: 0 }]; const b = BOOST[m.id];
   if (b) m.ops.push({ label: BOOSTS[b].label, name: BOOSTS[b].label, tp: 1, need: 2, boost: b, desc: BOOSTS[b].desc });
   if (MAJOR[m.id]) m.ops.push({ label: 'Majeure', name: MAJOR[m.id], tp: Math.round(m.energy / 20) + 3, need: m.r === 2 ? 4 : 3, x: 1.65, acc: -.06 });
@@ -298,4 +322,4 @@ const MAPS = [
   { name: 'Serre orbitale', theme: 'serre', terrain: 'vide', obs: [[470,320,40],[730,320,40],[600,110,36],[600,530,36],[330,200,26],[870,440,26]] },
 ];
 const COST_LIMIT = 1000, AID_LIMIT = 1800, AID_SLOTS = 3, PULL_COST = 100, PULL10_COST = 900, MAX_LEVEL = 5;
-if (typeof module !== 'undefined') module.exports = { DONS, DON_FORT, DON_CADENCE, donText, SIGNE, CRIS, VERSION, MODELES, ESC_NEED, BOOSTS, AID_LIMIT, AID_SLOTS, RARITIES, WEAPONS, TERRAINS, MACHINES, PILOTS, EQUIPS, SUPPORTS, MODS, CARDS, BY_ID, MAPS, COST_LIMIT, PULL_COST, PULL10_COST, MAX_LEVEL };
+if (typeof module !== 'undefined') module.exports = { CAPS, DONS, DON_FORT, DON_CADENCE, donText, SIGNE, CRIS, VERSION, MODELES, ESC_NEED, BOOSTS, AID_LIMIT, AID_SLOTS, RARITIES, WEAPONS, TERRAINS, MACHINES, PILOTS, EQUIPS, SUPPORTS, MODS, CARDS, BY_ID, MAPS, COST_LIMIT, PULL_COST, PULL10_COST, MAX_LEVEL };

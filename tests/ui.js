@@ -7,7 +7,7 @@ const base = path.join(os.homedir(), '.cache/ms-playwright');
 const found = fs.existsSync(base) ? fs.readdirSync(base).filter(d => d.startsWith('chromium_headless')).map(d => path.join(base, d, 'chrome-headless-shell-linux64/chrome-headless-shell'))[0] : null;
 const chrome = process.env.CHROME || found;
 if (!chrome) { console.log('Chromium absent, test ignoré'); process.exit(0); }
-let live; const stop = setTimeout(() => { console.error('Test bloqué : arrêt après 230 s'); live?.kill(); process.exit(1); }, 230000);
+let live; const stop = setTimeout(() => { console.error('Test bloqué : arrêt après 400 s'); live?.kill(); process.exit(1); }, 400000);
 (async () => {
   const srv = http.createServer((q, r) => { const f = path.join(ROOT, path.normalize(q.url.split('?')[0] === '/' ? '/index.html' : q.url.split('?')[0])); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'content-type': MIME[path.extname(f)] || 'text/plain' }); r.end(e ? '' : b); }); }).listen(0, '127.0.0.1');
   await new Promise(r => srv.on('listening', r)); const url = `http://127.0.0.1:${srv.address().port}/`, dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rupture-'));

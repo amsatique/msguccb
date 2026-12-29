@@ -210,4 +210,29 @@ D.PILOTS.forEach(p => assert(D.CRIS[p.id].length === 2, 'répliques ' + p.id));
   { const { s, u, e, met } = duel('solene'); met(e[0], 420, 300, Math.PI); e[0].hp = e[0].maxhp * .07; u[0].tp = 0; tir(s, u[0], e[0]); assert(e[0].dead > 0 && u[0].tp >= 1, 'achève'); }
   { const { u, e, met, va } = duel('sidonie'); va(2.6); assert(E.pret(u[0], 'embuscade')); met(e[0], 460, 300, 0); va(.2); assert(u[0].lock >= .85 && u[0].donT > 4, 'embuscade'); }
 }
+// Capacités des machines d'as
+{
+  const as = D.MACHINES.filter(m => m.cap); assert.equal(as.length, 20); assert(as.every(m => m.duo && m.cap.name && m.cap.text && m.cap.tp > 0 && m.cap.cd > 0)); assert.equal(new Set(as.map(m => m.cap.k)).size, 20); assert.equal(new Set(as.map(m => m.cap.name)).size, 20);
+  const cap = (m, suite, ami) => { const s = E.create({ decks: [[[m, 'tiburce', null], ...(ami ? [['palan', 'gaspard', null]] : [])], [['cabestan', 'ismene', null], ['pelle', 'yelda', null]]], drill: true, seed: 5 }), u = s.units.filter(a => !a.team), e = s.units.filter(a => a.team), met = (a, x, y, dir = 0) => Object.assign(a, { x, y, tx: x, ty: y, a: dir, ta: dir }); s.units.forEach(a => { a.ctrl = 0; a.tp = 10; }); met(u[0], 300, 300); if (u[1]) met(u[1], 300, 500); met(e[0], 460, 300, Math.PI); met(e[1], 1100, 600, Math.PI); e.forEach(q => { q.lock = .8; q.lockOn = u[0]; }); const h = e[0].hp; assert(E.useCap(s, u[0]), 'capacité ' + m); assert(!E.useCap(s, u[0]) && u[0].tp < 10, 'recharge ' + m); suite({ s, u, e, h, met, va: t => { for (let i = 0; i < t * 30; i++) E.step(s); } }); };
+  cap('bricole_as', ({ u, e }) => assert(u[0].x > 500 && e[0].lock === 0));
+  cap('palan_as', ({ s, e, va }) => { e[0].tx = 700; va(1); const v = e[0].x - 460; assert(v > 0 && v < e[0].speed * .6 && s.sol[0].k === 'piege'); });
+  cap('chalumeau_as', ({ u, va }) => { u[0].tx = 600; va(1); assert.equal(Math.round(u[0].x), 300); va(5); assert(u[0].x > 320); });
+  cap('cabestan_as', ({ s, u, e, met, va }) => { met(u[1], 360, 300); e[0].lockOn = u[1]; va(.2); assert(e[0].lockOn === u[0], 'provoque'); }, true);
+  cap('longuevue_as', ({ e, h }) => assert(e[0].hp < h));
+  cap('musaraigne_as', ({ u, e }) => assert(u[0].x > 520 && E.dosTourne(u[0], e[0]) > 2.5));
+  cap('noctuelle_as', ({ s, u, va }) => { s.obs = [{ x: 380, y: 300, r: 40 }]; u[0].tx = 420; u[0].ty = 200; u[0].tx = 380; u[0].ty = 300; va(1); assert(Math.hypot(u[0].x - 380, u[0].y - 300) < 40); va(6); assert(Math.hypot(u[0].x - 380, u[0].y - 300) > 60); });
+  cap('crecelle_as', ({ u, va }) => assert(u[0].capT > 0));
+  cap('pelle_as', ({ e, h, va }) => { va(1); assert(e[0].brkT === 0); const a = e[0].hp; va(.8); assert(e[0].hp < a); });
+  cap('etambot_as', ({ s, u, met, va }) => { u[0].hp = 300; const q = s.sol[0]; met(u[0], q.x, q.y); va(.1); assert(u[0].hp > 400 && !s.sol.length); });
+  cap('pilon_as', ({ e, va }) => { e[0].tx = 700; va(1); assert(e[0].x === 460 && e[0].lock === 0); });
+  cap('grandecrecelle_as', ({ s, u, e, met }) => { met(e[0], 160, 300); assert(E.inZone(s, u[0], e[0])); });
+  cap('vieillereine_as', ({ u }) => assert(u[0].y === 500 && u[1].y === 300), true);
+  cap('braisier_as', ({ s, u, e, h, met, va }) => { u[0].tx = 420; va(1.5); assert(s.sol.some(q => q.k === 'feu')); const q = s.sol[0]; met(u[0], 100, 100); met(e[0], q.x, q.y); const a = e[0].hp; va(1); assert(e[0].hp < a); });
+  cap('vigie_as', ({ e }) => assert(e.every(q => q.scan > 0)));
+  cap('soute_as', ({ s, u, e, va }) => { u[0].power = 0; const a = e[0].hp; va(2); assert(e[0].hp < a); va(12); assert(!s.sol.length); });
+  cap('gabier_as', ({ u, e }) => assert(e[0].x < 400));
+  cap('etrave_as', ({ u, e, h }) => assert(e[0].hp < h && u[0].x > 520));
+  { const s = E.create({ decks: [[['fanal_as', 'solene', null]], [['cabestan', 'ismene', null]]], drill: true }), r = E.reach(s.units[1]); s.units[0].tp = 5; assert(E.useCap(s, s.units[0]) && E.reach(s.units[1]) < r * .65, 'noir'); }
+  cap('bourdon_as', ({ e, h }) => assert(e[0].x > 580 && e[0].hp < h));
+}
 console.log('Tests OK');
