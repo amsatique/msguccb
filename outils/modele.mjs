@@ -15,7 +15,9 @@ const bone=(x,y,z)=>{const s=z>0?0:1,a=Math.abs(z),t=M.tete;
  if(t&&y>t[0]&&y<t[2]&&a<t[1]&&x>t[3]&&!(M.hautG&&z>0&&a>.105))return[1,1,0];
  if(M.ailes&&x<seuil(y))return[0,0,0];
  const top=s&&M.hautG||M.haut,back=y>M.co[0]+.03&&x<M.dos[0]&&a<M.dos[1];
+ if(M.basque&&y<-.02&&y>M.basque[2]&&x<-.008&&a>.1)return[0,0,1];
  if(a>edge(y)&&y<top&&!back)return[2+s*2,3+s*2,mix(y,M.co[0],.018)];
+ if(M.basque&&y<M.ha[0]+.02&&y>M.basque[2]&&(x<M.basque[0]||a>M.basque[1]))return[0,0,1]; // longues basques : elles suivent le bassin, pas les jambes
  if(y<M.ha[0]+.02&&a>.01&&!(a<M.pan[0]&&y>M.pan[1])){const L=6+s*3;if(y>M.ge[0]+.03)return[0,L,mix(y,M.ha[0]-.01,.03)];if(y>M.ch[0]+.03)return[L,L+1,mix(y,M.ge[0],.02)];return[L+1,L+2,mix(y,M.ch[0],.018)]}
  return[0,0,0]};
 const rig=m=>{const n=m.P.length/3,o=new Uint8Array(n*2),w=new Uint8Array(n);for(let i=0;i<n;i++){const [p,q,k]=bone(m.P[i*3],m.P[i*3+1],m.P[i*3+2]);o[i*2]=p;o[i*2+1]=q;w[i]=Math.round(k*255)}return{o,w}};

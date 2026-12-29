@@ -213,13 +213,14 @@
     else if (c.effect === 'shield') { s.status[team].shield = c.dur; s.status[team].shieldBy = v; }
     else if (c.effect === 'strike') foe.forEach(e => { s.fx.push({ k: 'strike', e, dmg: Math.round(v) }); hurt(s, live[0], e, v); });
     else if (c.effect === 'revive') us.forEach(u => { if (u.dead) u.dead = 0.01; });
+    else if (c.effect === 'open') foe.forEach(e => { e.open = Math.max(e.open, v * (1 - e.shut)); s.fx.push({ k: 'open', u: e }); });
     else if (c.effect === 'lock') live.forEach(u => { if (u.target) { u.lockOn = u.target; u.lock = 1; } });
     return true;
   }
   function autoSupport(s, team) {
     const us = s.units.filter(u => u.team === team), live = us.filter(u => !u.dead), hp = live.reduce((n, u) => n + u.hp / u.maxhp, 0) / (live.length || 1);
     s.sup[team].forEach((q, i) => {
-      const want = { heal: hp < 0.55, shield: hp < 0.7, revive: us.length - live.length >= 1, lock: live.some(u => u.target && (u.target.open > 0 || u.tp >= u.m.ops[0].tp)), smoke: s.units.some(e => e.team !== team && e.lock > 0.6) }[q.c.effect] ?? true;
+      const want = { heal: hp < 0.55, shield: hp < 0.7, revive: us.length - live.length >= 1, open: live.some(u => u.target && u.lock > .5), lock: live.some(u => u.target && (u.target.open > 0 || u.tp >= u.m.ops[0].tp)), smoke: s.units.some(e => e.team !== team && e.lock > 0.6) }[q.c.effect] ?? true;
       if (want && s.rand() < 0.25 * s.skill[team]) support(s, team, i);
     });
   }

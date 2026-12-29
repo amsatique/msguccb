@@ -243,5 +243,25 @@
  "leve2",
  "hangar",
  "majestic midnight blue and brass robot with a big brass gear halo behind its head and a large round armoured clock dial on its chest, holding a huge multi-barrel rotary cannon"
+],
+"echassier": [
+ "leve2",
+ "desert",
+ "tall long-legged sand beige and rust brown robot with a small beaked head, a round winch drum on its chest and two crane arms on its back, holding a long twin-barrel harpoon cannon"
+],
+"bouee": [
+ "poing",
+ "vide",
+ "stout warning yellow robot with a navy blue belly plate, a red warning lamp on its low dome head and big rounded shoulders, holding a huge single-barrel artillery cannon"
+],
+"alambic": [
+ "leve",
+ "forge",
+ "broad deep violet robot with two glowing amber furnace windows on its chest and tall copper pressure columns on its back, holding a heavy plasma torch cannon with red-hot nozzles"
+],
+"comete": [
+ "leve2",
+ "soleil",
+ "regal ivory and night blue robot with a smooth teardrop helmet with one vertical glowing slit, a round sapphire lens on its chest, two golden crescent sails behind its shoulders and long armoured coat-tails, holding a huge multi-barrel rotary cannon"
 ]
 }

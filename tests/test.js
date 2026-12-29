@@ -16,6 +16,8 @@ console.log('Tirages observés (garanties comprises) :', n.map(x => (x / 200).to
 for (const win of [false, true]) { const v = G.fresh(), k = [0, 0, 0, 0], x = E.rng(4); for (let i = 0; i < 20000; i++) k[D.BY_ID[G.sortie(v, x, win).id].r]++; G.SORTIE[+win].forEach((p, i) => assert(Math.abs(k[i] / 20000 - p) < .015, 'taux de sortie')); assert.equal(v.pityP + v.pityR, 0); }
 // Radio : quatre répliques par pilote ; la musique coupée le reste après un import
 { const R = new Function(fs.readFileSync(path.join(__dirname, '../radio.js'), 'utf8').split('const Radio')[0] + 'return REPLIQUES')(); assert.deepEqual(Object.keys(R).sort(), D.PILOTS.map(p => p.id).sort()); assert(Object.values(R).every(l => l.length === 4 && l.every(q => q.length > 3 && q.length < 60))); assert.equal(G.sanitize({ ...G.fresh(), zik: false }).zik, false); assert.equal(G.sanitize({ ...G.fresh(), zik: undefined }).zik, true); }
+// Bélier de siège : ouvre toutes les machines adverses, jamais les siennes
+{ const b = E.create({ decks: [G.fresh().deck, E.enemyDeck(5, E.rng(3))], seed: 2, supports: [['belier', null], []] }); b.lvl[0] = 2; assert(!E.support(b, 0, 0)); b.lvl[0] = 3; assert(E.support(b, 0, 0)); assert(b.units.every(u => (u.open > 0) === !!u.team)); assert(!E.support(b, 0, 0)); }
 // Import hostile
 assert.equal(G.sanitize({ v: 2 }), null); assert(!('view' in G.sanitize({ v: 1, view: '2d' })));
 // Anciennes parties : rien n'est perdu, la Dépanneuse est ajoutée
@@ -34,7 +36,7 @@ for (const c of D.SUPPORTS) {
   const s = E.create({ decks: [G.fresh().deck, G.fresh().deck], supports: [[c.id], []] }), [a, b] = [s.units[0], s.units[3]];
   assert.equal(E.support(s, 0, 0), false, 'cadence ' + c.id); s.lvl[0] = 5; a.hp = 100; b.lock = 1; a.target = b; if (c.effect === 'revive') a.dead = 5;
   const en = a.tp, hp = b.hp; assert(E.support(s, 0, 0), c.id); assert.equal(E.support(s, 0, 0), false);
-  assert({ heal: a.hp > 100, energy: a.tp > en, smoke: b.lock === 0 && E.on(s, 1, 'smoke'), slow: E.on(s, 1, 'slow'), shield: E.on(s, 0, 'shield'), strike: b.hp < hp, revive: a.dead < 1, lock: a.lock === 1 }[c.effect], c.id);
+  assert({ heal: a.hp > 100, energy: a.tp > en, smoke: b.lock === 0 && E.on(s, 1, 'smoke'), slow: E.on(s, 1, 'slow'), shield: E.on(s, 0, 'shield'), strike: b.hp < hp, revive: a.dead < 1, lock: a.lock === 1, open: b.open > 0 && !a.open }[c.effect], c.id);
 }
 // Quatre postures en cercle, diagonales neutres, postures absentes refusées
 for (let i = 0; i < 4; i++) { assert(E.affinity(i, (i + 1) % 4) > 1 && E.affinity((i + 1) % 4, i) < 1); assert.equal(E.affinity(i, (i + 2) % 4), 1); assert.equal(E.affinity(i, i), 1); }
