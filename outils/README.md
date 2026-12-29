@@ -25,3 +25,7 @@ node decors.mjs <images> ../decors                          # textures des six l
 ```
 
 `portraits.cjs` pose les machines dans la 3D du jeu (`View3D.studio`, poses et décors dans `portraits.json`) ; on colle le PNG détouré sur un décor peint, `portraits.mjs` redessine le tout, et le résultat va dans `machines/` en 640 x 480.
+
+Ensuite, `node peinture.mjs <sources> ../modeles <id...>` (ou `../objets ar-rivet...`) refait les textures depuis la surface d'origine : c'est cette version qui est publiée. La zone d'équipe y est rangée dans l'alpha, le jeu ne lit plus le rose vif de `matiere.mjs` et `objet.mjs` : cette étape est obligatoire.
+
+`node eclats.mjs ../modeles` retire ensuite les restes de main qui flottent près des jambes.
