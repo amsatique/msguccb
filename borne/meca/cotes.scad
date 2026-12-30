@@ -1,0 +1,17 @@
+// Toutes les cotes, en mm. Base à plateau imprimé, qui se branche sur un PC. « lcd = true » : même caisson avec une dalle 27 pouces.
+lcd     = false;
+dalle   = [610, 355];      // vitre (et dalle nue, le jour venu)
+image   = [597.7, 336.2];  // surface de jeu
+dalle_e = lcd ? 1.4 : 0;
+vitre_h = lcd ? 3 : .4;    // sans dalle : calque imprimé et film de protection
+vitre_b = 4;               // vitre qui porte tout
+bois    = 12;              // contreplaqué
+camera_h = 28;             // du fond à l'objectif
+caisson = [603.7, 342.2, 304.6]; // intérieur, peint en blanc mat. Objectif à 281 mm des cartes : champ de 654 x 368 mm (1,65 mm, pixels de 3 µm)
+colonne = [124, caisson[1] + 2 * bois, 95]; // boîtier des touches, à droite du caisson, dessus au même niveau
+plaque  = [126, 182.9];    // deux plaques bout à bout ; leur bord gauche arrête la vitre
+tasseau = 20;              // deux tasseaux 20 x 20 portent les plaques ; vis à 18 et 110,5 mm de leur bord gauche
+repose  = [caisson[0] + 2 * bois + colonne[0], 70]; // planche repose-poignets, devant
+carte   = [63, 88];        // carte nue
+pochette = 1.5;            // jeu de chaque côté pour une pochette
+$fn = 48;

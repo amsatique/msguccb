@@ -105,3 +105,7 @@ scp deploy/setup-dev-server.sh dev-server: && ssh -t dev-server sudo bash setup-
 
 En ajoutant un fichier au jeu, l'ajouter aussi à `FILES` dans `sw.js`.
 À chaque publication, augmenter ensemble `VERSION` (`data.js`, affichée dans les réglages) et `CACHE` (`sw.js`).
+
+## Borne maison et cartes imprimées
+
+`borne/` : plans de la borne à cartes, lecture des cartes par caméra, et cartes complètes à imprimer (`borne/cartes/`). Rien de ce dossier n’est publié avec le jeu.

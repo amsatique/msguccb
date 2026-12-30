@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Borne Ligne de Rupture : dossier de fabrication</title>
+<meta name="claude:search" content="Borne d'arcade maison pour Ligne de Rupture : choix de technologie, plans, électronique, pièces imprimées, étapes">
+<style>
+:root{color-scheme:light dark;--f:#f6f3ea;--p:#fffdf6;--t:#1d2624;--d:#5b6863;--l:#d3cfbf;--a:#a85a00;--ir:#c0392b;--b:#1f6f8b;--bois:#d9b98a;--v:#2f7d4f}
+@media(prefers-color-scheme:dark){:root{--f:#151c1a;--p:#1d2724;--t:#ece8da;--d:#a3aea8;--l:#37443f;--a:#f0b04a;--ir:#ff7a66;--b:#6fc0dc;--bois:#7d6441;--v:#7fcf9c}}
+*{box-sizing:border-box}body{margin:0;background:var(--f);color:var(--t);font:17px/1.6 system-ui,sans-serif}
+main{max-width:920px;margin:auto;padding:40px 20px 80px}h1{font-size:clamp(30px,6vw,48px);line-height:1.1;margin:0 0 14px;text-wrap:balance}
+h2{font-size:27px;line-height:1.2;margin:60px 0 12px;padding-top:18px;border-top:3px solid var(--a)}h3{font-size:19px;margin:28px 0 6px}p,li{max-width:70ch}a{color:var(--b)}
+.chapo{font-size:20px;color:var(--d)}figure{margin:22px 0;background:var(--p);border:1px solid var(--l);border-radius:8px;padding:14px}figure img,figure svg{display:block;width:100%;height:auto;border-radius:4px}
+figcaption{font-size:15px;color:var(--d);margin-top:10px}.r{overflow-x:auto;margin:16px 0}table{border-collapse:collapse;width:100%;min-width:600px;font-size:15.5px;line-height:1.45}
+th,td{text-align:left;vertical-align:top;padding:9px 12px 9px 0;border-bottom:1px solid var(--l)}th{color:var(--d);font-weight:600}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.note{border-left:4px solid var(--ir);padding:4px 0 4px 16px;margin:20px 0}code{font:14.5px ui-monospace,monospace;background:var(--p);border:1px solid var(--l);border-radius:4px;padding:1px 5px;overflow-wrap:anywhere}
+pre{overflow-x:auto;background:var(--p);border:1px solid var(--l);border-radius:8px;padding:14px;font:14px/1.5 ui-monospace,monospace}svg text{fill:var(--t);font:15px system-ui,sans-serif}svg .s{fill:var(--d);font-size:13px}
+.petit{max-width:560px}.fil{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}.fil figure{margin:0}
+</style></head><body><main>
+<h1>Une borne à cartes, faite à la maison</h1>
+<p class="chapo">On pose trois cartes en papier sur un écran couché. On les fait glisser et tourner : les machines suivent. Une caméra infrarouge les lit par-dessous, à travers la dalle.</p>
+<figure class="petit"><img src="ensemble.webp" alt="Vue 3D : caisson en bois, écran couché portant trois cartes, pupitre à 25 touches, écran vertical derrière" width="980" height="1130"><figcaption>Vue tirée du modèle 3D. Caisson, pupitre compris : 628 × 496 mm au sol, 325 mm de haut. Posé sur une table basse, l'écran est à bonne hauteur assis.</figcaption></figure>
+
+<h2>Comment fait la vraie borne</h2>
+<p>La borne japonaise a deux écrans 32 pouces. Celui du bas <a href="https://weekly.ascii.jp/elem/000/002/634/2634747/">affiche l'image et lit les cartes posées dessus</a> ; il est aussi tactile. Une unité est faite de deux cartes, un personnage et une machine, jusqu'à trois unités. Le procédé exact de lecture n'est pas publié. Un code absorbant l'infrarouge, lu par une caméra, est très probable : un <a href="https://patents.google.com/patent/WO2008123428A1/en">brevet de 2008</a> décrit ce principe, sans que je puisse le rattacher à cette borne.</p>
+<p>Il n'y a donc sans doute aucune puce dans les cartes. C'est une bonne nouvelle : une carte maison coûte une feuille de papier.</p>
+
+<h2>Les technologies possibles</h2>
+<div class="r"><table><tr><th>Solution</th><th>Identité</th><th>Position et angle</th><th>Pour</th><th>Contre</th></tr>
+<tr><td><b>Caméra IR sous une dalle LCD</b><br>retenue</td><td>oui</td><td>moins de 1 mm, environ 1° (simulé)</td><td>Fidèle : l'image est sous les cartes. Cartes en papier.</td><td>Caisson de 30 cm. Dalle à démonter. Transparence à vérifier.</td></tr>
+<tr><td><b>Caméra IR sous un plateau imprimé</b><br>plan B</td><td>oui</td><td>identique</td><td>Même caisson, même code, aucun démontage d'écran.</td><td>Pas d'image sous les cartes.</td></tr>
+<tr><td>Caméra au-dessus</td><td>oui</td><td>bon</td><td>Montée en une soirée.</td><td>Les mains cachent les cartes. Motif visible sur la face.</td></tr>
+<tr><td>Écran tactile et socles conducteurs</td><td>limitée</td><td>1 à 2 mm</td><td>Plat, marche sur une tablette.</td><td>Trois pieds par carte, 10 contacts au plus. Un socle qu'on ne touche plus est souvent oublié.</td></tr>
+<tr><td>NFC, grille d'antennes</td><td>oui</td><td>à une case près</td><td>Puces à quelques centimes.</td><td>Pas d'angle. Lecture lente. Le châssis métallique de l'écran gêne.</td></tr>
+<tr><td>Aimants et capteurs à effet Hall</td><td>non</td><td>bon si isolés</td><td>Très électronique, rapide.</td><td>Environ 220 capteurs. Trois aimants proches se mélangent.</td></tr>
+<tr><td>Bobines résonantes (principe des stylets Wacom)</td><td>oui</td><td>excellent</td><td>Table plate, insensible à la lumière.</td><td>Un vrai projet de recherche, et une bobine par carte.</td></tr>
+<tr><td>Cadre tactile infrarouge</td><td>non</td><td>position seule</td><td>Se pose sur n'importe quel écran.</td><td>Ni identité, ni angle.</td></tr>
+<tr><td>Cubes robots <a href="https://toio.github.io/toio-spec/en/">toio</a></td><td>oui</td><td>très bon</td><td>Les adversaires pourraient bouger tout seuls.</td><td>Ce ne sont plus des cartes. Import du Japon.</td></tr></table></div>
+<p><b>Pourquoi ça doit marcher.</b> Les polariseurs et filtres colorés d'une dalle laissent passer le proche infrarouge, <a href="https://patents.google.com/patent/US8384694">presque sans dépendre de l'image affichée</a>. Des amateurs l'ont fait <a href="https://hackaday.com/2009/06/07/lcd-multitouch/">dès 2009</a>, et Microsoft avec <a href="https://cacmb4.acm.org/magazines/2009/12/52824-thinsight-a-thin-form-factor-interactive-surface-technology/fulltext">ThinSight</a>. Cela varie d'une dalle à l'autre : l'étape 1 est là pour trancher avant d'acheter le reste.</p>
+
+<h2>Le principe, en coupe</h2>
+<figure><svg viewBox="0 0 860 500" role="img" aria-label="Coupe du caisson : la caméra au fond regarde vers le haut la carte posée sur la vitre ; les LED sont sur les parois">
+<rect x="150" y="96" width="560" height="372" fill="var(--bois)"/><rect x="164" y="96" width="532" height="358" fill="var(--p)"/>
+<path d="M430 418 170 126H690Z" fill="var(--b)" opacity=".13"/>
+<rect x="156" y="112" width="548" height="11" fill="var(--b)" opacity=".35"/><rect x="156" y="106" width="548" height="6" fill="var(--t)"/><rect x="156" y="97" width="548" height="9" fill="var(--b)" opacity=".35"/>
+<rect x="380" y="88" width="86" height="8" fill="var(--a)"/><rect x="392" y="94" width="62" height="3" fill="var(--t)"/>
+<rect x="404" y="432" width="52" height="10" fill="var(--d)"/><rect x="418" y="418" width="24" height="16" fill="var(--t)"/><rect x="414" y="410" width="32" height="6" fill="var(--ir)"/>
+<g fill="var(--a)"><rect x="164" y="196" width="7" height="44"/><rect x="689" y="196" width="7" height="44"/></g><g fill="var(--ir)"><rect x="164" y="262" width="7" height="44"/><rect x="689" y="262" width="7" height="44"/></g>
+<path d="M176 284 300 454 396 128M394 128 428 408" fill="none" stroke="var(--ir)" stroke-width="2" stroke-dasharray="7 5"/>
+<g stroke="var(--d)" fill="none"><path d="M423 86V52M640 100 720 60M640 109 740 96H760M446 413H520M671 284H610M671 218H610"/><path d="M730 97V418M724 97h12M724 418h12"/></g>
+<text x="423" y="26" text-anchor="middle">Carte, motif au dos</text><text class="s" x="423" y="44" text-anchor="middle">encre au toner, dans son sabot imprimé</text>
+<text x="724" y="56">Vitre 3 mm</text><text x="764" y="100">Dalle LCD</text><text class="s" x="764" y="118">puis vitre 4 mm</text>
+<text x="744" y="262">285 mm</text><text x="526" y="410">Filtre IR, puis</text><text x="526" y="428">caméra grand-angle</text>
+<text x="604" y="222" text-anchor="end">LED blanches</text><text x="604" y="288" text-anchor="end">LED 850 nm</text><text class="s" x="180" y="444">parois blanc mat</text>
+<text class="s" x="150" y="490">Contreplaqué 12 mm, intérieur 603,7 × 342,2 × 304,6 mm</text></svg>
+<figcaption>Les LED éclairent les parois, jamais la carte directement : la lumière revient diffuse, sans reflet dans la vitre. Le blanc sert d'éclairage à la dalle, l'infrarouge éclaire le dos des cartes. La caméra ne voit que le second.</figcaption></figure>
+<ul>
+<li><b>Le motif.</b> Un AprilTag 36h11 de 48 mm : 587 numéros possibles, l'angle est inclus. Il s'imprime au <b>laser</b>, car le toner noir contient du carbone. Beaucoup d'encres à jet d'encre sont <a href="https://patents.google.com/patent/US7524366B2/en">transparentes en infrarouge</a>.</li>
+<li><b>La caméra.</b> Capteur OV9281 : monochrome, obturateur global (pas de déformation quand la carte bouge), 120 images par seconde. Le caisson est coté pour la <a href="https://www.waveshare.com/product/modules/ov9281-1mp-usb-camera-a.htm">Waveshare OV9281 USB (A)</a>, 105°, livrée sans filtre infrarouge. Une version 70° demanderait un caisson bien plus haut.</li>
+<li><b>Le filtre.</b> Un passe-haut teinté dans la masse, coupure vers 780 à 800 nm. <b>Pas de passe-bande interférentiel devant l'objectif</b> : sa bande glisse vers les courtes longueurs d'onde quand la lumière arrive de biais, et les bords de l'image s'éteindraient.</li>
+<li><b>L'éclairage.</b> LED infrarouges en courant continu, sans découpage, pour que toutes les images aient la même exposition.</li></ul>
+
+<h2>Ce qui est déjà testé, sans matériel</h2>
+<p>J'ai écrit le suivi et un banc qui fabrique l'image que verrait la caméra : optique déformante, flou, grain, éclairage inégal. Quatorze scènes de trois cartes par cas.</p>
+<div class="r"><table><tr><th>Cas simulé</th><th class="n">Cartes lues</th><th class="n">Erreur médiane</th><th class="n">95 % sous</th><th class="n">Angle médian</th><th class="n">Calcul</th></tr>
+<tr><td>Vitre seule (plan B)</td><td class="n">42 / 42</td><td class="n">0,42 mm</td><td class="n">0,70 mm</td><td class="n">0,16°</td><td class="n">10 ms</td></tr>
+<tr><td>Dalle LCD, contraste attendu</td><td class="n">42 / 42</td><td class="n">0,30 mm</td><td class="n">0,51 mm</td><td class="n">0,21°</td><td class="n">13 ms</td></tr>
+<tr><td>Dalle LCD, mauvais cas</td><td class="n">42 / 42</td><td class="n">0,75 mm</td><td class="n">1,47 mm</td><td class="n">0,90°</td><td class="n">16 ms</td></tr></table></div>
+<div class="fil"><figure><img src="camera.webp" alt="Image grise simulée de trois motifs peu contrastés" width="1280" height="720"><figcaption>Le mauvais cas simulé : peu de contraste, flou, bords sombres. Les trois cartes sont lues.</figcaption></figure>
+<figure><img src="combat.webp" alt="Combat du jeu avec trois machines pilotées par la borne simulée" width="1180" height="820"><figcaption>Le vrai jeu, piloté par la borne simulée : les trois machines suivent leur carte et les touches arrivent à la bonne machine.</figcaption></figure></div>
+<p class="note">Ces chiffres valent ce que valent mes hypothèses de contraste. Rien n'a encore tourné sur du vrai matériel : ni caméra, ni Pico, ni dalle.</p>
+
+<h2>Étapes, de la moins chère à la plus risquée</h2>
+<p>Chaque étape a un critère d'arrêt. On n'achète la suite que s'il est rempli.</p>
+<h3>1. Le test qui décide de tout</h3>
+<p>Il faut la caméra, un bout de filtre, quelques LED 850 nm, une page de cartes sortie d'une imprimante laser, et une dalle LCD morte ou un vieil écran. Retirer le rétroéclairage, poser une carte sur la dalle, éclairer en infrarouge par-dessous, photographier.</p>
+<p><b>On continue si</b> les cases blanches et noires du motif diffèrent d'au moins 25 niveaux sur 255, dalle allumée ou éteinte, image claire ou sombre. Sinon : autre dalle, ou plan B.</p>
+<h3>2. Le caisson et la lecture</h3>
+<p>Bois, peinture, caméra, LED infrarouges, vitre de 4 mm seule. Lancer le calage : une carte posée sur 20 repères. Le programme donne lui-même l'erreur en millimètres.</p>
+<p><b>On continue si</b> elle est sous 1,5 mm et qu'aucune carte ne se perd en la bougeant vite. À ce stade, avec une feuille de papier fin en guise de plateau, <b>on joue déjà</b> sur n'importe quel écran.</p>
+<h3>3. La dalle et son éclairage</h3>
+<p>Donner à la dalle ses deux vitres, coller les LED blanches, régler l'uniformité. <b>On continue si</b> l'image est lisible en plein jour et si la caméra lit toujours les cartes.</p>
+<h3>4. Le pupitre</h3><p>Trois plaques de machine, une plaque commune, le Pico.</p>
+<h3>5. L'écran du haut et les finitions</h3><p>N'importe quel moniteur sur un bras. Plus tard, un distributeur de cartes : la table lit déjà les numéros, il n'aurait qu'à faire tomber une carte.</p>
+
+<h2>Électronique</h2>
+<figure><svg viewBox="0 0 860 470" role="img" aria-label="Schéma de câblage : alimentation 12 volts, fusibles, convertisseur 5 volts, Pico, tampon 74AHCT125, transistors, LED, touches et PC">
+<g fill="none" stroke="var(--l)" stroke-width="2"><rect x="16" y="30" width="150" height="66" rx="6"/><rect x="230" y="30" width="150" height="66" rx="6"/><rect x="16" y="210" width="150" height="86" rx="6"/><rect x="230" y="190" width="170" height="126" rx="6"/><rect x="466" y="190" width="150" height="126" rx="6"/><rect x="680" y="30" width="164" height="60" rx="6"/><rect x="680" y="118" width="164" height="60" rx="6"/><rect x="680" y="206" width="164" height="60" rx="6"/><rect x="230" y="386" width="170" height="66" rx="6"/><rect x="16" y="386" width="150" height="66" rx="6"/></g>
+<g fill="none" stroke="var(--ir)" stroke-width="2.5"><path d="M166 50H230M198 50V14H650V60H680M650 60V148H680"/><path d="M380 63H541V190M541 130H630V228H680"/></g>
+<g fill="none" stroke="var(--b)" stroke-width="2.5"><path d="M166 253H230M400 212H466M400 253H466M400 294H466M315 316V386M91 296V386"/><path d="M616 212H640V160H680M616 253H662V72H680M616 294H648V250H680"/></g>
+<text x="91" y="60" text-anchor="middle">Bloc 12 V 10 A</text><text class="s" x="91" y="80" text-anchor="middle">fusible 7,5 A en sortie</text><text x="305" y="60" text-anchor="middle">Buck 5 V 3 A</text><text class="s" x="305" y="80" text-anchor="middle">fusible 3 A à l'entrée</text>
+<text x="91" y="248" text-anchor="middle">Mini-PC</text><text class="s" x="91" y="270" text-anchor="middle">Chrome + suivi</text><text x="315" y="240" text-anchor="middle">Raspberry Pi Pico</text><text class="s" x="315" y="262" text-anchor="middle">alimenté par l'USB</text><text class="s" x="198" y="244" text-anchor="middle">USB</text>
+<text class="s" x="433" y="206" text-anchor="middle">GP17</text><text class="s" x="433" y="247" text-anchor="middle">GP18</text><text class="s" x="433" y="288" text-anchor="middle">GP16</text>
+<text x="541" y="248" text-anchor="middle">74AHCT125</text><text class="s" x="541" y="270" text-anchor="middle">3,3 V vers 5 V</text>
+<text x="762" y="56" text-anchor="middle">MOSFET LED IR</text><text class="s" x="762" y="76" text-anchor="middle">12 V, environ 1 A</text><text x="762" y="144" text-anchor="middle">MOSFET LED blanc</text><text class="s" x="762" y="164" text-anchor="middle">12 V, environ 4,2 A</text><text x="762" y="232" text-anchor="middle">25 voyants</text><text class="s" x="762" y="252" text-anchor="middle">WS2812, 5 V</text>
+<text x="315" y="414" text-anchor="middle">25 touches</text><text class="s" x="315" y="436" text-anchor="middle">matrice 5 × 5, diodes</text><text class="s" x="324" y="356">GP2 à GP11</text><text x="91" y="414" text-anchor="middle">Caméra, écrans</text><text class="s" x="91" y="436" text-anchor="middle">USB 2, HDMI × 2</text>
+<path d="M470 400h40" stroke="var(--ir)" stroke-width="2.5"/><text class="s" x="520" y="405">alimentation</text><path d="M470 430h40" stroke="var(--b)" stroke-width="2.5"/><text class="s" x="520" y="435">signal. Masse commune à tout, non dessinée.</text></svg></figure>
+<div class="r"><table><tr><th>Broche du Pico</th><th>Rôle</th><th>Détail</th></tr>
+<tr><td>GP2 à GP6</td><td>Lignes 0 à 4</td><td rowspan="2">Une 1N4148 par touche : anode côté colonne, cathode (bague) côté ligne. Numéro de touche = ligne × 5 + colonne.</td></tr><tr><td>GP7 à GP11</td><td>Colonnes 0 à 4</td></tr>
+<tr><td>GP16</td><td>Voyants WS2812</td><td>Tampon, puis 330 Ω en série. 1000 µF sur le 5 V au premier voyant. Chaînés dans l'ordre des numéros.</td></tr>
+<tr><td>GP17</td><td>LED blanches</td><td>PWM 20 kHz, tampon, 100 Ω, grille d'un IRLZ44N.</td></tr><tr><td>GP18</td><td>LED infrarouges</td><td>Tout ou rien, même montage.</td></tr></table></div>
+<ul><li>10 kΩ vers la masse à chaque entrée du tampon et sur chaque grille : tout reste éteint pendant le démarrage du Pico. Les broches OE du 74AHCT125 vont à la masse.</li><li>Le 5 V du buck ne rejoint <b>pas</b> le VBUS du Pico. Seules les masses sont communes.</li><li>Un ventilateur de 120 mm sur le 12 V, toujours en marche, avec une sortie d'air à l'opposé et un cache contre la lumière.</li><li>Consommation estimée : 75 W au plus, sans PC ni écrans.</li></ul>
+<h3>Les 25 touches</h3>
+<div class="r"><table><tr><th>Numéros</th><th>Commande</th><th>Voyant</th></tr><tr><td>0, 7, 14</td><td>Action de la machine 1, 2, 3 : Percée ou Rupture</td><td>blanc : Percée prête ; orange : Rupture prête</td></tr><tr><td>1 à 4, 8 à 11, 15 à 18</td><td>Les quatre postures</td><td>bleu : posture en cours</td></tr><tr><td>5, 12, 19</td><td>Capacité</td><td>violet : prête</td></tr><tr><td>6, 13, 20</td><td>Renfort</td><td>vert : prêt</td></tr><tr><td>21, 22</td><td>Appuis</td><td>pas encore programmé</td></tr><tr><td>23, 24</td><td>Pause, valider</td><td>pas encore programmé ; « valider » reste à brancher dans le jeu</td></tr></table></div>
+<p>La vraie borne n'a <a href="https://game.watch.impress.co.jp/docs/news/742571.html">qu'un bouton physique</a> et un écran du bas tactile. Ici, des touches remplacent le tactile : c'est plus simple, et on les trouve sans regarder.</p>
+
+<h2>Menuiserie</h2>
+<p>Contreplaqué de 12 mm. <b>Mesurer la dalle réelle avant de couper</b> : toutes les cotes sont dans <code>meca/cotes.scad</code>.</p>
+<div class="r"><table><tr><th>Pièce</th><th class="n">Nombre</th><th class="n">Cotes (mm)</th></tr><tr><td>Fond</td><td class="n">1</td><td class="n">627,7 × 366,2</td></tr><tr><td>Côtés</td><td class="n">2</td><td class="n">366,2 × 304,6</td></tr><tr><td>Avant et arrière</td><td class="n">2</td><td class="n">603,7 × 304,6</td></tr><tr><td>Pupitre, dessous</td><td class="n">1</td><td class="n">627,7 × 130</td></tr><tr><td>Pupitre, face avant</td><td class="n">1</td><td class="n">627,7 × 63</td></tr><tr><td>Pupitre, joues</td><td class="n">2</td><td class="n">118 × 63</td></tr><tr><td>Vitres, bords polis</td><td class="n">3 mm + 4 mm</td><td class="n">610 × 355</td></tr></table></div>
+<p>Avant et arrière se logent entre les côtés. Prévoir le trou de câbles vers le pupitre, le ventilateur et sa sortie d'air, et une fente pour la nappe et la petite carte fixées au bord de la dalle.</p>
+
+<h2>À imprimer sur la P1S</h2>
+<div class="r"><table><tr><th>Fichier</th><th class="n">Nombre</th><th>Matière et réglages</th></tr><tr><td><code>sabot.stl</code></td><td class="n">3</td><td>PETG, une couleur par machine. Feutrine fine dessous.</td></tr><tr><td><code>touches.stl</code></td><td class="n">3</td><td>PETG noir, 186 × 118 mm, 4 parois.</td></tr><tr><td><code>commun.stl</code></td><td class="n">1</td><td>PETG noir.</td></tr><tr><td><code>equerre.stl</code></td><td class="n">16</td><td>PETG, 40 % de remplissage. Blanc, car à l'intérieur.</td></tr><tr><td><code>taquet_cote.stl</code></td><td class="n">6</td><td>PETG, tel qu'orienté : l'effort suit les couches.</td></tr><tr><td><code>taquet_arriere.stl</code></td><td class="n">3</td><td>Idem.</td></tr><tr><td><code>support_camera.stl</code></td><td class="n">1</td><td>PETG ; hauteur réglée par rondelles. PLA à éviter partout : il fait chaud dans le caisson.</td></tr></table></div>
+<p>Tous les fichiers se génèrent sans erreur et tiennent sur le plateau. Imprimer d'abord un seul sabot et une seule plaque de touches, pour vérifier les jeux.</p>
+<figure><img src="cartes.webp" alt="Une page de neuf cartes et la page des neuf motifs correspondants" width="1000" height="700"><figcaption>Neuf cartes par page A4, au format 63 × 88 mm. Les 115 cartes actuelles tiennent sur 13 feuilles recto verso ; chaque numéro est figé. Le dos doit sortir d'une imprimante laser ; le recto peut être fait autrement et collé.</figcaption></figure>
+
+<h2>Budget</h2>
+<p>Sauf la caméra, ce sont mes ordres de grandeur, pas des prix relevés.</p>
+<div class="r"><table><tr><th>Poste</th><th>Étape</th><th class="n">Environ</th></tr><tr><td>Caméra OV9281 USB, 105° (<a href="https://www.waveshare.com/product/modules/ov9281-1mp-usb-camera-a.htm">22,85 € relevés</a>, hors port)</td><td>1</td><td class="n">25 €</td></tr><tr><td>Filtre passe-haut IR</td><td>1</td><td class="n">10 €</td></tr><tr><td>LED 850 nm, 12 W</td><td>1</td><td class="n">15 €</td></tr><tr><td>Contreplaqué, peinture, visserie</td><td>2</td><td class="n">50 €</td></tr><tr><td>Deux vitres</td><td>2 et 3</td><td class="n">40 €</td></tr><tr><td>Bloc 12 V, fusibles, buck, ventilateur</td><td>2</td><td class="n">45 €</td></tr><tr><td>Écran 27 pouces d'occasion à démonter</td><td>3</td><td class="n">50 €</td></tr><tr><td>LED blanches, 50 W</td><td>3</td><td class="n">25 €</td></tr><tr><td>Pico, touches, voyants, composants, filament</td><td>4</td><td class="n">65 €</td></tr><tr><td><b>Total, sans PC ni écran du haut</b></td><td></td><td class="n"><b>325 €</b></td></tr></table></div>
+<p>L'étape 1 représente une cinquantaine d'euros. Le PC doit être de classe Intel N100 ou mieux ; je n'ai pas mesuré le jeu et le suivi ensemble sur une telle machine.</p>
+
+<h2>Ce qui peut mal tourner</h2>
+<ul><li><b>Image inégale.</b> Sans diffuseur, on voit l'intérieur du caisson à travers la dalle, et la caméra peut faire un point sombre au centre. Remède à essayer : un film dépoli léger sous la vitre basse, au prix d'un motif un peu plus flou.</li><li><b>L'écran s'éteint seul.</b> Certains moniteurs se coupent quand leur rétroéclairage manque. Garder les barrettes d'origine branchées pendant l'essai, puis chercher la bonne charge fictive.</li><li><b>Dalle cassée.</b> Nue, c'est 1,4 mm de verre avec des nappes collées au bord. Prévoir qu'une première puisse y passer.</li><li><b>Soleil.</b> Il contient beaucoup d'infrarouge. La borne ne va pas devant une fenêtre.</li><li><b>Recto très noir au laser.</b> Il pourrait se voir à travers le papier. Prendre du 300 g/m², et vérifier à l'étape 1.</li></ul>
+<div class="note"><p><b>Sécurité.</b> Choisir un écran à bloc d'alimentation <b>externe</b>. Une alimentation interne reste chargée au secteur après débranchement : on ne l'ouvre pas et on ne la laisse pas à nu. Ne jamais regarder de près les LED 850 nm : elles éblouissent sans qu'on le voie. Un contact d'ouverture doit les couper quand la vitre est retirée.</p></div>
+
+<h2>Le logiciel</h2>
+<p>Tout est dans le dossier <code>~/git/rupture-borne</code>.</p>
+<pre>python suivi/banc.py 14                          # le banc sans matériel
+python suivi/borne.py --simule                   # trois cartes fictives, pour essayer le jeu
+python suivi/borne.py --camera 0 --calage        # une fois
+python suivi/borne.py --camera 0 --pico /dev/ttyACM1</pre>
+<p>Le programme parle au jeu par WebSocket, sur la machine seulement. Depuis une page https, Chrome <a href="https://developer.chrome.com/docs/modern-web-guidance/guides/security/local-network-access">accepte cette liaison locale après une demande d'autorisation</a> ; je ne l'ai testée que depuis une page locale.</p>
+<h3>Reste à écrire dans le jeu</h3>
+<ul><li>La vue de dessus pour l'écran du bas, avec un contour là où chaque carte est attendue.</li><li>Le lien entre numéro de carte et machine : aujourd'hui, la première carte posée pilote la première machine.</li><li>L'écran des 20 repères du calage (le programme, lui, est prêt).</li><li>Composer son équipe en posant les cartes, pilote puis machine, comme sur la vraie borne.</li></ul>
+</main></body></html>
