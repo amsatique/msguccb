@@ -5,6 +5,7 @@ from PIL import Image
 jeu, poses, fonds, out = map(Path, sys.argv[1:]); W, H = 1088, 1520; out.mkdir(exist_ok=True)
 L = json.loads((jeu / "outils/portraits.json").read_text()); D = json.loads((Path(__file__).parent / "decors.json").read_text()); j = {}
 for id, decor in D.items():
+    if not (poses / f"{id}.png").exists(): continue
     m = Image.open(poses / f"{id}.png").convert("RGBA"); m = m.crop(m.getbbox()); s = max(W * .95 / m.width, H / m.height)
     m = m.resize((round(m.width * s), round(m.height * s)), Image.LANCZOS); f = Image.open(fonds / f"{id}-1.png").convert("RGBA").resize((W, H))
     c = Image.new("RGBA", (W, H)); c.paste(m, ((W - m.width) // 2, 150)); f.alpha_composite(c); f.convert("RGB").save(out / f"{id}.png"); t = L[id][2]

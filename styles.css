@@ -156,3 +156,4 @@ button,.card{transition:transform .12s ease-out,filter .12s}button:active:not(:d
 .mini .k-m2{bottom:0;flex-direction:column;gap:2px;padding:38px 10px 9px;background:linear-gradient(transparent,#0a0f12e6 55%)}.mini .k-m2 b{padding:0;font-size:1.05rem;line-height:1.1}.mini .k-m2 i{font-style:normal;font-size:.8rem;font-weight:700;color:var(--c)}
 .mini.missing{opacity:1}.mini.missing img{filter:brightness(.58) saturate(.4)}.k-absente .complete{filter:brightness(.72) saturate(.35)}
 @media(max-width:500px){.grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
+.cc .k-reg b:empty+s{float:none;white-space:normal}

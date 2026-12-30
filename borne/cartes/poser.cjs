@@ -4,6 +4,7 @@ const fs = require('fs'), path = require('path'), O = path.join(process.env.JEU,
 const { LUEUR, POSES } = new Function(src.slice(src.indexOf('const LUEUR'), src.indexOf('module.exports')) + 'return { LUEUR, POSES }')();
 module.exports = async ({ js, wait }) => {
   for (let i = 0; i < 200 && !await js('!!window.View3D&&typeof MACHINES!=="undefined"').catch(() => 0); i++) await wait(150);
+  await js(`document.querySelector('[data-go=cards]')?.click()`); // l'accueil 3D ralentirait tout
   for (const id of process.env.ID.split(',')) { const [p, d] = L[id], o = POSES[p]; await js(`View3D.besoin([BY_ID['${id}']]).then(()=>1)`);
     const u = await js(`View3D.studio(BY_ID['${id}'],${JSON.stringify({ c: LUEUR[d], ...o, fov: 36, cam: [o.cam[0], -4, 205], vx: 0, vy: -20 })},1088,1520)`); fs.writeFileSync(path.join(process.argv[3], id + '.png'), Buffer.from(u.split(',')[1], 'base64')); console.log(id); }
 };
