@@ -1,14 +1,17 @@
 // Textures des machines, refaites depuis le modèle d'origine pour le maillage déjà publié (la forme ne change pas).
 // node peinture.mjs <dossier des .glb> <dossier des modèles> <id...>   (calcul en 2048, publié en 1024 : même netteté à l'écran, quatre fois moins de mémoire)
+// HANGAR=1 : textures de la version « -h » (2048), avec en plus la carte des matières « -h-m »
 // Armes et objets : node peinture.mjs <dossier des .glb> <dossier des objets> ar-rivet...
 // Couleur lue sur la surface d'origine, ombre des creux cuite. La zone d'équipe est rangée dans l'alpha
 // (255 = peinture, 128 = zone d'équipe) : plus de rose vif, donc plus de liseré rose au bord des plaques.
 import { NodeIO } from '@gltf-transform/core'; import { ALL_EXTENSIONS } from '@gltf-transform/extensions'; import sharp from 'sharp'; import fs from 'fs'; import CORPS from './corps.mjs';
-const [, , SRC, DST, ...ids] = process.argv, io = new NodeIO().registerExtensions(ALL_EXTENSIONS), S = 2048, D = 48, R = 420, GRAND = +process.env.TAILLE || 2048, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const [, , SRC, DST, ...ids] = process.argv, io = new NodeIO().registerExtensions(ALL_EXTENSIONS), HD = !!process.env.HANGAR, S = HD ? 4096 : 2048, FIN = HD ? 2048 : 1024, D = 48, R = 420, GRAND = +process.env.TAILLE || 2048, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dt = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 for (const id of ids) {
   const t0 = Date.now(), arme = id.startsWith('ar-'), M = CORPS[id] || {}, corps = !!CORPS[id], d = await io.read(`${SRC}/${id}.glb`), pr = d.getRoot().listMeshes()[0].listPrimitives()[0], P0 = pr.getAttribute('POSITION').getArray(), N0 = pr.getAttribute('NORMAL').getArray(), U = pr.getAttribute('TEXCOORD_0').getArray(), I = pr.getIndices().getArray(), n = P0.length / 3;
   const tex = await sharp(d.getRoot().listMaterials()[0].getBaseColorTexture().getImage()).resize(S, S).removeAlpha().linear(M.gain || 1, 0).raw().toBuffer();
+  // Hangar : ce qui est métal ou peinture, lu dans le modèle d'origine (vert = rugosité, bleu = métal)
+  const mr = HD && await sharp(d.getRoot().listMaterials()[0].getMetallicRoughnessTexture().getImage()).resize(S, S).removeAlpha().blur(2).raw().toBuffer();
   const ao = corps ? creux(P0, N0, I, n) : new Float32Array(n).fill(.73);
   // Repère du jeu : x = z d'origine, z = -x d'origine
   const P = new Float32Array(n * 3), N = new Float32Array(n * 3); for (let i = 0; i < n; i++) { P[i * 3] = P0[i * 3 + 2]; P[i * 3 + 1] = P0[i * 3 + 1]; P[i * 3 + 2] = -P0[i * 3]; N[i * 3] = N0[i * 3 + 2]; N[i * 3 + 1] = N0[i * 3 + 1]; N[i * 3 + 2] = -N0[i * 3]; }
@@ -23,12 +26,12 @@ for (const id of ids) {
     if (d1 <= 0 && d2 <= 0) q = r = 0; else if (d3 >= 0 && d4 <= d3) { q = 1; r = 0; } else if (vc <= 0 && d1 >= 0 && d3 <= 0) { q = d1 / (d1 - d3); r = 0; } else if (d6 >= 0 && d5 <= d6) { q = 0; r = 1; } else if (vb <= 0 && d2 >= 0 && d6 <= 0) { q = 0; r = d2 / (d2 - d6); } else if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) { r = (d4 - d3) / ((d4 - d3) + (d5 - d6)); q = 1 - r; } else { const k = 1 / (va + vb + vc); q = vb * k; r = vc * k; }
     W[0] = 1 - q - r; W[1] = q; W[2] = r; const ex = wx - ux * q - vx * r, ey = wy - uy * q - vy * r, ez = wz - uz * q - vz * r; return ex * ex + ey * ey + ez * ez;
   };
-  const lit = (u, v) => { u = clamp(u * S - .5, 0, S - 1.001); v = clamp(v * S - .5, 0, S - 1.001); const x = u | 0, y = v | 0, f = u - x, g = v - y, q = (y * S + x) * 3; return [0, 1, 2].map(k => (tex[q + k] * (1 - f) + tex[q + 3 + k] * f) * (1 - g) + (tex[q + S * 3 + k] * (1 - f) + tex[q + S * 3 + 3 + k] * f) * g); };
+  const lit = (u, v, tex) => { u = clamp(u * S - .5, 0, S - 1.001); v = clamp(v * S - .5, 0, S - 1.001); const x = u | 0, y = v | 0, f = u - x, g = v - y, q = (y * S + x) * 3; return [0, 1, 2].map(k => (tex[q + k] * (1 - f) + tex[q + 3 + k] * f) * (1 - g) + (tex[q + S * 3 + k] * (1 - f) + tex[q + S * 3 + 3 + k] * f) * g); };
   const [ey, ez] = M.ep || [], [gy, gz] = M.ge || [], B = .0012, zone = (x, y, z) => { const a = Math.abs(z), e = Math.min((a - ez * .93) / B, (y - (M.co[0] + (ey - M.co[0]) * .62)) / B, (M.haut + .02 - y) / B), g = Math.min((x - (M.gx ?? .03)) / B, (.052 - Math.abs(y - gy)) / B, (.05 - Math.abs(a - gz)) / B); return clamp(Math.max(e, g), 0, 1); };
-  for (const [suf, Q] of corps ? [['', GRAND], ['-b', 512]] : [['', 1024]]) {
+  for (const [suf, Q] of HD ? [['-h', GRAND]] : corps ? [['', GRAND], ['-b', 512]] : [['', 1024]]) {
     const b = fs.readFileSync(`${DST}/${id}${suf}.bin`), ab = b.buffer.slice(b.byteOffset, b.byteOffset + b.length), [nv, na, k, sn, sk] = corps ? new Uint32Array(ab, 0, 6) : (([n, k, a, b]) => [n, n, k, a, b])(new Uint32Array(ab, 0, 4)); let o = corps ? 24 + 39 * 4 : 16; const take = (T, c) => { const a = new T(ab, o, c); o += c * T.BYTES_PER_ELEMENT; return a; };
     const mp = take(Int16Array, nv * 3), mu = take(Int16Array, nv * 2); take(Int16Array, sn * 3); const mi = take(Uint16Array, k); take(Uint16Array, sk); const mn = take(Int8Array, nv * 3);
-    const tx = Buffer.alloc(Q * Q * 4), nm = Buffer.alloc(Q * Q * 3, 128), set = new Uint8Array(Q * Q); for (let q = 2; q < nm.length; q += 3) nm[q] = 255;
+    const tx = Buffer.alloc(Q * Q * 4), nm = Buffer.alloc(Q * Q * 3, 128), mt = HD && Buffer.alloc(Q * Q * 3), set = new Uint8Array(Q * Q); for (let q = 2; q < nm.length; q += 3) nm[q] = 255;
     for (let i = 0; i < k; i += 3) {
       const t = [mi[i], mi[i + 1], mi[i + 2]]; if (t[0] >= na) continue; const [ax, ay, bx, by, cx, cy] = t.flatMap(v => [mu[v * 2] / 32767 * Q - .5, mu[v * 2 + 1] / 32767 * Q - .5]), ar = (bx - ax) * (cy - ay) - (cx - ax) * (by - ay); if (Math.abs(ar) < 1e-9) continue;
       const pt = t.map(v => [0, 1, 2].map(c => mp[v * 3 + c] / 32767)), nt = t.map(v => [0, 1, 2].map(c => mn[v * 3 + c] / 127)), e1 = pt[1].map((v, c) => v - pt[0][c]), e2 = pt[2].map((v, c) => v - pt[0][c]), du = [bx - ax, cx - ax], dv = [by - ay, cy - ay];
@@ -38,8 +41,8 @@ for (const id of ids) {
         let uu = u, vv = v, ww = w; if (!dans) { uu = Math.max(0, u); vv = Math.max(0, v); ww = Math.max(0, w); const s = uu + vv + ww; uu /= s; vv /= s; ww /= s; if (Math.hypot(ax * uu + bx * vv + cx * ww - x, ay * uu + by * vv + cy * ww - y) > .8) continue; }
         const mix = A => [0, 1, 2].map(c => A[0][c] * uu + A[1][c] * vv + A[2][c] * ww), p = mix(pt), nn = mix(nt), l = Math.hypot(...nn) || 1; nn.forEach((_, c) => (nn[c] /= l)); const a = ix(p[0]), f = ix(p[1]), g = ix(p[2]); let m = 9, j = -1, B3 = [0, 0, 0];
         for (let r = 1; r < 5 && j < 0; r++) for (let h = -r; h <= r; h++) for (let e = -r; e <= r; e++) for (let c = -r; c <= r; c++) { if (r > 1 && Math.max(Math.abs(h), Math.abs(e), Math.abs(c)) < r) continue; const L = cell.get(key(a + h, f + e, g + c)); if (L) for (const z of L) { let s = proche(p[0], p[1], p[2], z); if (s >= m) continue; const v0 = I[z] * 3; if (N[v0] * nn[0] + N[v0 + 1] * nn[1] + N[v0 + 2] * nn[2] < .1) s += 1e-4; if (s < m) { m = s; j = z; B3 = [...W]; } } }
-        if (j < 0) continue; const V = [I[j], I[j + 1], I[j + 2]], va = (A, c, s) => A[V[0] * s + c] * B3[0] + A[V[1] * s + c] * B3[1] + A[V[2] * s + c] * B3[2], c3 = lit(va(U, 0, 2), va(U, 1, 2)), lum = c3[0] * .3 + c3[1] * .59 + c3[2] * .11, om = .34 + .8 * Math.pow(clamp(va(ao, 0, 1), 0, 1), .9), sable = arme ? clamp((lum - 78) / 30, 0, 1) * clamp((c3[0] - c3[2]) / 6 + .5, 0, 1) * clamp((110 - Math.max(...c3) + Math.min(...c3)) / 25, 0, 1) : 0, z = corps ? zone(...p) * clamp((lum - (M.seuil ?? 42)) / 18, 0, 1) : sable * clamp(Math.min(p[0] + .23, -.13 - p[0]) / .002 + .5, 0, 1), gris = corps ? Math.min(255, 150 + lum * .75) : Math.min(255, 60 + lum); if (arme) [.56, .6, .64].forEach((g, c) => { c3[c] += (lum * g - c3[c]) * sable; });
-        for (let c = 0; c < 3; c++) tx[q * 4 + c] = Math.min(255, (c3[c] * (1 - z) + gris * z) * om); tx[q * 4 + 3] = 255 - Math.round(z * 127); set[q] = dans ? 2 : 1;
+        if (j < 0) continue; const V = [I[j], I[j + 1], I[j + 2]], va = (A, c, s) => A[V[0] * s + c] * B3[0] + A[V[1] * s + c] * B3[1] + A[V[2] * s + c] * B3[2], c3 = lit(va(U, 0, 2), va(U, 1, 2), tex), lum = c3[0] * .3 + c3[1] * .59 + c3[2] * .11, om = .34 + .8 * Math.pow(clamp(va(ao, 0, 1), 0, 1), .9), sable = arme ? clamp((lum - 78) / 30, 0, 1) * clamp((c3[0] - c3[2]) / 6 + .5, 0, 1) * clamp((110 - Math.max(...c3) + Math.min(...c3)) / 25, 0, 1) : 0, z = corps ? zone(...p) * clamp((lum - (M.seuil ?? 42)) / 18, 0, 1) : sable * clamp(Math.min(p[0] + .23, -.13 - p[0]) / .002 + .5, 0, 1), gris = corps ? Math.min(255, 150 + lum * .75) : Math.min(255, 60 + lum); if (arme) [.56, .6, .64].forEach((g, c) => { c3[c] += (lum * g - c3[c]) * sable; });
+        for (let c = 0; c < 3; c++) tx[q * 4 + c] = Math.min(255, (c3[c] * (1 - z) + gris * z) * om); tx[q * 4 + 3] = 255 - Math.round(z * 127); set[q] = dans ? 2 : 1; if (HD) { const e = lit(va(U, 0, 2), va(U, 1, 2), mr); mt[q * 3 + 1] = e[1] * (1 - z) + 140 * z; mt[q * 3 + 2] = e[2] * (1 - z); }
         // Relief : normale d'origine dans le repère de three.js (getTangentFrame)
         const qa = cr(e2, nn), qb = cr(nn, e1), T3 = qa.map((v, c) => v * du[0] + qb[c] * du[1]), Bt = qa.map((v, c) => v * dv[0] + qb[c] * dv[1]), sc = 1 / Math.sqrt(Math.max(dt(T3, T3), dt(Bt, Bt)) || 1), tt = T3.map(v => v * sc), bb = Bt.map(v => v * sc), hn = [va(N, 0, 3), va(N, 1, 3), va(N, 2, 3)], de = dt(tt, cr(bb, nn));
         if (Math.abs(de) > .05) { const r = [dt(hn, cr(bb, nn)) / de, dt(tt, cr(hn, nn)) / de, dt(tt, cr(bb, hn)) / de]; r[2] = Math.max(.15, r[2]); const h = Math.hypot(...r); r.forEach((v, c) => { nm[q * 3 + c] = Math.round((v / h * .5 + .5) * 255); }); }
@@ -47,9 +50,10 @@ for (const id of ids) {
     }
     // Débord autour des îlots : les réductions de texture n'y mélangent plus de noir
     let bord = []; for (let q = 0; q < Q * Q; q++) if (set[q]) bord.push(q);
-    while (bord.length) { const add = []; for (const q of bord) for (const j of [q - 1, q + 1, q - Q, q + Q]) if (j >= 0 && j < Q * Q && !set[j]) { set[j] = 1; tx.copy(tx, j * 4, q * 4, q * 4 + 4); nm.copy(nm, j * 3, q * 3, q * 3 + 3); add.push(j); } bord = add; }
-    await sharp(tx, { raw: { width: Q, height: Q, channels: 4 } }).resize(Math.min(Q, 1024), null, { kernel: 'lanczos3' }).webp({ quality: 88, alphaQuality: 90, smartSubsample: true }).toFile(`${DST}/${id}${suf}.webp`);
-    await sharp(nm, { raw: { width: Q, height: Q, channels: 3 } }).resize(Math.min(Q, 1024)).webp({ quality: 88, smartSubsample: true }).toFile(`${DST}/${id}${suf}-n.webp`);
+    while (bord.length) { const add = []; for (const q of bord) for (const j of [q - 1, q + 1, q - Q, q + Q]) if (j >= 0 && j < Q * Q && !set[j]) { set[j] = 1; tx.copy(tx, j * 4, q * 4, q * 4 + 4); nm.copy(nm, j * 3, q * 3, q * 3 + 3); if (HD) mt.copy(mt, j * 3, q * 3, q * 3 + 3); add.push(j); } bord = add; }
+    await sharp(tx, { raw: { width: Q, height: Q, channels: 4 } }).resize(Math.min(Q, FIN), null, { kernel: 'lanczos3' }).webp({ quality: HD ? 80 : 88, alphaQuality: 90, smartSubsample: true }).toFile(`${DST}/${id}${suf}.webp`);
+    await sharp(nm, { raw: { width: Q, height: Q, channels: 3 } }).resize(Math.min(Q, FIN)).webp({ quality: HD ? 80 : 88, smartSubsample: true }).toFile(`${DST}/${id}${suf}-n.webp`);
+    if (HD) await sharp(mt, { raw: { width: Q, height: Q, channels: 3 } }).resize(512).webp({ quality: 82, smartSubsample: true }).toFile(`${DST}/${id}${suf}-m.webp`);
     console.log(id + suf, Q, fs.statSync(`${DST}/${id}${suf}.webp`).size >> 10, 'Ko', Math.round((Date.now() - t0) / 1000) + ' s');
   }
 }

@@ -190,7 +190,7 @@ for (const m of D.MACHINES) assert(fs.existsSync(`${dir}/machines/${m.id}.webp`)
 for (const c of [...D.EQUIPS, ...D.SUPPORTS]) assert(fs.existsSync(`${dir}/cartes/${c.id}.webp`) && sw.includes(`'${c.id}'`), 'carte ' + c.id);
 for (const id of ['ar-rivet', 'ar-harpon', 'ar-torche', 'ar-mortier', 'ob-convoi', 'ob-ravitaillement']) for (const e of ['.bin', '.webp', '-n.webp']) assert(fs.existsSync(`${dir}/objets/${id}${e}`) && sw.includes(`'${id}'`), id + e);
 for (let i = 1; i <= 50; i++) assert(fs.existsSync(`${dir}/missions/${String(i).padStart(2, '0')}.webp`), 'affiche ' + i);
-for (const id of D.MODELES) { assert(D.BY_ID[id], id); assert(sw.includes(`'${id}'`), id + ' absent de sw.js'); for (const e of ['.bin', '.webp', '-n.webp', '-b.bin', '-b.webp', '-b-n.webp']) assert(fs.existsSync(`${dir}/modeles/${id}${e}`), id + e); }
+for (const id of D.MODELES) { assert(D.BY_ID[id], id); assert(sw.includes(`'${id}'`), id + ' absent de sw.js'); for (const e of ['.bin', '.webp', '-n.webp', '-b.bin', '-b.webp', '-b-n.webp', '-h.bin', '-h.webp', '-h-n.webp', '-h-m.webp']) assert(fs.existsSync(`${dir}/modeles/${id}${e}`), id + e); }
 D.PILOTS.forEach(p => assert(D.CRIS[p.id].length === 2, 'répliques ' + p.id));
 // Équipes gardées : bascule, relecture, et force qui suit niveau et équipement
 { const o = G.fresh(); G.equipe(o, 1); assert.deepEqual(o.deck, G.fresh().deck); o.deck[0][0] = null; G.equipe(o, 0); assert.equal(o.deck[0][0], 'bricole'); assert.equal(o.equipes[1].deck[0][0], null);

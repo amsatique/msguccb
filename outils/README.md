@@ -28,4 +28,11 @@ node decors.mjs <images> ../decors                          # textures des six l
 
 Ensuite, `node peinture.mjs <sources> ../modeles <id...>` (ou `../objets ar-rivet...`) refait les textures depuis la surface d'origine : c'est cette version qui est publiée. La zone d'équipe y est rangée dans l'alpha, le jeu ne lit plus le rose vif de `matiere.mjs` et `objet.mjs` : cette étape est obligatoire.
 
+Version du hangar (`-h`, accueil seulement : 45 000 triangles, textures 2048, carte des matières `-h-m`, sans contour), à refaire dès que la machine change :
+
+```
+HANGAR=45000 node modele.mjs <sources> ../modeles <id...>
+HANGAR=1 TAILLE=2048 node peinture.mjs <sources> ../modeles <id...>
+```
+
 `node eclats.mjs ../modeles` retire ensuite les restes de main qui flottent près des jambes.
