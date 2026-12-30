@@ -8,6 +8,7 @@ COPY objets /usr/share/nginx/html/objets
 COPY missions /usr/share/nginx/html/missions
 COPY cartes /usr/share/nginx/html/cartes
 COPY machines /usr/share/nginx/html/machines
+COPY completes /usr/share/nginx/html/completes
 COPY decors /usr/share/nginx/html/decors
 EXPOSE 80
 HEALTHCHECK --interval=30s --timeout=3s --retries=3 CMD wget -q -O /dev/null http://127.0.0.1/healthz || exit 1
